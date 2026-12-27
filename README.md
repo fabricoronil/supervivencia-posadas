@@ -53,6 +53,14 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 
 En el menú, tocá **Aparecés en…** y marcá un punto del mapa. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. También se puede elegir otro lugar al morir. Cada jugador elige el suyo y queda guardado en su computadora.
 
+## Seguir otro día
+
+La partida se guarda sola cada 10 segundos y al salir. En el menú aparece **Seguir mi partida**. Queda en ese navegador de esa computadora: si borrás sus datos, se pierde.
+
+Se guardan tu lugar, tu mochila, la hora, las misiones, lo que ya revisaste y los bolsos del piso. Los zombis no: al volver hay otros. Hay una sola partida guardada, y empezar otra la borra (el juego te avisa antes).
+
+En las partidas en línea guarda solo el que la creó. Para retomarla, toca **Seguir mi partida**, después `Esc` e **Invitar a otros**. Lo que llevaban los demás queda en un bolso donde estaban.
+
 ## Cómo jugar con otros
 
 1. Uno toca **Crear partida para jugar con otros** y pasa el enlace o el código.
@@ -87,6 +95,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 |---|---|
 | Misiones | `src/reglas/misiones.ts` |
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
+| Qué se guarda de la partida | `src/reglas/guardado.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo se ve la ciudad, las luces y la sangre | `src/dibujo/` |
