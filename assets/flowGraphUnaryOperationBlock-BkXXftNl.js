@@ -1,1 +1,0 @@
-import{t}from"./flowGraphCachedOperationBlock-BdoQumi1.js";var e=class extends t{constructor(t,e,n,r,i){super(e,i),this._operation=n,this._className=r,this.a=this.registerDataInput(`a`,t)}_doOperation(t){return this._operation(this.a.getValue(t))}getClassName(){return this._className}};export{e as t};
