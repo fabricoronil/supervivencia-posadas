@@ -44,6 +44,15 @@ export const palma = (e: Scene) => lienzo(e, 'palma', 256, 512, (g) => {
 /** Vereda de vainillas: baldosas de 20 cm con canaletas, giradas de a una. */
 export const vainillas = (e: Scene) => lienzo(e, 'vainillas', 512, 512, (g) => {
   const r = crearAzar(88), L = 64;
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const t = entre(r, 196, 236), x = i * L, y = j * L; g.fillStyle = `rgb(${t},${t},${t})`; g.fillRect(x, y, L, L); g.fillStyle = 'rgba(0,0,0,.2)'; for (let k = 1; k < 5; k++) if ((i + j) % 2) g.fillRect(x + k * 12.8 - 1.5, y, 3, L); else g.fillRect(x, y + k * 12.8 - 1.5, L, 3); g.strokeStyle = 'rgba(40,30,20,.5)'; g.lineWidth = 2.5; g.strokeRect(x, y, L, L); if (r() < 0.07) { g.fillStyle = 'rgba(70,50,35,.5)'; g.fillRect(x + 3, y + 3, L - 6, L - 6); } }
-  for (let i = 0; i < 26; i++) mancha(g, r, r() * 512, r() * 512, entre(r, 12, 46), `rgba(60,42,30,${entre(r, 0.03, 0.09)})`, 14);
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+    const t = entre(r, 212, 228), x = i * L, y = j * L;
+    g.fillStyle = `rgb(${t},${t},${t})`; g.fillRect(x, y, L, L);
+    for (let k = 1; k < 5; k++) {
+      const de = k * 12.8 - 1.5;
+      g.fillStyle = 'rgba(0,0,0,.08)'; if ((i + j) % 2) g.fillRect(x + de, y + 4, 3, L - 8); else g.fillRect(x + 4, y + de, L - 8, 3);
+      g.fillStyle = 'rgba(255,255,255,.14)'; if ((i + j) % 2) g.fillRect(x + de + 3, y + 4, 2, L - 8); else g.fillRect(x + 4, y + de + 3, L - 8, 2);
+    }
+    g.strokeStyle = 'rgba(50,40,30,.3)'; g.lineWidth = 2.5; g.strokeRect(x, y, L, L);
+  }
+  for (let i = 0; i < 2200; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.14)'; g.fillRect(r() * 510, r() * 510, 2, 2); }
 });
