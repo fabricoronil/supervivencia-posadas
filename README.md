@@ -49,6 +49,10 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | Rueda | acercar o alejar |
 | Esc | pausa e invitar |
 
+## Elegir dónde aparecer
+
+En el menú, tocá **Aparecés en…** y marcá un punto del mapa. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. También se puede elegir otro lugar al morir. Cada jugador elige el suyo y queda guardado en su computadora.
+
 ## Cómo jugar con otros
 
 1. Uno toca **Crear partida para jugar con otros** y pasa el enlace o el código.

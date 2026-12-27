@@ -6,9 +6,10 @@ import { Escena } from './dibujo/escena';
 import { Gente, Horda } from './dibujo/personajes';
 import { Sangre } from './dibujo/sangre';
 import { prepararVision, vision } from './dibujo/vision';
+import { Aparicion } from './pantallas/aparicion';
 import { $, Hud, TECLAS } from './pantallas/hud';
 import { Sonido } from './pantallas/sonido';
-import { abrirSala, codigoValido, enlaceDe, entrarASala } from './red/enlinea';
+import { abrirSala, codigoValido, enlaceDe, entrarASala, type Elegir } from './red/enlinea';
 import { PartidaLocal, type Partida } from './red/partida';
 import { Ciudad, type MapaCrudo } from './reglas/ciudad';
 import { LUGARES, MISIONES, type IdLugar } from './reglas/misiones';
@@ -41,6 +42,7 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
   ocupado(false); avisoMenu(params.get('sala') ? 'Te invitaron a una partida: elegí tu nombre y tocá Entrar.' : '');
   let partida: Partida | null = null, foto: Foto | null = null, t = 0; const yo = { x: 0, z: 0, r: 0, anim: 'quieto', luz: false }; let situado = false, golpeHasta = 0, pisada = 0, dolor = 0, cercano: { id: number; tipo: string } | null = null;
   const teclas = new Set<string>(), raton = { x: 0, y: 0, abajo: false, movido: false }; const hud = new Hud(ciudad, lugares, (o) => { partida?.orden(o); sonido.revisar(); });
+  const aparicion = new Aparicion(ciudad, hud, lugares); $<HTMLButtonElement>('donde-boton').disabled = false;
   const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
 
   // ---------- entrar y salir de una partida
@@ -50,17 +52,19 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
   };
   const terminar = () => {
     partida?.cerrar(); partida = null; foto = null; for (const id of [...horda.vivos.keys()]) horda.quitar(id); for (const id of [...gente.vivos.keys()]) gente.quitar(id); for (const e of etiquetas.values()) e.remove(); etiquetas.clear();
-    for (const i of ['hud', 'pausa', 'muerte']) $(i).hidden = true; $('menu').hidden = false; avisoMenu(''); teclas.clear();
+    for (const i of ['hud', 'pausa', 'muerte', 'donde']) $(i).hidden = true; $('menu').hidden = false; avisoMenu(''); teclas.clear();
   };
   const nombre = () => $<HTMLInputElement>('nombre').value.trim() || 'Sobreviviente';
   const ponerSala = () => { $('sala').textContent = partida?.codigo ? `Sala ${partida.codigo}` : ''; if (partida?.codigo) { $('codigo').textContent = partida.codigo; $<HTMLInputElement>('enlace').value = enlaceDe(partida.codigo); $('invitacion').hidden = false; $('invitar').hidden = true; } };
   const mensaje = (e: unknown) => (e instanceof Error && !('type' in e) ? e.message : 'No se pudo conectar. Fijate si hay internet y probá de nuevo.');
-  $('solo').onclick = () => empezar(new PartidaLocal(ciudad, nombre(), modelo));
-  $('hospedar').onclick = async () => { ocupado(true); avisoMenu('Abriendo la partida…'); const p = new PartidaLocal(ciudad, nombre(), modelo); try { await abrirSala(p); empezar(p); $('pausa').hidden = false; } catch (e) { p.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
-  $('entrar').onsubmit = async (ev) => { ev.preventDefault(); const c = codigoValido($<HTMLInputElement>('sala-codigo').value); if (c.length < 6) { avisoMenu('El código tiene 6 letras o números.'); return; } ocupado(true); avisoMenu('Conectando con el anfitrión…'); try { empezar(await entrarASala(c, nombre(), modelo)); } catch (e) { avisoMenu(mensaje(e)); } ocupado(false); };
+  $('solo').onclick = () => empezar(new PartidaLocal(ciudad, nombre(), modelo, aparicion.elegido));
+  $('hospedar').onclick = async () => { ocupado(true); avisoMenu('Abriendo la partida…'); const p = new PartidaLocal(ciudad, nombre(), modelo, aparicion.elegido); try { await abrirSala(p); empezar(p); $('pausa').hidden = false; } catch (e) { p.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
+  const elegirConOtros: Elegir = (presentes) => new Promise((ok) => { avisoMenu(''); aparicion.abrir(ok, presentes, () => ok('cancelar')); });
+  $('entrar').onsubmit = async (ev) => { ev.preventDefault(); const c = codigoValido($<HTMLInputElement>('sala-codigo').value); if (c.length < 6) { avisoMenu('El código tiene 6 letras o números.'); return; } ocupado(true); avisoMenu('Conectando con el anfitrión…'); try { empezar(await entrarASala(c, nombre(), modelo, elegirConOtros)); } catch (e) { aparicion.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
   $('invitar').onclick = async () => { if (!(partida instanceof PartidaLocal)) return; const b = $<HTMLButtonElement>('invitar'); b.disabled = true; b.textContent = 'Abriendo…'; try { await abrirSala(partida); ponerSala(); } catch (e) { hud.aviso(mensaje(e), 'mal'); } b.disabled = false; b.textContent = 'Invitar a otros'; };
   $('copiar').onclick = async () => { const i = $<HTMLInputElement>('enlace'); i.select(); try { await navigator.clipboard.writeText(i.value); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'Copialo a mano'; } setTimeout(() => ($('copiar').textContent = 'Copiar'), 2000); };
   $('seguir').onclick = () => { $('pausa').hidden = true; }; $('salir').onclick = terminar; $('revivir').onclick = () => partida?.orden({ o: 'revivir' });
+  $('revivir-otro').onclick = () => aparicion.abrir((salida) => partida?.orden({ o: 'revivir', salida }), () => (foto?.jugadores ?? []).filter((j) => j.id !== partida?.yo && !j.muerto));
 
   // ---------- teclado y ratón
   const prenderLinterna = () => { yo.luz = !yo.luz; sonido.revisar(); };

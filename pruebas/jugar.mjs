@@ -7,11 +7,18 @@ const listo = (p) => p.waitForFunction(() => window.juego, null, { timeout: 4000
 const hasta = async (p, f, x, ms = 8000) => { try { await p.waitForFunction(f, x, { timeout: ms }); return true; } catch { return false; } };
 // el anfitrión puede mover gente y poner zombis para la prueba
 const llevar = (id, x, z) => a.evaluate(([id, x, z]) => { const j = juego.partida().mundo.jugadores.get(id), q = juego.ciudad.libreCerca(x, z); j.x = q.x; j.z = q.z; j.vida = 100; }, [id, x, z]);
+// toca el Paseo del Mensú en el mapa de aparición
+const elegirMensu = async (p) => {
+  await p.waitForTimeout(700); await foto(p, 'elegir-antes');
+  const q = await p.evaluate(() => { const c = document.querySelector('#donde-mapa'), r = c.getBoundingClientRect(), l = juego.lugares.mensu, [x, y] = juego.hud.aMapa(l.x, l.z); return { x: r.left + (x / c.width) * r.width, y: r.top + (y / c.height) * r.height }; });
+  await p.mouse.click(q.x, q.y); await p.waitForTimeout(200); ver('el mapa dice qué lugar es', /Mensú/.test(await p.textContent('#donde-aviso'))); await foto(p, 'elegir'); await p.click('#donde-aca');
+};
 try {
   await a.goto(URL_); await listo(a); await a.fill('#nombre', 'Fabri'); await a.click('#hospedar');
   ver('se abre la partida con código y enlace', await hasta(a, () => juego.partida()?.codigo && !document.querySelector('#invitacion').hidden, null, 20000));
   const enlace = await a.inputValue('#enlace'); await a.click('#seguir'); await a.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; });
-  for (const [p, n, i] of [[b, 'Primo', 1], [c, 'Prima', 3]]) { await p.goto(enlace); await listo(p); await p.fill('#nombre', n); await p.click(`#personajes button:nth-child(${i + 1})`); await p.click('#entrar button'); ver(`${n} entra con el enlace`, await hasta(p, () => juego.foto()?.yo, null, 25000), await p.textContent('#menu-aviso')); }
+  for (const [p, n, i] of [[b, 'Primo', 1], [c, 'Prima', 3]]) { await p.goto(enlace); await listo(p); await p.fill('#nombre', n); await p.click(`#personajes button:nth-child(${i + 1})`); await p.click('#entrar button'); ver(`${n} ve en el mapa dónde están los demás antes de entrar`, await hasta(p, () => !document.querySelector('#donde').hidden && /Fabri/.test(document.querySelector('#donde-otros').textContent), null, 25000)); if (n === 'Prima') await elegirMensu(p); else await p.click('#donde-plaza'); ver(`${n} entra con el enlace`, await hasta(p, () => juego.foto()?.yo, null, 25000), await p.textContent('#menu-aviso')); }
+  ver('la prima aparece donde eligió', await hasta(c, () => { const l = juego.lugares.mensu; return Math.hypot(juego.yo.x - l.x, juego.yo.z - l.z) < 12; }));
   ver('los tres se ven entre sí', (await Promise.all([a, b, c].map((p) => hasta(p, () => juego.gente.vivos.size === 3)))).every(Boolean));
   await a.evaluate(() => { const m = juego.partida().mundo; for (const [i, j] of [...m.jugadores.values()].entries()) { const q = juego.ciudad.libreCerca(-4 + i * 2, 3); j.x = q.x; j.z = q.z; j.vida = 100; } }); await a.waitForTimeout(900);
   // moverse con el teclado y que los demás lo vean
@@ -44,7 +51,7 @@ try {
   await a.evaluate(() => { const m = juego.partida().mundo; m.misiones[0].cuenta = 3; }); ver('la misión cumplida les llega a los tres', (await Promise.all([a, b, c].map((p) => hasta(p, () => juego.foto().misiones[0].hecha)))).every(Boolean)); await foto(c, 'mision');
   await a.keyboard.press('KeyM'); await a.waitForTimeout(400); await foto(a, 'mapa'); await a.keyboard.press('KeyM');
   // morir y volver
-  await a.evaluate(() => { const j = juego.partida().mundo.jugadores.get('invitado-2'); j.vida = 0.01; j.sangra = true; }); ver('al morir sale el cartel', await hasta(c, () => !document.querySelector('#muerte').hidden)); await c.waitForTimeout(900); await foto(c, 'muerte'); await c.click('#revivir'); ver('y puede volver a empezar', await hasta(c, () => document.querySelector('#muerte').hidden));
+  await a.evaluate(() => { const j = juego.partida().mundo.jugadores.get('invitado-2'); j.vida = 0.01; j.sangra = true; }); ver('al morir sale el cartel', await hasta(c, () => !document.querySelector('#muerte').hidden)); await c.waitForTimeout(900); await foto(c, 'muerte'); await c.click('#revivir-otro'); ver('al morir también se ve a los demás en el mapa', await hasta(c, () => /Primo/.test(document.querySelector('#donde-otros').textContent))); await foto(c, 'elegir-al-morir'); await c.keyboard.press('Escape'); ver('Escape cierra solo el mapa', await c.evaluate(() => document.querySelector('#donde').hidden && document.querySelector('#pausa').hidden)); await c.click('#revivir-otro'); await c.click('#donde-plaza'); ver('y puede volver a empezar', await hasta(c, () => document.querySelector('#muerte').hidden));
   await c.close(); ver('si uno se va, los demás siguen', await hasta(a, () => juego.gente.vivos.size === 2, null, 15000));
   await a.keyboard.press('Escape'); await a.click('#salir'); ver('si se va el anfitrión, avisa', await hasta(b, () => !document.querySelector('#menu').hidden && /anfitri/.test(document.querySelector('#menu-aviso').textContent), null, 15000));
   await b.fill('#sala-codigo', 'ZZZZZZ'); await b.click('#entrar button'); ver('un código equivocado se explica', await hasta(b, () => /No hay ninguna partida/.test(document.querySelector('#menu-aviso').textContent), null, 20000));

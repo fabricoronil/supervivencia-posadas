@@ -9,7 +9,7 @@ export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */
 export class Hud {
-  sigo = ''; private fondo: HTMLCanvasElement; private firma = ''; private firmaM = ''; private esc: number; mochilaAbierta = false; mapaAbierto = false;
+  sigo = ''; readonly fondo: HTMLCanvasElement; private firma = ''; private firmaM = ''; private esc: number; mochilaAbierta = false; mapaAbierto = false;
   constructor(private ciudad: Ciudad, private lugares: Record<IdLugar, { x: number; z: number }>, private orden: (o: Orden) => void) {
     this.esc = 1400 / (ciudad.x1 - ciudad.x0); this.fondo = this.pintarMapa();
     $('todo').onclick = () => { if (this.abierto >= 0) this.orden({ o: 'tomarTodo', id: this.abierto }); };
@@ -23,7 +23,8 @@ export class Hud {
     g.fillStyle = '#5e493d'; for (const e of m.edificios) { via(e.p, true); g.fill(); }
     return c;
   }
-  private aMapa(x: number, z: number): [number, number] { return [(x - this.ciudad.x0) * this.esc, (this.ciudad.z1 - z) * this.esc]; }
+  deMapa(px: number, py: number): [number, number] { return [px / this.esc + this.ciudad.x0, this.ciudad.z1 - py / this.esc]; }
+  aMapa(x: number, z: number): [number, number] { return [(x - this.ciudad.x0) * this.esc, (this.ciudad.z1 - z) * this.esc]; }
   /** Adónde hay que ir para la misión que se está siguiendo. */
   destino(ms: Avance[]): { x: number; z: number; nombre: string } | null {
     const a = ms.find((m) => m.id === this.sigo && !m.hecha), p = a && MISIONES.find((m) => m.id === a.id)!.pasos[a.paso]; if (!p || !('lugar' in p) || !p.lugar) return null; return { ...this.lugares[p.lugar], nombre: LUGARES[p.lugar].nombre };

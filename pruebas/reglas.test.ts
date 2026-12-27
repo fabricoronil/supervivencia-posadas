@@ -28,6 +28,17 @@ describe('la ciudad', () => {
   });
 });
 
+describe('elegir dónde aparecer', () => {
+  it('se aparece en el lugar elegido, también al revivir', () => {
+    const l = m.lugares.mensu, j = m.sumar('a', 'Ana', 0, l)!; expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
+    sinZombis(); j.muerto = true; m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
+    const c = m.lugares.bosetti; j.muerto = true; m.orden('a', { o: 'revivir', salida: c }); expect(Math.hypot(j.x - c.x, j.z - c.z)).toBeLessThan(2);
+  });
+  it('un lugar imposible o roto termina en la plaza', () => {
+    for (const [i, q] of [{ x: 900, z: 900 }, { x: NaN, z: 0 }, { x: 'a', z: 1 }, null].entries()) { const j = m.sumar(`j${i}`, 'Ana', 0, q as never)!; expect(Math.hypot(j.x, j.z)).toBeLessThan(30); }
+  });
+});
+
 describe('sobrevivir', () => {
   it('da hambre y sed, y sin comer se pierde vida', () => {
     const j = m.sumar('a', 'Ana', 0)!; sinZombis(); correr(30); expect(j.hambre).toBeLessThan(80); expect(j.sed).toBeLessThan(75);

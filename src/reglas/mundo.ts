@@ -4,7 +4,7 @@
  * Por eso el mismo mundo sirve para jugar solo, para varios en línea o para otra forma de dibujarlo.
  */
 import { crearAzar, entre, type Azar } from './azar';
-import { CALLE, SOLIDO, type Ciudad } from './ciudad';
+import { CALLE, LLEGA, SOLIDO, type Ciudad } from './ciudad';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from './misiones';
 import { armarBotin, cuantas, esObjeto, objeto, OBJETOS, PESO_MAXIMO, pesoDe, PUNOS, restarCosa, sumarCosa, type Cosa, type IdObjeto } from './objetos';
 
@@ -22,11 +22,16 @@ export interface Jugador {
   mochila: Cosa[]; arma: number;                // arma: lugar en la mochila, o -1 con las manos
   saqueo: { id: number; falta: number } | null; abierto: number;   // abierto: lo que está revisando, o -1
   pausaGolpe: number; pisada: number; vistoEn: number;
+  /** Dónde eligió aparecer. null: en la plaza. */
+  salida: Punto | null;
 }
+export interface Punto { x: number; z: number }
+/** Alguien que ya está jugando, para mostrarlo en el mapa antes de entrar. */
+export interface Presente extends Punto { n: string }
 export type Orden =
   | { o: 'golpe'; r: number } | { o: 'saquear'; id: number } | { o: 'soltarSaqueo' } | { o: 'cerrar' }
   | { o: 'tomar'; id: number; cosa: IdObjeto } | { o: 'tomarTodo'; id: number } | { o: 'dejar'; i: number }
-  | { o: 'usar'; i: number } | { o: 'revivir' };
+  | { o: 'usar'; i: number } | { o: 'revivir'; salida?: Punto | null };
 
 type EstadoZombi = 'quieto' | 'caminar' | 'correr' | 'morder' | 'muerto';
 interface Zombi {
@@ -73,24 +78,40 @@ export class Mundo {
   }
 
   // ---------- jugadores
-  sumar(id: string, nombre: string, modelo: number) {
+  sumar(id: string, nombre: string, modelo: number, donde?: Punto | null) {
     if (this.jugadores.size >= MAX_JUGADORES || this.jugadores.has(id)) return null;
-    const p = this.puntoDeSalida();
+    const salida = this.salidaValida(donde), p = this.puntoDeSalida(salida);
     const j: Jugador = {
       id, nombre: String(nombre).slice(0, 16) || 'Alguien', modelo: Math.abs(Math.trunc(modelo) || 0) % MODELOS.length, ...p, r: 0, anim: 'quieto', luz: false,
       vida: 100, hambre: 80, sed: 75, aguante: 100, sangra: false, muerto: false, matados: 0,
       mochila: [{ o: 'palo', n: 1, uso: OBJETOS.palo.arma.golpes }, { o: 'chipa', n: 1 }, { o: 'agua', n: 1 }, { o: 'venda', n: 1 }], arma: 0,
       saqueo: null, abierto: -1, pausaGolpe: 0, pisada: 0, vistoEn: 0,
+      salida,
     };
-    this.jugadores.set(id, j); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} llegó a la plaza` });
+    this.jugadores.set(id, j); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} llegó a la ${salida ? 'ciudad' : 'plaza'}` });
     return j;
+  }
+  presentes(): Presente[] {
+    return [...this.jugadores.values()].filter((j) => !j.muerto).map((j) => ({ n: j.nombre, x: redondo(j.x), z: redondo(j.z) }));
   }
   sacar(id: string) {
     const j = this.jugadores.get(id); if (!j) return;
     if (!j.muerto) this.soltarBolso(j);
     this.jugadores.delete(id); this.rutas.delete(id); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} se fue` });
   }
-  private puntoDeSalida() {
+  /** Lo elegido puede venir de otra computadora: se acomoda a un lugar pisable, y si no hay ninguno cerca vale la plaza. */
+  private salidaValida(q?: Punto | null): Punto | null {
+    if (!q || !finito(q.x, q.z)) return null;
+    const p = this.ciudad.libreCerca(q.x, q.z);
+    return this.ciudad.en(p.x, p.z) & LLEGA ? p : null;
+  }
+  private puntoDeSalida(salida: Punto | null) {
+    // en el lugar elegido; si hay zombis encima, cada vez un poco más lejos
+    if (salida) for (let i = 0; i < 40; i++) {
+      const lejos = i * 0.6, p = this.ciudad.libreCerca(salida.x + entre(this.r, -lejos, lejos), salida.z + entre(this.r, -lejos, lejos));
+      if (this.ciudad.en(p.x, p.z) & LLEGA && this.zombis.every((z) => z.estado === 'muerto' || Math.hypot(z.x - p.x, z.z - p.z) > 14)) return p;
+    }
+    if (salida) return { ...salida };
     for (let i = 0; i < 40; i++) {
       const p = this.ciudad.libreCerca(entre(this.r, -14, 14), entre(this.r, -14, 14));
       if (this.zombis.every((z) => z.estado === 'muerto' || Math.hypot(z.x - p.x, z.z - p.z) > 14)) return p;
@@ -108,7 +129,7 @@ export class Mundo {
 
   orden(id: string, q: Orden) {
     const j = this.jugadores.get(id); if (!j || !q || typeof q !== 'object') return;
-    if (j.muerto) { if (q.o === 'revivir') this.revivir(j); return; }
+    if (j.muerto) { if (q.o === 'revivir') { if (q.salida !== undefined) j.salida = this.salidaValida(q.salida); this.revivir(j); } return; }
     switch (q.o) {
       case 'golpe': if (finito(q.r)) { j.r = q.r; this.golpear(j); } break;
       case 'saquear': {
@@ -191,8 +212,8 @@ export class Mundo {
     }
   }
   private revivir(j: Jugador) {
-    Object.assign(j, this.puntoDeSalida(), { vida: 100, hambre: 70, sed: 70, aguante: 100, sangra: false, muerto: false, abierto: -1, saqueo: null, anim: 'quieto', arma: 0, mochila: [{ o: 'palo', n: 1, uso: OBJETOS.palo.arma.golpes }, { o: 'agua', n: 1 }] });
-    this.sucesos.push({ s: 'aviso', texto: `${j.nombre} vuelve a empezar en la plaza` });
+    Object.assign(j, this.puntoDeSalida(j.salida), { vida: 100, hambre: 70, sed: 70, aguante: 100, sangra: false, muerto: false, abierto: -1, saqueo: null, anim: 'quieto', arma: 0, mochila: [{ o: 'palo', n: 1, uso: OBJETOS.palo.arma.golpes }, { o: 'agua', n: 1 }] });
+    this.sucesos.push({ s: 'aviso', texto: `${j.nombre} vuelve a empezar` });
   }
   private zona(x: number, z: number) { return `${Math.floor(x / 60)},${Math.floor(z / 60)}`; }
   private ruido(x: number, z: number, radio: number) {

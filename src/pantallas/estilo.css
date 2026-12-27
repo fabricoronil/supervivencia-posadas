@@ -28,3 +28,11 @@ input { background: rgba(0, 0, 0, .35); border: 1px solid var(--linea); border-r
 #linterna { position: absolute; left: 17.5rem; bottom: 2.8rem; pointer-events: auto; font: inherit; font-size: .9rem; color: inherit; background: var(--caja); border: 1px solid transparent; border-radius: 4px; padding: .3rem .7rem; cursor: pointer; }
 #linterna.prendida { border-color: var(--oro); color: var(--oro); }
 #nombres div.atras { opacity: .4; }
+#donde { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; background: rgba(10, 8, 7, .94); }
+#donde h2 { margin: 0; font-size: 1.5rem; }
+#donde-mapa { max-width: 94vw; max-height: calc(100vh - 13rem); cursor: crosshair; }
+#donde-aviso { margin: 0; min-height: 1.4em; color: var(--oro); font-weight: 600; }
+#donde-otros { margin: 0; color: #6cc3e8; }
+#donde-otros:empty { display: none; }
+#donde-boton { display: flex; justify-content: space-between; gap: .6rem; text-align: left; }
+#donde-boton u { color: var(--oro); }
