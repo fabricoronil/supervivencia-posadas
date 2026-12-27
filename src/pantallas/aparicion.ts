@@ -111,6 +111,7 @@ export class Aparicion {
     g.font = `600 ${alto}px system-ui`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    g.lineJoin = 'round';
     g.strokeStyle = '#000';
     const ocupado: [number, number, number, number][] = [];
     /** Pinta el punto y su nombre donde no tape a otro. Si no entra, el nombre queda afuera, salvo que sea importante. */
