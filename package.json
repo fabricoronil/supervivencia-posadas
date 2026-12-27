@@ -1,0 +1,28 @@
+{
+  "name": "supervivencia-posadas",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "jugar": "vite --open",
+    "dev": "vite",
+    "probar": "tsc --noEmit && vitest run",
+    "construir": "tsc --noEmit && vite build",
+    "publicar": "npm run probar && npm run construir && node herramientas/publicar.mjs",
+    "mapa": "python3 herramientas/armar-mapa.py"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^9.40.0",
+    "@babylonjs/loaders": "^9.40.0",
+    "earcut": "^3.3.0",
+    "peerjs": "^1.5.5"
+  },
+  "devDependencies": {
+    "@types/earcut": "^3.0.0",
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

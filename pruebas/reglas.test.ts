@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
+import { MISIONES } from '../src/reglas/misiones';
+import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
+import { cuantas, OBJETOS, PESO_MAXIMO, pesoDe } from '../src/reglas/objetos';
+
+const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
+let m: Mundo;
+const correr = (s: number) => { for (let i = 0; i < s * 20; i++) m.paso(0.05); };
+const ir = (id: string, l: { x: number; z: number }) => Object.assign(m.jugadores.get(id)!, { x: l.x, z: l.z });
+const sinZombis = () => { m.zombis.length = 0; (m as unknown as { poblar: () => void }).poblar = () => {}; };
+beforeEach(() => { m = new Mundo(ciudad, 7); });
+
+describe('la ciudad', () => {
+  it('el río y los edificios no se pisan, la plaza sí', () => {
+    expect(ciudad.solido(900, 900)).toBe(true);
+    const p = ciudad.libreCerca(0, 0); expect(ciudad.entra(p.x, p.z)).toBe(true); expect(Math.hypot(p.x, p.z)).toBeLessThan(5);
+  });
+  it('todas las misiones y lo saqueable quedan en lugares a los que se llega caminando', () => {
+    for (const [n, l] of Object.entries(m.lugares)) expect(ciudad.en(l.x, l.z) & 16, n).toBeTruthy();
+    expect(ciudad.saqueables.length).toBeGreaterThan(300);
+    for (const s of ciudad.saqueables) expect(ciudad.en(s.x, s.z) & 16, `${s.tipo} ${s.id}`).toBeTruthy();
+  });
+  it('sale igual en todas las computadoras', () => {
+    const otra = new Ciudad(ciudad.mapa); expect(otra.adornos).toEqual(ciudad.adornos); expect(otra.saqueables).toEqual(ciudad.saqueables);
+  });
+});
+
+describe('sobrevivir', () => {
+  it('da hambre y sed, y sin comer se pierde vida', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); correr(30); expect(j.hambre).toBeLessThan(80); expect(j.sed).toBeLessThan(75);
+    j.hambre = 0; j.sed = 0; const v = j.vida; correr(10); expect(j.vida).toBeLessThan(v);
+  });
+  it('comer, tomar y vendarse sirven', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.hambre = 20; j.sangra = true; j.vida = 50;
+    m.orden('a', { o: 'usar', i: j.mochila.findIndex((c) => c.o === 'chipa') }); expect(j.hambre).toBe(38);
+    m.orden('a', { o: 'usar', i: j.mochila.findIndex((c) => c.o === 'venda') }); expect(j.sangra).toBe(false); expect(j.vida).toBe(58);
+  });
+  it('un zombi persigue y muerde; a golpes cae', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const p = ciudad.libreCerca(j.x, j.z + 6), z = m.crearZombi(p.x, p.z); z.r = Math.atan2(j.x - z.x, j.z - z.z); z.pausa = 0; z.corre = false;
+    correr(12); expect(j.vida).toBeLessThan(100);
+    for (let i = 0; i < 40 && z.estado !== 'muerto'; i++) { j.aguante = 100; j.vida = 100; m.orden('a', { o: 'golpe', r: Math.atan2(z.x - j.x, z.z - j.z) }); correr(0.7); }
+    expect(z.estado).toBe('muerto'); expect(j.matados).toBe(1);
+  });
+  it('de noche hay más zombis que de día', () => {
+    m.sumar('a', 'Ana', 0); const j = m.jugadores.get('a')!; const contar = () => m.zombis.filter((z) => z.estado !== 'muerto').length;
+    const quieto = () => { for (let i = 0; i < 600; i++) { j.vida = 100; j.sangra = false; m.paso(0.05); } };
+    m.hora = 12; quieto(); const dia = contar(); m.hora = 1; quieto(); expect(contar()).toBeGreaterThan(dia);
+  });
+  it('al morir deja sus cosas en el piso y puede volver', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.vida = 0.01; j.sangra = true; correr(1); expect(j.muerto).toBe(true); expect(m.sueltos.size).toBe(1);
+    m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(j.vida).toBe(100);
+  });
+});
+
+describe('saquear', () => {
+  it('se abre, se saca y no se repite', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!; ir('a', s);
+    m.orden('a', { o: 'saquear', id: s.id }); correr(2); const f = m.foto('a', []); expect(f.yo!.abierto!.cosas.length).toBeGreaterThan(0);
+    const antes = pesoDe(j.mochila); m.orden('a', { o: 'tomarTodo', id: s.id }); expect(pesoDe(j.mochila)).toBeGreaterThan(antes); expect(m.foto('a', []).vacios).toContain(s.id);
+  });
+  it('no se puede desde lejos ni cargar de más', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'nafta')!;
+    m.orden('a', { o: 'saquear', id: s.id }); expect(j.saqueo).toBeNull();
+    j.mochila.push({ o: 'nafta', n: 3 }); const id = 100500; m.sueltos.set(id, { id, x: j.x, z: j.z, cosas: [{ o: 'nafta', n: 1 }] });
+    m.orden('a', { o: 'saquear', id }); correr(1); m.orden('a', { o: 'tomarTodo', id }); expect(pesoDe(j.mochila)).toBeLessThanOrEqual(PESO_MAXIMO); expect(m.sueltos.has(id)).toBe(true);
+  });
+});
+
+describe('misiones', () => {
+  it('están bien armadas', () => {
+    const ids = MISIONES.map((q) => q.id); expect(new Set(ids).size).toBe(ids.length);
+    for (const q of MISIONES) { expect(q.pasos.length).toBeGreaterThan(0); if (q.requiere) expect(ids).toContain(q.requiere); for (const p of q.premio) expect(OBJETOS[p.o]).toBeTruthy(); }
+  });
+  it('se pueden terminar todas, de a dos y sumando entre los dos', () => {
+    const a = m.sumar('a', 'Ana', 0)!, b = m.sumar('b', 'Beto', 1)!; sinZombis();
+    const cuidar = (s: number) => { for (let i = 0; i < s; i++) { for (const j of [a, b]) Object.assign(j, { vida: 100, hambre: 100, sed: 100 }); correr(1); } };
+    const matar = (n: number) => { for (let i = 0; i < n; i++) { const z = m.crearZombi(a.x, a.z + 1); z.vida = 1; z.pausa = 9; a.aguante = 100; a.pausaGolpe = 0; m.orden('a', { o: 'golpe', r: 0 }); expect(z.estado).toBe('muerto'); } };
+    const hecha = (id: string) => m.misiones.find((q) => q.id === id)!.hecha;
+    a.mochila.push({ o: 'lata', n: 1 }); b.mochila.push({ o: 'gaseosa', n: 1 }); cuidar(1); matar(3); cuidar(1); expect(hecha('provisiones')).toBe(true);
+    expect(cuantas(a.mochila, 'bate') + cuantas(b.mochila, 'bate')).toBe(2);
+    a.mochila.push({ o: 'botiquin', n: 1 }); ir('a', m.lugares.catedral); cuidar(1); ir('b', m.lugares.catedral); cuidar(1); expect(hecha('catedral')).toBe(true);
+    ir('a', m.lugares.bosetti); cuidar(1); matar(8); cuidar(1); expect(hecha('bosetti')).toBe(true);
+    m.hora = 6.95; cuidar(4); expect(hecha('amanecer')).toBe(true);
+    b.mochila = [{ o: 'radio', n: 1 }, { o: 'pilas', n: 2 }]; cuidar(1); ir('b', m.lugares.andresito); cuidar(50); expect(hecha('radio')).toBe(true);
+    b.mochila = [{ o: 'nafta', n: 2 }]; ir('b', m.lugares.mensu); cuidar(65); expect(hecha('lancha')).toBe(true);
+  });
+});
+
+describe('en línea', () => {
+  it('no deja atravesar paredes, volar ni entrar de más', () => {
+    const j = m.sumar('a', 'Ana', 0)!; const x = j.x, z = j.z;
+    m.mover('a', x + 300, z, 0, 'correr', false); expect(j.x).toBe(x); m.mover('a', NaN, z, 0, 'correr', false); expect(j.x).toBe(x);
+    m.orden('a', { o: 'usar', i: 99 }); m.orden('a', { o: 'dejar', i: -1 }); m.orden('a', null as never);
+    for (let i = 0; i < 12; i++) m.sumar('j' + i, 'X', i); expect(m.jugadores.size).toBe(MAX_JUGADORES);
+  });
+});

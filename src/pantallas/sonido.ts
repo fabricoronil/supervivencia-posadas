@@ -1,0 +1,23 @@
+/** Sonidos armados por código (no hay archivos de audio). Arranca recién cuando el jugador toca "Jugar". */
+export class Sonido {
+  private c: AudioContext | null = null; private g!: GainNode; private ruidoB!: AudioBuffer; private grillos!: GainNode; private viento!: GainNode; si = localStorage.getItem('sonido') !== 'no';
+  arrancar() {
+    if (this.c) return; const c = (this.c = new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0; this.g.connect(c.destination);
+    this.ruidoB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.viento = this.fondo('lowpass', 320, 0.05); this.grillos = this.fondo('bandpass', 4300, 0, 22);
+    const o = c.createOscillator(), m = c.createGain(); o.frequency.value = 17; m.gain.value = 0.012; o.connect(m); o.start(); this.grilloMod = m;
+  }
+  private grilloMod!: GainNode;
+  private fondo(t: BiquadFilterType, f: number, v: number, q = 1) { const c = this.c!, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; s.loop = true; b.type = t; b.frequency.value = f; b.Q.value = q; g.gain.value = v; s.connect(b).connect(g).connect(this.g); s.start(); return g; }
+  alternar() { this.si = !this.si; localStorage.setItem('sonido', this.si ? 'si' : 'no'); if (this.c) this.g.gain.value = this.si ? 0.5 : 0; return this.si; }
+  noche(n: number) { if (this.c) { this.grillos.gain.value = 0.12 * n; this.viento.gain.value = 0.05 + 0.04 * n; } }
+  private soplo(tipo: BiquadFilterType, f: number, v: number, dura: number, f2 = f) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; b.type = tipo; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(b).connect(g).connect(this.g); s.start(t, Math.random()); s.stop(t + dura); }
+  private tono(tipo: OscillatorType, f: number, f2: number, v: number, dura: number, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 700; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dura * 0.2); g.gain.exponentialRampToValueAtTime(0.001, t + dura); o.connect(b).connect(g).connect(this.g); o.start(t); o.stop(t + dura); }
+  pisada(corre: boolean) { this.soplo('lowpass', 480, corre ? 0.14 : 0.06, 0.09); }
+  swing(v = 1) { this.soplo('bandpass', 500, 0.2 * v, 0.18, 1600); }
+  impacto(v: number, fuerte: boolean) { this.tono('sine', 150, 45, 0.7 * v, 0.16); this.soplo('lowpass', fuerte ? 1500 : 900, 0.55 * v, fuerte ? 0.26 : 0.14, 200); }
+  gemido(v: number) { const f = 70 + Math.random() * 50; this.tono('sawtooth', f, f * 0.7, 0.32 * v, 0.9 + Math.random() * 0.7); this.tono('sawtooth', f * 1.51, f * 0.98, 0.14 * v, 0.9); }
+  dolor() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
+  revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
+  mision() { [262, 330, 392].forEach((f, i) => this.tono('triangle', f, f, 0.3, 0.55, i * 0.13)); }
+}

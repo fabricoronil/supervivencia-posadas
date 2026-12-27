@@ -1,0 +1,135 @@
+import './pantallas/estilo.css';
+import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
+import { Viewport } from '@babylonjs/core/Maths/math.viewport';
+import { Ciudad3D } from './dibujo/ciudad3d';
+import { Escena } from './dibujo/escena';
+import { Gente, Horda } from './dibujo/personajes';
+import { Sangre } from './dibujo/sangre';
+import { $, Hud, TECLAS } from './pantallas/hud';
+import { Sonido } from './pantallas/sonido';
+import { abrirSala, codigoValido, enlaceDe, entrarASala } from './red/enlinea';
+import { PartidaLocal, type Partida } from './red/partida';
+import { Ciudad, type MapaCrudo } from './reglas/ciudad';
+import { LUGARES, MISIONES, type IdLugar } from './reglas/misiones';
+import { MODELOS, VEL_CAMINAR, VEL_CORRER, type Foto, type Suceso } from './reglas/mundo';
+import { BOTIN } from './reglas/objetos';
+
+for (const c of document.querySelectorAll('.teclas')) for (const [t, q] of TECLAS) { const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t; s.textContent = q; c.append(b, s); }
+const avisoMenu = (t: string) => { $('menu-aviso').textContent = t; };
+const params = new URLSearchParams(location.search);
+let modelo = Math.min(MODELOS.length - 1, Number(localStorage.getItem('modelo')) || 0);
+$<HTMLInputElement>('nombre').value = localStorage.getItem('nombre') ?? '';
+$('personajes').append(...MODELOS.map((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.ariaChecked = String(i === modelo); b.ariaLabel = `Personaje ${i + 1}`; const im = new Image(); im.src = `${import.meta.env.BASE_URL}caras/${m}.webp`; im.alt = ''; b.append(im); b.onclick = () => { modelo = i; for (const [k, q] of [...$('personajes').children].entries()) q.ariaChecked = String(k === i); }; return b; }));
+if (params.get('sala')) $<HTMLInputElement>('sala-codigo').value = codigoValido(params.get('sala')!);
+
+const botones = ['solo', 'hospedar'].map((i) => $<HTMLButtonElement>(i)); const ocupado = (v: boolean) => { for (const b of [...botones, $('entrar').querySelector('button')!]) b.disabled = v; };
+ocupado(true); avisoMenu('Preparando la ciudad…');
+
+async function preparar() {
+  const crudo = (await (await fetch(`${import.meta.env.BASE_URL}mapa/posadas.json`)).json()) as MapaCrudo, ciudad = new Ciudad(crudo), escena = new Escena($<HTMLCanvasElement>('lienzo'));
+  const horda = new Horda(escena), gente = new Gente(escena), ciudad3d = new Ciudad3D(escena, ciudad); await Promise.all([ciudad3d.crear(), horda.cargar(), gente.cargar()]);
+  const lugares = {} as Record<IdLugar, { x: number; z: number }>; for (const k of Object.keys(LUGARES) as IdLugar[]) lugares[k] = ciudad.lugar(LUGARES[k].osm);
+  const est = ciudad.adornos.find((a) => a.t === 'estatua')!; gente.estatua(est.x, est.z, est.r);
+  return { estatua: est, ciudad, escena, horda, gente, ciudad3d, sangre: new Sangre(escena), lugares };
+}
+const listo = preparar();
+const sonido = new Sonido(); $('sonido-boton').textContent = `Sonido: ${sonido.si ? 'sí' : 'no'}`; $('sonido-boton').onclick = () => { $('sonido-boton').textContent = `Sonido: ${sonido.alternar() ? 'sí' : 'no'}`; };
+
+listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }) => {
+  ocupado(false); avisoMenu(params.get('sala') ? 'Te invitaron a una partida: elegí tu nombre y tocá Entrar.' : '');
+  let partida: Partida | null = null, foto: Foto | null = null, t = 0; const yo = { x: 0, z: 0, r: 0, anim: 'quieto', luz: false }; let situado = false, golpeHasta = 0, pisada = 0, dolor = 0, cercano: { id: number; tipo: string } | null = null;
+  const teclas = new Set<string>(), raton = { x: 0, y: 0, abajo: false }; const hud = new Hud(ciudad, lugares, (o) => { partida?.orden(o); sonido.revisar(); });
+  const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
+
+  // ---------- entrar y salir de una partida
+  const empezar = (p: Partida) => {
+    partida = p; foto = null; escena.giro = escena.giroMeta = Math.PI / 4; escena.distancia = escena.distanciaMeta = 20; situado = false; yo.luz = false; p.alFoto = recibir; p.alCortar = (m) => { terminar(); avisoMenu(m); }; sonido.arrancar();
+    $('menu').hidden = true; $('hud').hidden = false; $('pausa').hidden = true; $('invitacion').hidden = true; $('invitar').hidden = false; ponerSala(); $('lienzo').focus(); localStorage.setItem('modelo', String(modelo)); localStorage.setItem('nombre', $<HTMLInputElement>('nombre').value);
+  };
+  const terminar = () => {
+    partida?.cerrar(); partida = null; foto = null; for (const id of [...horda.vivos.keys()]) horda.quitar(id); for (const id of [...gente.vivos.keys()]) gente.quitar(id); for (const e of etiquetas.values()) e.remove(); etiquetas.clear();
+    for (const i of ['hud', 'pausa', 'muerte']) $(i).hidden = true; $('menu').hidden = false; avisoMenu(''); teclas.clear();
+  };
+  const nombre = () => $<HTMLInputElement>('nombre').value.trim() || 'Sobreviviente';
+  const ponerSala = () => { $('sala').textContent = partida?.codigo ? `Sala ${partida.codigo}` : ''; if (partida?.codigo) { $('codigo').textContent = partida.codigo; $<HTMLInputElement>('enlace').value = enlaceDe(partida.codigo); $('invitacion').hidden = false; $('invitar').hidden = true; } };
+  const mensaje = (e: unknown) => (e instanceof Error && !('type' in e) ? e.message : 'No se pudo conectar. Fijate si hay internet y probá de nuevo.');
+  $('solo').onclick = () => empezar(new PartidaLocal(ciudad, nombre(), modelo));
+  $('hospedar').onclick = async () => { ocupado(true); avisoMenu('Abriendo la partida…'); const p = new PartidaLocal(ciudad, nombre(), modelo); try { await abrirSala(p); empezar(p); $('pausa').hidden = false; } catch (e) { p.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
+  $('entrar').onsubmit = async (ev) => { ev.preventDefault(); const c = codigoValido($<HTMLInputElement>('sala-codigo').value); if (c.length < 6) { avisoMenu('El código tiene 6 letras o números.'); return; } ocupado(true); avisoMenu('Conectando con el anfitrión…'); try { empezar(await entrarASala(c, nombre(), modelo)); } catch (e) { avisoMenu(mensaje(e)); } ocupado(false); };
+  $('invitar').onclick = async () => { if (!(partida instanceof PartidaLocal)) return; const b = $<HTMLButtonElement>('invitar'); b.disabled = true; b.textContent = 'Abriendo…'; try { await abrirSala(partida); ponerSala(); } catch (e) { hud.aviso(mensaje(e), 'mal'); } b.disabled = false; b.textContent = 'Invitar a otros'; };
+  $('copiar').onclick = async () => { const i = $<HTMLInputElement>('enlace'); i.select(); try { await navigator.clipboard.writeText(i.value); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'Copialo a mano'; } setTimeout(() => ($('copiar').textContent = 'Copiar'), 2000); };
+  $('seguir').onclick = () => { $('pausa').hidden = true; }; $('salir').onclick = terminar; $('revivir').onclick = () => partida?.orden({ o: 'revivir' });
+
+  // ---------- teclado y ratón
+  const jugando = () => !!partida && !pausado() && !!foto?.yo && !gente.vivos.get(partida.yo)?.muerto;
+  addEventListener('keydown', (e) => {
+    if (!partida || (e.target as HTMLElement).tagName === 'INPUT') return; if (['Tab', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; teclas.add(e.code);
+    if (e.code === 'Escape') { if (hud.mapaAbierto) { hud.mapaAbierto = false; $('mapa').hidden = true; } else if (foto?.yo?.abierto || hud.mochilaAbierta) { hud.mochilaAbierta = false; partida.orden({ o: 'cerrar' }); } else $('pausa').hidden = !$('pausa').hidden; }
+    if (!jugando()) return;
+    if (e.code === 'KeyF') { yo.luz = !yo.luz; sonido.revisar(); } if (e.code === 'KeyI' || e.code === 'Tab') { hud.mochilaAbierta = !hud.mochilaAbierta; if (!hud.mochilaAbierta) partida.orden({ o: 'cerrar' }); } if (e.code === 'KeyM') { hud.mapaAbierto = !hud.mapaAbierto; $('mapa').hidden = !hud.mapaAbierto; }
+    if (e.code === 'KeyQ') escena.giroMeta -= Math.PI / 4; if (e.code === 'KeyC') escena.giroMeta += Math.PI / 4;
+    if (e.code === 'KeyE') { if (foto?.yo?.abierto) partida.orden({ o: 'cerrar' }); else if (cercano) { partida.orden({ o: 'saquear', id: cercano.id }); sonido.revisar(); } }
+  });
+  addEventListener('keyup', (e) => { teclas.delete(e.code); if (e.code === 'KeyE' && foto?.yo?.saqueo) partida?.orden({ o: 'soltarSaqueo' }); }); addEventListener('blur', () => { teclas.clear(); raton.abajo = false; });
+  const L = $('lienzo'); L.tabIndex = 0; addEventListener('pointermove', (e) => { raton.x = e.clientX; raton.y = e.clientY; }); L.addEventListener('pointerdown', (e) => { if (e.button === 0) raton.abajo = true; }); addEventListener('pointerup', () => { raton.abajo = false; }); L.addEventListener('contextmenu', (e) => e.preventDefault());
+  L.addEventListener('wheel', (e) => { escena.distanciaMeta = Math.max(9, Math.min(38, escena.distanciaMeta * (1 + Math.sign(e.deltaY) * 0.09))); }, { passive: true });
+  const apuntar = () => { const rayo = escena.escena.createPickingRay(raton.x, raton.y, Matrix.Identity(), escena.camara), k = (1 - rayo.origin.y) / rayo.direction.y; return Math.atan2(rayo.origin.x + rayo.direction.x * k - yo.x, rayo.origin.z + rayo.direction.z * k - yo.z); };
+
+  // ---------- lo que llega del mundo
+  const vol = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - yo.x, z - yo.z) / 34);
+  const suceso = (s: Suceso) => {
+    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte); escena.temblar(0.1); } else if (s.s === 'muerte') sangre.charco(s.x, s.z);
+    else if (s.s === 'golpe') { if (s.id !== partida?.yo) gente.vivos.get(s.id)?.golpe(); } else if (s.s === 'mordida') { sangre.salpicar(s.x, s.z, Math.random() * 6.28, false); if (s.id === partida?.yo) { dolor = 1; escena.temblar(0.45); sonido.dolor(); } }
+    else if (s.s === 'gemido') sonido.gemido(vol(s.x, s.z)); else if (s.s === 'aviso') hud.aviso(s.texto, s.clase); else if (s.s === 'mision') { hud.aviso(`Misión cumplida: ${MISIONES.find((m) => m.id === s.id)!.nombre}`, 'mision'); sonido.mision(); }
+  };
+  function recibir(f: Foto) {
+    if (!partida) return; foto = f; const mio = f.jugadores.find((j) => j.id === partida!.yo);
+    if (mio && (!situado || (gente.vivos.get(mio.id)?.muerto && !mio.muerto) || Math.hypot(mio.x - yo.x, mio.z - yo.z) > 6)) { yo.x = mio.x; yo.z = mio.z; situado = true; }
+    const ids = new Set(f.jugadores.map((j) => j.id)); for (const id of [...gente.vivos.keys()]) if (!ids.has(id)) { gente.quitar(id); etiquetas.get(id)?.remove(); etiquetas.delete(id); }
+    for (const j of f.jugadores) {
+      const p = gente.vivos.get(j.id) ?? gente.crear(j); p.muerto = j.muerto; p.armar(j.arma); if (j.id === partida.yo) { p.propio = true; if (j.a === 'saquear') p.anim = 'saquear'; continue; } p.mx = j.x; p.mz = j.z; p.mr = j.r; p.anim = j.a;
+      let e = etiquetas.get(j.id); if (!e) { e = document.createElement('div'); $('nombres').append(e); etiquetas.set(j.id, e); } e.textContent = j.muerto ? `${j.n} ✝` : j.n;
+    }
+    const zs = new Set<number>(); for (const [id, m, x, z, r, e] of f.zombis) { zs.add(id); const q = horda.vivos.get(id) ?? horda.crear(id, m, x, z); q.mx = x; q.mz = z; q.mr = r; q.estado(e, tHorda); }
+    for (const id of [...horda.vivos.keys()]) if (!zs.has(id)) horda.quitar(id); for (const s of f.sucesos) suceso(s);
+    const muerto = !!mio?.muerto; if ($('muerte').hidden === muerto) { $('muerte').hidden = !muerto; if (muerto) $('muerte-cuento').textContent = `Llegaste al día ${f.dia} y te sacaste ${mio!.k} zombis de encima. Tus cosas quedaron donde caíste.`; }
+  }
+  let tHorda = 0, conteo = 0;
+
+  // ---------- cada cuadro
+  const cuadro = () => {
+    const dt = Math.min(0.1, escena.motor.getDeltaTime() / 1000); t += dt; tHorda += dt; dolor = Math.max(0, dolor - dt * 1.6);
+    if (partida && situado && foto) {
+      const p = gente.vivos.get(partida.yo); let anim = 'quieto';
+      if (jugando() && p) {
+        const ad = +(teclas.has('KeyW') || teclas.has('ArrowUp')) - +(teclas.has('KeyS') || teclas.has('ArrowDown')), la = +(teclas.has('KeyD') || teclas.has('ArrowRight')) - +(teclas.has('KeyA') || teclas.has('ArrowLeft')), g = escena.giro;
+        if (ad || la) {
+          const l = Math.hypot(ad, la), dx = (Math.sin(g) * ad + Math.cos(g) * la) / l, dz = (Math.cos(g) * ad - Math.sin(g) * la) / l, corre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight')) && foto.yo!.aguante > 3, golpea = t < golpeHasta, v = (corre ? VEL_CORRER : VEL_CAMINAR) * (golpea ? 0.35 : 1);
+          ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre); if (foto.yo!.sangra) sangre.mancha(yo.x, yo.z, 0.12 + Math.random() * 0.12); }
+        }
+        if ((raton.abajo || teclas.has('Space')) && t > golpeHasta + 0.12 && !foto.yo!.saqueo) { if (raton.abajo) yo.r = apuntar(); golpeHasta = t + 0.6; partida.orden({ o: 'golpe', r: yo.r }); if (foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
+      }
+      yo.anim = anim; partida.mover(yo.x, yo.z, yo.r, anim, yo.luz);
+      if (p) { p.x = p.mx = yo.x; p.z = p.mz = yo.z; p.mr = yo.r; p.anim = foto.yo?.saqueo ? 'saquear' : anim; }
+      // lo saqueable más cerca
+      cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando()) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
+      const a = $('accion'), sq = foto.yo?.saqueo; a.hidden = !!foto.yo?.abierto || !(cercano || sq); if (!a.hidden) { const tx = sq ? 'Revisando…' : 'E'; if (a.dataset.f !== tx + cercano?.id) { a.dataset.f = tx + cercano?.id; a.replaceChildren(); const b = document.createElement('b'); b.textContent = tx; a.append(b); if (!sq) a.append(`  Mantené para revisar: ${BOTIN[cercano!.tipo].nombre}`); else a.append(document.createElement('u')); } const u = a.querySelector('u'); if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / 1.6) * 100}%`; }
+      // no se ven los zombis que quedan detrás de un edificio
+      conteo++; for (const z of horda.vivos.values()) if ((z.id + conteo) % 8 === 0) { const d = Math.hypot(z.x - yo.x, z.z - yo.z); z.malla.setEnabled(d < 62 && (d < 5 || ciudad.seVe(yo.x, yo.z, z.x, z.z))); }
+      const herida = Math.max(dolor * 0.7, foto.yo ? Math.max(0, (30 - foto.yo.vida) / 45) : 0), n = escena.ponerHora(foto.hora, herida); sonido.noche(n); escena.seguir(yo.x, yo.z, dt);
+      // linternas: la propia y las dos más cercanas
+      const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 6 + 16 * n : 0; if (q) { const r = j.id === partida!.yo ? (raton.abajo || anim !== 'quieto' ? yo.r : apuntar()) : q.mr; l.position.set(q.x + Math.sin(r) * 0.35, 1.5, q.z + Math.cos(r) * 0.35); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
+      if (anim === 'quieto' && yo.luz && jugando() && t > golpeHasta) yo.r = apuntar();
+      if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, yo.z, escena.giro); nombres();
+    } else { const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; escena.ponerHora(18.7, 0); escena.distancia = escena.distanciaMeta = 40; escena.seguir(estatua.x - Math.cos(a) * 9, estatua.z + Math.sin(a) * 9, dt, 4); }
+    gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
+  };
+  const marca = document.createElement('div'); marca.className = 'marca'; $('nombres').append(marca);
+  function nombres() {
+    const m = escena.escena.getTransformMatrix(), w = innerWidth, h = innerHeight, v = new Viewport(0, 0, w, h), donde = (x: number, y: number, z: number) => Vector3.Project(new Vector3(x, y, z), Matrix.IdentityReadOnly, m, v), poner = (e: HTMLElement, q: Vector3) => { const f = q.z > 0 && q.z < 1 && q.x > -50 && q.x < w + 50 && q.y > 0 && q.y < h; e.hidden = !f; if (f) e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`; };
+    for (const [id, e] of etiquetas) { const p = gente.vivos.get(id); if (p) poner(e, donde(p.x, 2.15, p.z)); }
+    const d = foto && hud.destino(foto.misiones), l = d ? Math.hypot(d.x - yo.x, d.z - yo.z) : 999; if (d && l < 45) { marca.textContent = `▼ ${d.nombre}`; poner(marca, donde(d.x, 2.6, d.z)); } else marca.hidden = true;
+  }
+  escena.motor.runRenderLoop(cuadro);
+  if (import.meta.env.DEV) Object.assign(window, { juego: { escena, horda, gente, yo, ciudad, lugares, sangre, partida: () => partida, foto: () => foto, hud } });
+}).catch((e) => { console.error(e); avisoMenu('No se pudo cargar el juego. Recargá la página; si sigue igual, probá con Chrome actualizado.'); });

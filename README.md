@@ -1,0 +1,126 @@
+# Tierra Colorada
+
+Un juego de supervivencia con zombis en Posadas, Misiones. Se juega en el navegador, solo o con otros.
+Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo entre varios.
+
+**Jugalo acá: https://fabricoronil.github.io/supervivencia-posadas/** (en una computadora, con teclado y mouse)
+
+*(El nombre es provisorio. Se cambia en `index.html`.)*
+
+## Qué se puede hacer hoy
+
+- Caminar por el centro y la Costanera, con las calles, manzanas y edificios reales del mapa.
+- Revisar farmacias, almacenes, ferreterías, autos y tachos, y llevar cosas en la mochila (con límite de peso).
+- Pelear con palo, bate, llave o machete. Las armas se gastan.
+- Cuidar el hambre, la sed, el aire y las heridas.
+- Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
+- Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
+- Jugar en línea hasta 8 personas, cada una desde su computadora.
+
+## Cómo correrlo en tu computadora
+
+1. Instalá [Node](https://nodejs.org) (la versión que dice "LTS") y [GitHub Desktop](https://desktop.github.com).
+2. En GitHub Desktop: *File → Clone repository* y elegí este proyecto.
+3. Abrí una terminal en esa carpeta (*Repository → Open in Terminal*) y escribí, una sola vez:
+   ```
+   npm install
+   ```
+4. Cada vez que quieras jugar:
+   ```
+   npm run jugar
+   ```
+   Se abre solo en el navegador. Para apagarlo, `Ctrl + C` en la terminal.
+
+Si cambiás algo del código, el juego abierto se actualiza solo.
+
+## Controles
+
+| Tecla | Qué hace |
+|---|---|
+| W A S D | moverse |
+| Shift | correr (hace ruido y cansa) |
+| Clic (o espacio) | golpear hacia donde apunta el mouse |
+| E (mantener) | revisar |
+| I | mochila: clic para usar, clic derecho para dejar en el piso |
+| F | linterna |
+| M | mapa grande |
+| Q / C | girar la vista |
+| Rueda | acercar o alejar |
+| Esc | pausa e invitar |
+
+## Cómo jugar con otros
+
+1. Uno toca **Crear partida para jugar con otros** y pasa el enlace o el código.
+2. Los demás abren el enlace, ponen su nombre y tocan **Entrar**.
+
+La partida vive en la computadora del que la creó: si cierra la pestaña, se termina para todos.
+No hay servidor propio ni nada pago. Los navegadores se conectan directo; un servicio gratuito (PeerJS) solo los presenta.
+
+El enlace sirve desde cualquier computadora si creaste la partida en la página publicada. Si la creaste con `npm run jugar`, pasá el **código** en lugar del enlace.
+
+En algunas redes muy cerradas (trabajo, facultad, algunos celulares) la conexión directa puede no andar. Ahí conviene probar con otra red.
+
+## Cómo sumar cambios entre dos
+
+La regla: nadie cambia `main` directo. `main` es siempre la versión que anda.
+
+1. En GitHub Desktop, tocá **Fetch origin** para traer lo último.
+2. *Branch → New branch* y ponele un nombre de lo que vas a hacer: `mas-armas`, `mision-del-puente`.
+3. Hacé los cambios y probá el juego. Después corré `npm run probar` (tarda segundos y avisa si se rompió algo).
+4. Escribí abajo a la izquierda qué hiciste, tocá **Commit** y después **Publish branch**.
+5. Tocá **Create Pull Request**. El otro lo mira, lo prueba y toca **Merge**.
+
+Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de arrancar algo grande, avisale al otro.
+
+## Dónde está cada cosa
+
+| Quiero cambiar… | Está en |
+|---|---|
+| Misiones | `src/reglas/misiones.ts` |
+| Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
+| Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
+| Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
+| Cómo se ve la ciudad, las luces y la sangre | `src/dibujo/` |
+| Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
+| Conexión entre jugadores | `src/red/` |
+| Modelos, texturas y mapa ya listos | `public/` |
+
+Las **reglas** no saben nada del **dibujo**. Por eso se puede cambiar cómo se ve (por ejemplo, pasar a primera persona) sin tocar cómo se juega.
+
+### Agregar una misión
+
+Abrí `src/reglas/misiones.ts`, copiá una y cambiale los textos. Arriba del archivo está explicado cada tipo de paso. No hay que tocar nada más.
+
+## Por qué está hecho con esto
+
+- **Babylon.js** dibuja el juego. Es un motor 3D gratis, hecho para la web. Lo elegimos porque ya es 3D de verdad: hoy la cámara mira desde arriba en diagonal, y mañana puede pasar a primera o tercera persona sin empezar de cero. También se miró **Three.js** (gratis y más liviano, pero trae menos cosas resueltas para juegos) y **Godot** (muy bueno, pero en la web pesa más y tarda más en abrir).
+- **TypeScript** es el lenguaje. Avisa muchos errores antes de abrir el juego, y eso ayuda cuando tocan el código varios.
+- **PeerJS** conecta a los jugadores sin servidor propio.
+- **Vite** lo hace andar en tu computadora y arma la versión para publicar.
+
+## Publicar una versión nueva
+
+La página está en GitHub Pages, gratis. Juntar un cambio en `main` **no** la actualiza solo. Cuando `main` ya tenga lo nuevo y ande:
+
+```
+git switch main
+git pull
+npm run publicar
+```
+
+Prueba el juego, lo arma y lo sube a la rama `gh-pages`, que es la que se ve en internet. Tarda un par de minutos en aparecer. Esa rama no se toca a mano.
+
+El repositorio es público: no subas claves, contraseñas ni datos de nadie.
+
+## Próximos pasos
+
+La lista está en [PENDIENTES.md](PENDIENTES.md).
+
+## De dónde salen el mapa y los modelos
+
+- **Mapa:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL. La mención tiene que quedar siempre visible en el juego.
+- **Personas y zombis:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT. La versión zombi, los golpes y las caídas se hicieron para este juego.
+- **Texturas y objetos:** [Poly Haven](https://polyhaven.com), licencia CC0.
+- Los frentes, los árboles, la sangre y los sonidos se generan por código.
+
+Los comercios aparecen sin su nombre real ("Farmacia", "Almacén"). Las alturas de los edificios sin dato en el mapa son inventadas, y las torres están achicadas para que no tapen la vista.
