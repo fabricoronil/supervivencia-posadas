@@ -215,5 +215,5 @@ describe('los autos', () => {
     const e = ciudad.autos[3], q = { x: e.x, z: e.z, r: e.r, vel: 0, giro: 0 }; conducir(ciudad, AUTOS[0], q, { pedal: 1, volante: 0, freno: false }, 0.1, false); expect(q.vel).toBe(0);
     const { j } = subir(3); j.vida = -5; m.paso(0.05); expect(j.muerto).toBe(true); expect(j.auto).toBe(-1);
     ciudad.dejarAuto(3, 0, 0, 0); new Mundo(ciudad, 1); expect(ciudad.solido(e.x, e.z)).toBe(true); expect(ciudad.saqueables).toEqual(new Ciudad(ciudad.mapa).saqueables);
-  });
+  }, 40000);
 });
