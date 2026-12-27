@@ -18,14 +18,14 @@
     <div id="avisos" aria-live="polite"></div>
     <div id="estado"></div>
     <div id="accion" hidden></div>
-    <canvas id="minimapa" width="360" height="360"></canvas>
+    <div id="mini"><canvas id="minimapa" width="360" height="360" title="Rueda: acercar · Arrastrar: mover y fijar una zona · Clic: poner o sacar una marca"></canvas><button id="mini-mas" title="Acercar">+</button><button id="mini-menos" title="Alejar">−</button><button id="mini-volver" title="Volver a seguirme" hidden>◎</button><span id="mini-lejos"></span></div>
     <div id="arma"></div>
     <button id="linterna" type="button"></button>
     <div id="bolsillos" class="caja" hidden>
       <div id="suelo" hidden><header><b id="suelo-nombre"></b><button id="todo">Agarrar todo</button></header><div id="suelo-cosas" class="cosas"></div></div>
       <div><header><b>Mochila</b><span id="peso"></span></header><div id="mochila" class="cosas"></div><p class="ayuda">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
     </div>
-    <div id="mapa" hidden><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><p>Rojo: vos · Celeste: los demás · Amarillo: misiones — <b>M</b> para cerrar</p></div>
+    <div id="mapa" hidden><div class="cuadro"><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><div class="botones"><button id="mapa-mas" title="Acercar">+</button><button id="mapa-menos" title="Alejar">−</button><button id="mapa-volver" title="Volver a seguirme" hidden>◎</button></div></div><p>Rojo: vos · Celeste: los demás · Amarillo: misiones · Rosa: tu marca</p><p>Rueda para acercar, arrastrá para mover, clic para marcar — <b>M</b> para cerrar</p></div>
   </section>
 
   <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar</button><button id="revivir-otro">Elegir otro lugar en el mapa</button></section>
@@ -61,7 +61,7 @@
       <form id="entrar" class="fila"><input id="sala-codigo" placeholder="Código de la partida" maxlength="8" autocomplete="off" aria-label="Código de la partida" /><button>Entrar</button></form>
       <p id="menu-aviso" role="status"></p>
       <div class="teclas"></div>
-      <p class="creditos">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Personajes: Microsoft Rocketbox (MIT) · Texturas y objetos: Poly Haven (CC0)</p>
+      <p class="creditos">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Edificios: además, Microsoft Building Footprints (ODbL) y Google Open Buildings (CC BY 4.0) · Árboles: Meta y WRI (CC BY 4.0) · Personajes: Microsoft Rocketbox (MIT) · Texturas y objetos: Poly Haven (CC0)</p>
     </div>
   </main>
   <div id="atribucion">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
