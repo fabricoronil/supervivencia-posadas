@@ -349,7 +349,7 @@ export class Mundo {
       const j = z.blanco ? this.jugadores.get(z.blanco) : undefined;
       if (j && !j.muerto) z.r = Math.atan2(j.x - z.x, j.z - z.z);
       // se tira encima: caminando para atrás ya no alcanza, hay que correr, empujarlo o pegarle
-      if (j && !j.muerto && !z.mordio && Math.hypot(j.x - z.x, j.z - z.z) > 0.8) this.andar(z, j.x - z.x, j.z - z.z, z.corre ? ZARPAZO.corre : ZARPAZO.camina, dt);
+      if (j && !j.muerto && !z.mordio && Math.hypot(j.x - z.x, j.z - z.z) > 1) this.andar(z, j.x - z.x, j.z - z.z, z.corre ? ZARPAZO.corre : ZARPAZO.camina, dt);
       if (!z.mordio && z.t > 0.45) {
         z.mordio = true;
         if (j && !j.muerto && !j.gracia && Math.hypot(j.x - z.x, j.z - z.z) < 1.45) {
