@@ -3,6 +3,7 @@
  * No sabe nada de pantallas ni de internet: recibe lo que hace cada jugador, avanza el tiempo y devuelve una "foto".
  * Por eso el mismo mundo sirve para jugar solo, para varios en línea o para otra forma de dibujarlo.
  */
+import { ALCANCE_AUTO, AUTOS, BIDON, desdeElAuto, GOLPE_FUERTE, hastaElAuto, NAFTA_POR_METRO, VEL_AUTO, type AutoUsado } from './autos';
 import { crearAzar, entre, type Azar } from './azar';
 import { CALLE, DENTRO, LLEGA, SOLIDO, type Ciudad } from './ciudad';
 import { ABIERTA, CERRADA, ROTA, type Puerta } from './interiores';
@@ -26,6 +27,8 @@ export interface Jugador {
   pausaGolpe: number; pisada: number; vistoEn: number;
   /** Dónde eligió aparecer. null: en la plaza. */
   salida: Punto | null;
+  /** El auto que está manejando, o -1 si va a pie. */
+  auto: number;
 }
 export interface Punto { x: number; z: number }
 /** Alguien que ya está jugando, para mostrarlo en el mapa antes de entrar. */
@@ -33,7 +36,8 @@ export interface Presente extends Punto { n: string }
 export type Orden =
   | { o: 'golpe'; r: number } | { o: 'saquear'; id: number } | { o: 'soltarSaqueo' } | { o: 'cerrar' }
   | { o: 'tomar'; id: number; cosa: IdObjeto } | { o: 'tomarTodo'; id: number } | { o: 'dejar'; i: number }
-  | { o: 'usar'; i: number } | { o: 'puerta'; id: number } | { o: 'revivir'; salida?: Punto | null };
+  | { o: 'usar'; i: number } | { o: 'puerta'; id: number } | { o: 'revivir'; salida?: Punto | null }
+  | { o: 'subir'; id: number } | { o: 'bajar' } | { o: 'choque'; f: number };
 
 type EstadoZombi = 'quieto' | 'caminar' | 'correr' | 'morder' | 'muerto';
 interface Zombi {
@@ -44,13 +48,16 @@ export type Suceso =
   | { s: 'sangre'; x: number; z: number; r: number; fuerte: boolean } | { s: 'muerte'; id: number; x: number; z: number }
   | { s: 'golpe'; id: string } | { s: 'mordida'; id: string; x: number; z: number } | { s: 'aviso'; texto: string; para?: string; clase?: 'bien' | 'mal' }
   | { s: 'mision'; id: string } | { s: 'gemido'; x: number; z: number } | { s: 'rompe'; id: string }
-  | { s: 'puerta'; x: number; z: number; que: 'abre' | 'cierra' | 'golpe' | 'rompe' };
+  | { s: 'puerta'; x: number; z: number; que: 'abre' | 'cierra' | 'golpe' | 'rompe' }
+  | { s: 'choque'; id: string; x: number; z: number; f: number } | { s: 'atropello'; id: string; x: number; z: number } | { s: 'puertaAuto'; x: number; z: number };
 
-export interface FotoJugador { id: string; n: string; m: number; x: number; z: number; r: number; a: string; l: boolean; v: number; muerto: boolean; arma: IdObjeto | null; k: number }
+export interface FotoJugador { id: string; n: string; m: number; x: number; z: number; r: number; a: string; l: boolean; v: number; muerto: boolean; arma: IdObjeto | null; k: number; auto: number }
 export interface Foto {
   hora: number; dia: number;
   jugadores: FotoJugador[];
   zombis: [id: number, modelo: number, x: number, z: number, r: number, estado: number][];
+  /** Los autos que alguien ya usó. Los demás están donde los puso la ciudad. */
+  autos: [id: number, x: number, z: number, r: number, vel: number, quien: string, nafta: number][];
   sucesos: Suceso[]; misiones: Avance[]; vacios: number[]; bolsos: { id: number; x: number; z: number }[];
   /** Puertas que no están como al empezar la partida. */
   puertas: [id: number, estado: number][];
@@ -72,6 +79,7 @@ export class Mundo {
   readonly misiones: Avance[] = MISIONES.map((m) => ({ id: m.id, paso: 0, cuenta: 0, hecha: false }));
   readonly lugares = {} as Record<IdLugar, { x: number; z: number }>;
   readonly sueltos = new Map<number, { id: number; x: number; z: number; cosas: Cosa[] }>();   // bolsos en el piso
+  readonly autos = new Map<number, AutoUsado>();
   private contenidos = new Map<number, Cosa[]>();
   private sucesos: Suceso[] = [];
   private r: Azar; private sigZombi = 1; private sigSuelto = 100000; private tSpawn = 0; private rutas = new Map<string, Ruta>();
@@ -81,6 +89,7 @@ export class Mundo {
   constructor(readonly ciudad: Ciudad, semilla = 1) {
     this.r = crearAzar(semilla);
     ciudad.reiniciarPuertas();
+    ciudad.reponerAutos();
     for (const k of Object.keys(LUGARES) as IdLugar[]) this.lugares[k] = ciudad.lugar(LUGARES[k].osm);
   }
 
@@ -94,6 +103,7 @@ export class Mundo {
       mochila: [{ o: 'palo', n: 1, uso: OBJETOS.palo.arma.golpes }, { o: 'chipa', n: 1 }, { o: 'agua', n: 1 }, { o: 'venda', n: 1 }], arma: 0,
       saqueo: null, abierto: -1, pausaGolpe: 0, pisada: 0, vistoEn: 0,
       salida,
+      auto: -1,
     };
     this.jugadores.set(id, j); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} llegó a la ${salida ? 'ciudad' : 'plaza'}` });
     return j;
@@ -103,6 +113,7 @@ export class Mundo {
   }
   sacar(id: string) {
     const j = this.jugadores.get(id); if (!j) return;
+    this.bajar(j);
     if (!j.muerto) this.soltarBolso(j);
     this.jugadores.delete(id); this.rutas.delete(id); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} se fue` });
   }
@@ -128,7 +139,15 @@ export class Mundo {
   /** Cada jugador mueve lo suyo; acá se controla que no atraviese paredes ni vaya a una velocidad imposible. */
   mover(id: string, x: number, z: number, r: number, anim: string, luz: boolean, dt = 0.1) {
     const j = this.jugadores.get(id); if (!j || j.muerto || !finito(x, z, r)) return;
+    // lo que llega tarde, de antes de subir o de bajar, no cuenta
+    if ((j.auto >= 0) !== (anim === 'manejar')) return;
     const d = Math.hypot(x - j.x, z - j.z);
+    if (j.auto >= 0) {
+      const a = this.autos.get(j.auto)!;
+      if (d < VEL_AUTO * Math.min(dt, 1.5) * 1.6 + 1.2 && !this.ciudad.solido(x, z)) { a.x = j.x = x; a.z = j.z = z; }
+      a.r = j.r = r; j.luz = !!luz; j.anim = 'manejar';
+      return;
+    }
     if (d < VEL_CORRER * Math.min(dt, 1.5) * 1.6 + 1.2 && !this.ciudad.solido(x, z)) { j.x = x; j.z = z; }
     j.r = r; j.luz = !!luz; j.anim = ['quieto', 'caminar', 'correr'].includes(anim) ? anim : 'quieto';
     if (j.anim !== 'quieto') { j.saqueo = null; if (j.abierto >= 0) { const c = this.contenedor(j.abierto); if (!c || Math.hypot(c.x - j.x, c.z - j.z) > 3) j.abierto = -1; } }
@@ -137,7 +156,11 @@ export class Mundo {
   orden(id: string, q: Orden) {
     const j = this.jugadores.get(id); if (!j || !q || typeof q !== 'object') return;
     if (j.muerto) { if (q.o === 'revivir') { if (q.salida !== undefined) j.salida = this.salidaValida(q.salida); this.revivir(j); } return; }
+    if (j.auto >= 0 && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar'].includes(q.o)) return;   // manejando, las manos en el volante
     switch (q.o) {
+      case 'subir': this.subir(j, q.id); break;
+      case 'bajar': this.bajar(j); break;
+      case 'choque': this.chocar(j, q.f); break;
       case 'golpe': if (finito(q.r)) { j.r = q.r; this.golpear(j); } break;
       case 'saquear': {
         const c = this.contenedor(q.id);
@@ -207,14 +230,104 @@ export class Mundo {
   }
   private usar(j: Jugador, i: number) {
     const c = j.mochila[i]; if (!c) return; const o = objeto(c.o);
+    if (c.o === 'nafta' && j.auto >= 0) { this.cargarNafta(j, i); return; }
     if (o.arma) { j.arma = j.arma === i ? -1 : i; return; }
-    if (!(o.come || o.toma || o.cura || o.venda)) { this.avisar(j, `${o.nombre}: guardalo para una misión`); return; }
+    if (!(o.come || o.toma || o.cura || o.venda)) { this.avisar(j, c.o === 'nafta' ? 'Bidón de nafta: usalo arriba de un auto o guardalo para una misión' : `${o.nombre}: guardalo para una misión`); return; }
     const m = (v: number, s = 0) => Math.max(0, Math.min(100, v + s));
     j.hambre = m(j.hambre, o.come); j.sed = m(j.sed, o.toma); j.vida = m(j.vida, o.cura); j.aguante = m(j.aguante, o.aguante);
     if (o.venda) j.sangra = false;
     this.quitarDeMochila(j, i);
   }
   private avisar(j: Jugador, texto: string, clase?: 'bien' | 'mal') { this.sucesos.push({ s: 'aviso', texto, para: j.id, clase }); }
+
+  // ---------- autos
+  private subir(j: Jugador, id: number) {
+    const e = this.ciudad.autos[id];
+    if (!e || j.auto >= 0) return;
+    const a = this.autos.get(id) ?? { id, x: e.x, z: e.z, r: e.r, vel: 0, nafta: e.nafta, quien: null, tocados: new Map(), antes: { x: e.x, z: e.z } };
+    if (hastaElAuto(a, AUTOS[e.modelo], j.x, j.z) > ALCANCE_AUTO + 0.5 || !this.ciudad.seVe(j.x, j.z, a.x, a.z)) return;
+    if (a.quien) { this.avisar(j, 'Ese auto ya tiene quien lo maneje'); return; }
+    a.quien = j.id;
+    a.vel = 0;
+    a.antes = { x: a.x, z: a.z };
+    this.autos.set(id, a);
+    this.ciudad.sacarAuto(id);
+    Object.assign(j, { auto: id, x: a.x, z: a.z, r: a.r, anim: 'manejar', saqueo: null, abierto: -1 });
+    this.sucesos.push({ s: 'puertaAuto', x: a.x, z: a.z });
+    if (a.nafta <= 0) this.avisar(j, 'No tiene nafta: usá un bidón desde la mochila', 'mal');
+  }
+  private bajar(j: Jugador) {
+    const a = this.autos.get(j.auto);
+    j.auto = -1;
+    if (!a) return;
+    a.quien = null;
+    a.vel = 0;
+    j.anim = 'quieto';
+    const m = AUTOS[this.ciudad.autos[a.id].modelo], s = Math.sin(a.r), c = Math.cos(a.r);
+    this.ciudad.dejarAuto(a.id, a.x, a.z, a.r);
+    // primero por la puerta del que maneja, si no por la otra, y si no por donde se pueda
+    const libre = [-1, 1].flatMap((lado) => [0.3, 0, -0.8].map((k) => ({ x: a.x + c * lado * (m.ancho / 2 + 0.75) + s * k, z: a.z - s * lado * (m.ancho / 2 + 0.75) + c * k })))
+      .find((p) => this.ciudad.entra(p.x, p.z) && (this.ciudad.en(p.x, p.z) & (LLEGA | DENTRO)) === LLEGA);
+    const p = libre ?? this.ciudad.libreCerca(a.x, a.z);
+    j.x = p.x;
+    j.z = p.z;
+    // nadie queda trabado abajo del auto
+    for (const z of this.zombis) if (z.estado !== 'muerto' && !this.ciudad.entra(z.x, z.z)) Object.assign(z, this.ciudad.libreCerca(z.x, z.z));
+    this.sucesos.push({ s: 'puertaAuto', x: a.x, z: a.z });
+  }
+  private chocar(j: Jugador, f: number) {
+    if (j.auto < 0 || !finito(f) || j.pausaGolpe > 0) return;
+    j.pausaGolpe = 0.5;
+    const fuerza = Math.max(0, Math.min(VEL_AUTO, f));
+    this.sucesos.push({ s: 'choque', id: j.id, x: j.x, z: j.z, f: fuerza });
+    this.ruido(j.x, j.z, 12 + fuerza * 2);
+    if (fuerza > GOLPE_FUERTE) j.vida -= (fuerza - GOLPE_FUERTE) * 2;
+  }
+  private cargarNafta(j: Jugador, i: number) {
+    const a = this.autos.get(j.auto)!;
+    if (a.nafta > 100 - BIDON / 3) { this.avisar(j, 'El tanque ya está casi lleno'); return; }
+    a.nafta = Math.min(100, a.nafta + BIDON);
+    this.quitarDeMochila(j, i);
+    this.avisar(j, `Cargaste nafta: ${Math.round(a.nafta)}%`, 'bien');
+  }
+  private pasoAuto(a: AutoUsado, dt: number) {
+    for (const [id, t] of a.tocados) if (t > dt) a.tocados.set(id, t - dt); else a.tocados.delete(id);
+    const j = a.quien ? this.jugadores.get(a.quien) : undefined;
+    if (!j) return;
+    const m = AUTOS[this.ciudad.autos[a.id].modelo], dx = a.x - a.antes.x, dz = a.z - a.antes.z, andado = Math.hypot(dx, dz);
+    const sentido = dx * Math.sin(a.r) + dz * Math.cos(a.r) < 0 ? -1 : 1;
+    a.vel += (sentido * Math.min(VEL_AUTO, andado / dt) - a.vel) * Math.min(1, dt * 7);
+    a.antes = { x: a.x, z: a.z };
+    if (a.nafta > 0) {
+      a.nafta = Math.max(0, a.nafta - andado * NAFTA_POR_METRO - dt * 0.01);
+      if (a.nafta <= 0) this.avisar(j, 'Te quedaste sin nafta', 'mal');
+    }
+    const fuerza = Math.abs(a.vel);
+    for (const z of this.zombis) {
+      if (z.estado === 'muerto' || Math.hypot(z.x - a.x, z.z - a.z) > 3.2 || hastaElAuto(a, m, z.x, z.z) > 0.32) continue;
+      const p = desdeElAuto(a, z.x, z.z), lado = p.costado < 0 ? -1 : 1, s = Math.sin(a.r), c = Math.cos(a.r);
+      if (fuerza > 2.5 && !a.tocados.has(z.id)) {
+        a.tocados.set(z.id, 0.7);
+        z.vida -= fuerza * 10;
+        z.empuje = { x: s * a.vel * 1.1 + c * lado * 2.5, z: c * a.vel * 1.1 - s * lado * 2.5 };
+        z.pausa = 1.2;
+        z.estado = 'quieto';
+        z.blanco = j.id;
+        this.sucesos.push({ s: 'sangre', x: z.x, z: z.z, r: a.r, fuerte: z.vida <= 0 }, { s: 'atropello', id: j.id, x: z.x, z: z.z });
+        if (z.vida <= 0) this.morir(z, j);
+      } else {
+        // despacio, la chapa lo corre: por el costado o por la punta, lo que quede más cerca
+        const porLado = m.ancho / 2 + 0.34 - Math.abs(p.costado), porPunta = m.largo / 2 + 0.34 - Math.abs(p.adelante), punta = p.adelante < 0 ? -1 : 1;
+        if (porLado < porPunta) this.ciudad.mover(z, c * lado * porLado, -s * lado * porLado);
+        else this.ciudad.mover(z, s * punta * porPunta, c * punta * porPunta);
+      }
+    }
+  }
+  /** A cuánto está un zombi de poder morder. Al que va en auto lo alcanza por la ventanilla. */
+  private aMano(z: Zombi, j: Jugador) {
+    const a = this.autos.get(j.auto);
+    return a ? hastaElAuto(a, AUTOS[this.ciudad.autos[a.id].modelo], z.x, z.z) + 0.7 : Math.hypot(j.x - z.x, j.z - z.z);
+  }
 
   private golpear(j: Jugador) {
     if (j.pausaGolpe > 0) return;
@@ -261,6 +374,7 @@ export class Mundo {
     const amanecio = antes < 7 && this.hora >= 7;
     for (const [k, v] of this.limpieza) { const n = v - dt * 0.0012; if (n <= 0) this.limpieza.delete(k); else this.limpieza.set(k, n); }
     for (const j of this.jugadores.values()) if (!j.muerto) this.pasoJugador(j, dt);
+    for (const a of this.autos.values()) this.pasoAuto(a, dt);
     this.poblar(dt);
     for (const z of this.zombis) this.pasoZombi(z, dt);
     this.separar();
@@ -278,7 +392,7 @@ export class Mundo {
     if (j.sed <= 0) cambio -= 0.9;
     if (!cambio && j.hambre > 45 && j.sed > 45) cambio = 0.35;
     j.vida = Math.min(100, j.vida + cambio * dt);
-    if (j.anim !== 'quieto' && (j.pisada -= dt) <= 0) { j.pisada = 0.5; this.ruido(j.x, j.z, corre ? 15 : 4.5); }
+    if (j.anim !== 'quieto' && (j.pisada -= dt) <= 0) { j.pisada = 0.5; this.ruido(j.x, j.z, j.auto >= 0 ? 12 + Math.abs(this.autos.get(j.auto)!.vel) : corre ? 15 : 4.5); }
     if (j.saqueo && (j.saqueo.falta -= dt) <= 0) {
       const id = j.saqueo.id; j.saqueo = null;
       if (!this.sueltos.has(id) && !this.contenidos.has(id)) this.contenidos.set(id, armarBotin(this.ciudad.saqueables[id].tipo, this.r));
@@ -287,6 +401,7 @@ export class Mundo {
     if (j.vida <= 0) this.caer(j);
   }
   private caer(j: Jugador) {
+    this.bajar(j);
     j.vida = 0; j.muerto = true; j.anim = 'quieto'; j.saqueo = null; j.abierto = -1; this.soltarBolso(j);
     this.sucesos.push({ s: 'aviso', texto: `${j.nombre} no aguantó`, clase: 'mal' });
   }
@@ -333,8 +448,8 @@ export class Mundo {
       if (j && !j.muerto) z.r = Math.atan2(j.x - z.x, j.z - z.z);
       if (!z.mordio && z.t > 0.45) {
         z.mordio = true;
-        if (j && !j.muerto && Math.hypot(j.x - z.x, j.z - z.z) < 1.45 && this.ciudad.seVe(z.x, z.z, j.x, j.z)) {
-          j.vida -= entre(this.r, 6, 12); j.saqueo = null; if (this.r() < 0.3) { if (!j.sangra) this.avisar(j, 'Estás sangrando: usá una venda', 'mal'); j.sangra = true; }
+        if (j && !j.muerto && this.aMano(z, j) < 1.45 && this.ciudad.seVe(z.x, z.z, j.x, j.z)) {
+          j.vida -= entre(this.r, 6, 12) * (j.auto >= 0 ? 0.5 : 1); j.saqueo = null; if (this.r() < 0.3 && j.auto < 0) { if (!j.sangra) this.avisar(j, 'Estás sangrando: usá una venda', 'mal'); j.sangra = true; }
           this.sucesos.push({ s: 'mordida', id: j.id, x: j.x, z: j.z }); if (j.vida <= 0) { this.caer(j); z.blanco = null; }
         }
       }
@@ -353,7 +468,7 @@ export class Mundo {
     }
     const j = z.blanco ? this.jugadores.get(z.blanco) : undefined;
     if (j && !j.muerto) {
-      const d = Math.hypot(j.x - z.x, j.z - z.z);
+      const d = this.aMano(z, j);
       if (d < (z.rodeo > 0 ? 1.44 : 1.15) && this.ciudad.seVe(z.x, z.z, j.x, j.z)) { z.estado = 'morder'; z.t = 0; z.mordio = false; return; }
       let dx = j.x - z.x, dz = j.z - z.z;
       z.rodeo = Math.max(0, z.rodeo - dt);
@@ -426,7 +541,8 @@ export class Mundo {
     const j = this.jugadores.get(para), cont = j && j.abierto >= 0 ? this.contenedor(j.abierto) : undefined;
     return {
       hora: redondo(this.hora), dia: this.dia,
-      jugadores: [...this.jugadores.values()].map((q) => ({ id: q.id, n: q.nombre, m: q.modelo, x: redondo(q.x), z: redondo(q.z), r: redondo(q.r), a: q.saqueo ? 'saquear' : q.anim, l: q.luz, v: Math.round(q.vida), muerto: q.muerto, arma: q.mochila[q.arma]?.o ?? null, k: q.matados })),
+      jugadores: [...this.jugadores.values()].map((q) => ({ id: q.id, n: q.nombre, m: q.modelo, x: redondo(q.x), z: redondo(q.z), r: redondo(q.r), a: q.saqueo ? 'saquear' : q.anim, l: q.luz, v: Math.round(q.vida), muerto: q.muerto, arma: q.mochila[q.arma]?.o ?? null, k: q.matados, auto: q.auto })),
+      autos: [...this.autos.values()].map((a) => [a.id, redondo(a.x), redondo(a.z), redondo(a.r), redondo(a.vel), a.quien ?? '', Math.ceil(a.nafta)]),
       zombis: this.zombis.filter((z) => !j || Math.hypot(z.x - j.x, z.z - j.z) < 90).map((z) => [z.id, z.modelo, redondo(z.x), redondo(z.z), redondo(z.r), ESTADOS.indexOf(z.estado)]),
       sucesos: sucesos.filter((s) => !(s.s === 'aviso' && s.para && s.para !== para)),
       misiones: this.misiones.map((m) => ({ ...m, cuenta: Math.floor(m.cuenta) })),

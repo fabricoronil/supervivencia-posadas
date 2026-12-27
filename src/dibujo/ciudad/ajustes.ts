@@ -38,7 +38,6 @@ export const BALDOSAS: readonly Opcion<{ vainilla: boolean; color: RGB }>[] = [
   [4, { vainilla: false, color: [0.82, 0.8, 0.76] }], [2, { vainilla: false, color: [0.66, 0.63, 0.6] }],
 ];
 export const AMARILLO_CORDON: RGB = [0.86, 0.66, 0.14];
-export const AUTOS: readonly RGB[] = [[0.9, 0.9, 0.9], [0.9, 0.9, 0.9], [0.62, 0.64, 0.66], [0.3, 0.31, 0.33], [0.12, 0.12, 0.13], [0.55, 0.1, 0.09], [0.16, 0.24, 0.42]];
 
 export function sortear<T>(r: () => number, l: readonly Opcion<T>[]): T {
   let t = 0; for (const [p] of l) t += p;
