@@ -33,7 +33,7 @@ async function preparar() {
   const crudo = (await (await fetch(`${import.meta.env.BASE_URL}mapa/posadas.json`)).json()) as MapaCrudo, ciudad = new Ciudad(crudo); prepararVision(); const escena = new Escena($<HTMLCanvasElement>('lienzo'));
   const horda = new Horda(escena), gente = new Gente(escena), ciudad3d = new Ciudad3D(escena, ciudad); await Promise.all([ciudad3d.crear(), horda.cargar(), gente.cargar()]);
   const lugares = {} as Record<IdLugar, { x: number; z: number }>; for (const k of Object.keys(LUGARES) as IdLugar[]) lugares[k] = ciudad.lugar(LUGARES[k].osm);
-  const est = ciudad.adornos.find((a) => a.t === 'estatua')!; gente.estatua(est.x, est.z, est.r);
+  const est = ciudad.adornos.find((a) => a.t === 'estatua')!;
   return { estatua: est, ciudad, escena, horda, gente, ciudad3d, sangre: new Sangre(escena), lugares };
 }
 const listo = preparar();
@@ -138,7 +138,7 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
       const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 9 + 26 * n : 0; if (q) { const r = j.id === partida!.yo ? yo.r : q.mr; l.position.set(q.x + Math.sin(r) * 0.35, 1.5, q.z + Math.cos(r) * 0.35); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
       const boton = $('linterna'), dice = yo.luz ? '🔦 Linterna prendida · F' : '🔦 Linterna apagada · F'; if (boton.textContent !== dice) { boton.textContent = dice; boton.classList.toggle('prendida', yo.luz); }
       if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, yo.z, escena.giro, yo.r); nombres();
-    } else { vision.activa = 0; const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; escena.ponerHora(18.7, 0); escena.distancia = escena.distanciaMeta = 40; escena.seguir(estatua.x - Math.cos(a) * 9, estatua.z + Math.sin(a) * 9, dt, 4); }
+    } else { vision.activa = 0; const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; escena.ponerHora(18.7, 0); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
     gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
   };
   const marca = document.createElement('div'); marca.className = 'marca'; const mia = document.createElement('div'); mia.className = 'marca mia'; mia.textContent = '▼ Tu marca'; mia.hidden = true; $('nombres').append(marca, mia);

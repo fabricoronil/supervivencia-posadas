@@ -93,7 +93,7 @@ function sendas(ciudad: Ciudad, capas: CapasCalle, W: ReturnType<Atlas['en']>) {
     for (const [ux, uz, ancho] of e.b) {
       const cruza = Math.max(0, ...e.b.filter((b) => Math.abs(b[0] * ux + b[1] * uz) < 0.75).map((b) => b[2])); if (!cruza) continue;
       const d = cruza / 2 + 1, x = e.x + ux * (d + 1.4), z = e.z + uz * (d + 1.4);
-      if (hechas.some((h) => Math.hypot(h[0] - x, h[1] - z) < 5) || esquinas.some((o) => o !== e && Math.hypot(o.x - x, o.z - z) < 6.5) || ciudad.en(x, z) & SOLIDO) continue;
+      if (hechas.some((h) => Math.hypot(h[0] - x, h[1] - z) < 6.8) || esquinas.some((o) => o !== e && Math.hypot(o.x - x, o.z - z) < 6.5) || ciudad.en(x, z) & SOLIDO) continue;
       hechas.push([x, z]); const t = { ax: e.x, az: e.z, ux, uz, l: 99, s0: 0 }, m = capas.pintura.en(x, z);
       for (let o = -ancho / 2 + 0.55; o < ancho / 2 - 0.3; o += 0.95) franjaLisa(m, t, d, d + 2.8, o - 0.24, o + 0.24, 0.148, W, claro(BLANCO, 0.88 + ((o * 7) % 1) * 0.06));
       if (e.s) franjaLisa(m, t, d + 3.7, d + 4.05, -ancho / 2 + 0.3, ancho / 2 - 0.3, 0.148, W, BLANCO);

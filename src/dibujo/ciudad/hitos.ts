@@ -3,7 +3,8 @@ import type { Ciudad } from '../../reglas/ciudad';
 import type { Atlas } from './atlas';
 import { claro, type RGB } from './ajustes';
 import { caja, centro, type Capas } from './edificios';
-import { Lado, type Malla } from './malla';
+import { alturas } from '../corte';
+import { Lado, obra, type Malla } from './malla';
 
 const ROSA: RGB = [0.98, 0.62, 0.52], CREMA: RGB = [1, 0.9, 0.82], TEJADO: RGB = [0.5, 0.17, 0.13], SALMON: RGB = [0.98, 0.66, 0.58];
 type Plano = (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => void;
@@ -11,10 +12,11 @@ const lados = (p: number[]) => { const l: Lado[] = []; for (let i = 0; i < p.len
 /** El lado más largo de los que miran a la plaza (0,0). */
 const haciaPlaza = (l: Lado[]) => l.filter((q) => { const [x, , z] = q.p(q.largo / 2, 0); return -x * q.nx - z * q.nz > Math.hypot(x, z) * 0.6; }).sort((a, b) => b.largo - a.largo)[0];
 
-export function levantarHitos(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: Plano) {
+export function levantarHitos(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: Plano, franjas: [Lado, number][]) {
   const W = atlas.en('blanco'), arco = atlas.en('arco0'), puerta = atlas.en('arco1'), B = [1, 1, 1] as const;
   let frenteCatedral: Lado | undefined;
   for (const e of ciudad.mapa.edificios) {
+    if (e.t !== 'rosadita' && e.t !== 'catedral') continue; obra.id = alturas.sumar(e.p, e.h, e.t === 'catedral' ? 4.6 : 1.5); obra.alto = e.h;
     const [cx, cz] = centro(e.p), m = capas.revoque.en(cx, cz), d = capas.detalle.en(cx, cz), ll = lados(e.p), eje = caja(e.p), uv = (x: number, z: number): [number, number] => [(x * eje.ux + z * eje.uz) / 2, (-x * eje.uz + z * eje.ux) / 2];
     if (e.t === 'rosadita') {
       const f = Math.hypot(cx, cz) < 80 ? haciaPlaza(ll) : undefined;   // el frente con frontón es el que da a la plaza
@@ -30,20 +32,22 @@ export function levantarHitos(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano:
       }
       plano(capas.terraza.en(cx, cz), e.p, e.h - 0.9, [1.2, 1.15, 1.1], uv);
     } else if (e.t === 'catedral') {
-      frenteCatedral = haciaPlaza(ll);
+      frenteCatedral = haciaPlaza(ll); if (frenteCatedral) franjas.push([frenteCatedral, 9]);   // el atrio
       for (const l of ll) { l.pared(m, 0, l.largo, 0, e.h, 5, SALMON); if (l.largo < 4) continue; l.caja(d, 0, l.largo, 0, 1, 0, 0.1, W, TEJADO); l.caja(d, 0, l.largo, e.h - 0.4, e.h, 0, 0.35, W, CREMA); l.caja(d, 0, l.largo, 5.6, 5.9, 0, 0.12, W, CREMA); const n = Math.max(1, Math.round(l.largo / 4)), w = l.largo / n; for (let k = 0; k < n; k++) { const s = (k + 0.5) * w; l.plancha(d, s - 0.6, s + 0.6, 6.6, 9.4, 0.04, arco, B); if (l !== frenteCatedral) l.plancha(d, s - 0.6, s + 0.6, 2, 4.8, 0.04, arco, B); } }
       const g = eje, t = capas.teja.en(cx, cz), en = (a: number, c: number, y: number): [number, number, number] => [g.cx + g.ux * a - g.uz * c, y, g.cz + g.uz * a + g.ux * c], L = g.largo / 2 + 0.3, A = Math.min(g.ancho / 2, 11), y1 = e.h + 4.2;
       t.cuadro([en(-L, -A, e.h), en(L, -A, e.h), en(L, 0, y1), en(-L, 0, y1)], [g.uz * 0.4, 0.9, -g.ux * 0.4], [0, 0, L / 1.2, 5], [0.85, 0.75, 0.75]); t.cuadro([en(L, A, e.h), en(-L, A, e.h), en(-L, 0, y1), en(L, 0, y1)], [-g.uz * 0.4, 0.9, g.ux * 0.4], [0, 0, L / 1.2, 5], [0.85, 0.75, 0.75]); plano(capas.terraza.en(cx, cz), e.p, e.h - 0.05, [1, 0.8, 0.75], uv);
-      const l = frenteCatedral; if (l) for (const q of [2.2, l.largo - 2.2]) { const [x, , z] = l.p(q, 0, -1.7); torre({ ux: l.ux, uz: l.uz, cx: x, cz: z }, atlas, m, d); }
+      const l = frenteCatedral; if (l) for (const q of [2.2, l.largo - 2.2]) { const [x, , z] = l.p(q, 0, -1.7); torre({ ux: l.ux, uz: l.uz, cx: x, cz: z }, atlas, m, d); } obra.alto = e.h;
       if (l) { const s = l.largo / 2, f = Math.min(6.5, l.largo / 2);   // frontón y las tres puertas
         const i0 = d.punto(...l.p(s - f, e.h, 0.1), l.nx, 0, l.nz, W[0], W[1], SALMON), i1 = d.punto(...l.p(s + f, e.h, 0.1), l.nx, 0, l.nz, W[2], W[1], SALMON), i2 = d.punto(...l.p(s, e.h + 4.6, 0.1), l.nx, 0, l.nz, W[2], W[3], SALMON); d.i.push(i0, i1, i2);
         for (const k of [-1, 1]) d.cuadro([l.p(s + k * f, e.h, 0.5), l.p(s, e.h + 4.6, 0.5), l.p(s, e.h + 4.95, 0.1), l.p(s + k * f, e.h + 0.35, 0.1)], [l.nx * 0.6, 0.8, l.nz * 0.6], W, TEJADO);
         for (const k of [-1, 0, 1]) { l.plancha(d, s + k * 3.4 - 1.25, s + k * 3.4 + 1.25, 0.05, 5.1, 0.12, W, CREMA); l.plancha(d, s + k * 3.4 - 1, s + k * 3.4 + 1, 0.05, 4.6, 0.15, k ? arco : puerta, B); } l.plancha(d, s - 0.8, s + 0.8, e.h + 0.6, e.h + 2.8, 0.13, arco, B); }
     }
   }
+  obra.id = 0;
 }
 /** Una de las dos torres de la Catedral: base con arcos, reloj, campanario y aguja. */
 function torre(g: { ux: number; uz: number; cx: number; cz: number }, atlas: Atlas, m: Malla, d: Malla) {
+  obra.alto = 99;   // la torre no tiene techo que baje: si tapa, se saca
   const W = atlas.en('blanco'), arco = atlas.en('arco0'), B = [1, 1, 1] as const;
   const a = 2.45, cuerpo = (y0: number, y1: number, r: number, f: (l: Lado) => void) => { for (const [ux, uz] of [[g.ux, g.uz], [-g.uz, g.ux], [-g.ux, -g.uz], [g.uz, -g.ux]]) { const l = new Lado(g.cx - ux * r + uz * r, g.cz - uz * r - ux * r, ux, uz, 2 * r); l.pared(m, 0, 2 * r, y0, y1, 5, CREMA); f(l); } };
   cuerpo(0, 15, a, (l) => { l.caja(d, 0, 2 * a, 0, 1, 0, 0.1, W, TEJADO); for (const y of [5.7, 10.6, 14.7]) l.caja(d, -0.2, 2 * a + 0.2, y, y + 0.35, 0, 0.3, W, y > 14 ? TEJADO : CREMA); for (const y of [1.8, 6.8]) { l.plancha(d, a - 1.1, a + 1.1, y - 0.3, y + 3.4, 0.03, W, SALMON); l.plancha(d, a - 0.7, a + 0.7, y, y + 2.9, 0.06, arco, B); } l.plancha(d, a - 1, a + 1, 11.2, 14.2, 0.05, arco, B); l.plancha(d, a - 0.7, a + 0.7, 15.1, 16.5, 0.03, atlas.en('reloj'), B); });

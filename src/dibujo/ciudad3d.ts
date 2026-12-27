@@ -17,6 +17,7 @@ import type { Escena } from './escena';
 import { olas, vainillas } from './pintura';
 import { armarSuelo } from './suelo';
 import { crearAtlas } from './ciudad/atlas';
+import { levantarAndresito } from './ciudad/andresito';
 import { plantar } from './ciudad/arboles';
 import { nuevasCalles, trazar } from './ciudad/calles';
 import { levantar, nuevasCapas } from './ciudad/edificios';
@@ -54,18 +55,21 @@ export class Ciudad3D {
     calles.cemento.crear('cemento', piso('cemento', 'cemento', 1.35), e); const vai = this.material('vainilla', null, 1); vai.diffuseTexture = vainillas(e.escena); vai.diffuseTexture.wrapU = vai.diffuseTexture.wrapV = Texture.WRAP_ADDRESSMODE; calles.vainilla.crear('vainilla', vai, e); calles.pintura.crear('pintura', conAtlas('pintura'), e);
     const polvo = this.material('polvo', 'tierra', 1); polvo.diffuseTexture!.level = 1; polvo.zOffset = -1; for (const q of calles.polvo.crear('polvo', polvo, e)) { q.hasVertexAlpha = true; q.alphaIndex = 2; }
 
-    const c = nuevasCapas(), tanques = levantar(this.ciudad, atlas, c, plano); levantarHitos(this.ciudad, atlas, c, plano);
+    const c = nuevasCapas(), { tanques, franjas } = levantar(this.ciudad, atlas, c, plano); levantarHitos(this.ciudad, atlas, c, plano, franjas);
+    // vereda desde cada frente hasta la calle, así no queda tierra pelada contra las paredes
+    const pegada = new Trozos(); for (const [l, w] of franjas) { const q = [l.p(-0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, w), l.p(-0.3, 0.047, w)], m = pegada.en(q[0][0], q[0][2]), i = q.map((p, k) => m.punto(...p, 0, 1, 0, (k === 1 || k === 2 ? l.largo : 0) / 2.4, (k > 1 ? w : 0) / 2.4, [0.78, 0.75, 0.7])); m.i.push(i[0], i[2], i[1], i[0], i[3], i[2]); }
+    pegada.crear('vereda pegada', piso('vereda pegada', 'cemento', 1.45), e);
     // cada textura se lleva a un gris parejo, así el color que se ve es el de ajustes.ts
-    const obra = (n: string, tex: string, k: number, relieve: boolean) => { const m = this.material(n, tex, 1, relieve); m.diffuseTexture!.level = k; m.backFaceCulling = false; new CorteDeVista(m, true); return m; };
-    const detalleObra = conAtlas('detalle'); new CorteDeVista(detalleObra, true);
+    const obra = (n: string, tex: string, k: number, relieve: boolean) => { const m = this.material(n, tex, 1, relieve); m.diffuseTexture!.level = k; m.backFaceCulling = false; new CorteDeVista(m, 'edificio'); return m; };
+    const detalleObra = conAtlas('detalle'); new CorteDeVista(detalleObra, 'edificio');
     c.revoque.crear('revoque', obra('revoque', 'pared', 1.4, false), e, true); c.ladrillo.crear('ladrillo', obra('ladrillo', 'ladrillo', 1.9, true), e, true); c.detalle.crear('detalle', detalleObra, e, true);
     c.chapa.crear('chapa', obra('chapa', 'chapa-gris', 1.4, true), e, true); c.chapaVieja.crear('chapa vieja', obra('chapa vieja', 'chapa-vieja', 1.8, false), e, true); c.teja.crear('teja', obra('teja', 'teja', 1.35, true), e, true); c.terraza.crear('terraza', obra('terraza', 'terraza', 1.75, false), e, true);
-    const mt = this.material('tanque', null, 1); mt.diffuseColor = new Color3(0.4, 0.45, 0.5); new CorteDeVista(mt); const tq = CreateCylinder('tanque', { height: 1.3, diameterTop: 1.05, diameterBottom: 1.2, tessellation: 12 }, e.escena); tq.position.y = 1.5; const pie = CreateBox('pie', { width: 1.3, depth: 1.3, height: 0.85 }, e.escena); pie.position.y = 0.42;
-    const u = Mesh.MergeMeshes([tq, pie], true)!; u.material = mt; this.sembrar(u, tanques.map((t) => Matrix.Translation(t.x, t.y, t.z)));
+    const mt = this.material('tanque', null, 1); mt.diffuseColor = new Color3(0.4, 0.45, 0.5); new CorteDeVista(mt, 'edificio'); const tq = CreateCylinder('tanque', { height: 1.3, diameterTop: 1.05, diameterBottom: 1.2, tessellation: 12 }, e.escena); tq.position.y = 1.5; const pie = CreateBox('pie', { width: 1.3, depth: 1.3, height: 0.85 }, e.escena); pie.position.y = 0.42;
+    const u = Mesh.MergeMeshes([tq, pie], true)!; u.material = mt; this.sembrar(u, tanques.map((t) => Matrix.Translation(t.x, t.y, t.z)), true, tanques.map((t) => t.dato));
 
-    const corteza = this.material('corteza', null, 1); corteza.diffuseColor = new Color3(0.36, 0.3, 0.25); corteza.backFaceCulling = false; new CorteDeVista(corteza);
+    const corteza = this.material('corteza', null, 1); corteza.diffuseColor = new Color3(0.36, 0.3, 0.25); corteza.backFaceCulling = false; new CorteDeVista(corteza, 'arbol');
     const sembrar = (b: Mesh, l: Matrix[], sombra = true) => this.sembrar(b, l, sombra);
-    this.rio(); plantar(e, this.ciudad, corteza, sembrar); amueblar(e, this.ciudad, sembrar); await this.objetos();
+    this.rio(); levantarAndresito(e, this.ciudad); plantar(e, this.ciudad, corteza, sembrar); amueblar(e, this.ciudad, sembrar); await this.objetos();
   }
   animar(t: number) { this.agua.uOffset = t * 0.012; this.agua.vOffset = t * 0.007; }
 
@@ -91,17 +95,20 @@ export class Ciudad3D {
     metal.backFaceCulling = false;
     for (let i = 0; i < rio.length; i += 2) {
       const ax = rio[i], az = rio[i + 1], bx = rio[(i + 2) % rio.length], bz = rio[(i + 3) % rio.length], l = Math.hypot(bx - ax, bz - az); if (l < 0.5 || l > 400 || Math.min(ax, bx) > x1 + 100 || Math.max(az, bz) > z1 + 120 || Math.min(az, bz) < z0 - 100 || ax < x0) continue;
-      const ux = (bx - ax) / l, uz = (bz - az) / l; caja((ax + bx) / 2, 1.05, (az + bz) / 2, ux, uz, l / 2, 0.045, 0.045); caja((ax + bx) / 2, 0.6, (az + bz) / 2, ux, uz, l / 2, 0.025, 0.025); caja((ax + bx) / 2, 0.12, (az + bz) / 2, ux, uz, l / 2, 0.25, 0.14);
-      for (let k = 1; k < l; k += 2.2) caja(ax + ux * k, 0.55, az + uz * k, ux, uz, 0.05, 0.05, 0.52);
+      const ux = (bx - ax) / l, uz = (bz - az) / l, { ox, oz } = this.ciudad.muelle, n = Math.max(1, Math.round(l / 2.2)), w = l / n;
+      for (let k = 0; k < n; k++) {
+        const x = ax + ux * w * (k + 0.5), z = az + uz * w * (k + 0.5); if (Math.hypot(x - ox, z - oz) < 3.6) continue;   // el paso al puente
+        caja(x, 1.05, z, ux, uz, w / 2, 0.045, 0.045); caja(x, 0.6, z, ux, uz, w / 2, 0.025, 0.025); caja(x, 0.12, z, ux, uz, w / 2, 0.25, 0.14); caja(x - (ux * w) / 2, 0.55, z - (uz * w) / 2, ux, uz, 0.05, 0.05, 0.52);
+      }
     }
     t.crear('baranda', metal, this.e, true);
   }
 
   /** Repite un objeto en muchos lugares sin costo por cada uno, agrupado por zona. */
-  private sembrar(base: Mesh, lista: Matrix[], sombra = true) {
-    const g = new Map<string, Matrix[]>(); for (const m of lista) { const t = m.getTranslation(), k = `${Math.floor(t.x / TROZO)},${Math.floor(t.z / TROZO)}`; (g.get(k) ?? g.set(k, []).get(k)!).push(m); }
+  private sembrar(base: Mesh, lista: Matrix[], sombra = true, dato?: number[]) {
+    const g = new Map<string, Matrix[]>(), de = new Map(lista.map((m, i) => [m, dato?.[i] ?? 0])); for (const m of lista) { const t = m.getTranslation(), k = `${Math.floor(t.x / TROZO)},${Math.floor(t.z / TROZO)}`; (g.get(k) ?? g.set(k, []).get(k)!).push(m); }
     for (const [k, l] of g) {
-      const q = base.clone(`${base.name} ${k}`, null)!; q.makeGeometryUnique(); q.setEnabled(true); const b = new Float32Array(l.length * 16); l.forEach((m, i) => m.copyToArray(b, i * 16)); q.thinInstanceSetBuffer('matrix', b, 16, true); q.thinInstanceRefreshBoundingInfo(false);
+      const q = base.clone(`${base.name} ${k}`, null)!; q.makeGeometryUnique(); q.setEnabled(true); const b = new Float32Array(l.length * 16); l.forEach((m, i) => m.copyToArray(b, i * 16)); q.thinInstanceSetBuffer('matrix', b, 16, true); if (dato) q.thinInstanceSetBuffer('corteDato', new Float32Array(l.map((m) => de.get(m)!)), 1, true); q.thinInstanceRefreshBoundingInfo(false);
       q.receiveShadows = true; q.isPickable = false; q.freezeWorldMatrix(); this.e.fija(q, sombra);
     }
     this.e.olvidar(base); base.dispose();

@@ -8,10 +8,11 @@
  * Para mejorar un tipo, tocá su función. Para sumar uno, agregalo en FRENTES.
  */
 import { crearAzar, elegir } from '../../reglas/azar';
-import { CALLE, TAPA, type Ciudad, type Edificio } from '../../reglas/ciudad';
+import { CALLE, PEATONAL, TAPA, type Ciudad, type Edificio } from '../../reglas/ciudad';
 import { CARTELES, type Atlas } from './atlas';
 import { CHAPAS, claro, deHex, MODULO, PINTURAS, PISO_ALTO, PLANTA_BAJA, sortear, TEJA, TERRAZA, TORRES, ZOCALOS, type RGB } from './ajustes';
-import { Lado, Malla, Trozos } from './malla';
+import { alturas } from '../corte';
+import { Lado, Malla, obra, Trozos } from './malla';
 
 export interface Capas { revoque: Trozos; ladrillo: Trozos; detalle: Trozos; chapa: Trozos; chapaVieja: Trozos; teja: Trozos; terraza: Trozos; }
 export const nuevasCapas = (): Capas => ({ revoque: new Trozos(), ladrillo: new Trozos(), detalle: new Trozos(), chapa: new Trozos(), chapaVieja: new Trozos(), teja: new Trozos(), terraza: new Trozos() });
@@ -42,7 +43,7 @@ function cartel(o: Obra, l: Lado, s: number, w: number, y: number, fuera: number
 function balcon(o: Obra, l: Lado, s0: number, s1: number, y: number, fuera: number, macizo: boolean, color: RGB) {
   l.caja(o.d, s0, s1, y - 0.14, y + 0.02, 0, fuera, o.blanco, o.losa);
   if (macizo) l.caja(o.d, s0, s1, y + 0.02, y + 0.95, fuera - 0.1, fuera, o.blanco, color);
-  else { const u = o.atlas.en('baranda'); l.plancha(o.d, s0, s1, y + 0.02, y + 1, fuera - 0.04, u, [1, 1, 1]); l.canto(o.d, s0 + 0.02, y + 0.02, y + 1, 0, fuera - 0.04, u, [1, 1, 1], -1); l.canto(o.d, s1 - 0.02, y + 0.02, y + 1, 0, fuera - 0.04, u, [1, 1, 1], 1); }
+  else { const u = o.atlas.en('baranda'), n = Math.max(1, Math.round((s1 - s0) / 2)), a = (s1 - s0) / n; for (let k = 0; k < n; k++) l.plancha(o.d, s0 + k * a, s0 + (k + 1) * a, y + 0.02, y + 1, fuera - 0.04, u, [1, 1, 1]); l.canto(o.d, s0 + 0.02, y + 0.02, y + 1, 0, fuera - 0.04, u, [1, 1, 1], -1); l.canto(o.d, s1 - 0.02, y + 0.02, y + 1, 0, fuera - 0.04, u, [1, 1, 1], 1); }
   if (macizo) { l.canto(o.d, s0, y, y + 0.95, 0, fuera, o.blanco, color, -1); l.canto(o.d, s1, y, y + 0.95, 0, fuera, o.blanco, color, 1); }
 }
 const tramos = (largo: number, modulo: number) => { const n = Math.max(1, Math.round(largo / modulo)); return { n, w: largo / n }; };
@@ -154,9 +155,10 @@ export class Vecinos {
 }
 
 export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => void) {
-  const vecinos = new Vecinos(ciudad), tanques: { x: number; y: number; z: number }[] = [], blanco = atlas.en('blanco'), lista = ciudad.mapa.edificios;
+  const vecinos = new Vecinos(ciudad), tanques: { x: number; y: number; z: number; dato: number }[] = [], franjas: [Lado, number][] = [], blanco = atlas.en('blanco'), lista = ciudad.mapa.edificios;
   lista.forEach((e, k) => {
     if (e.t === 'rosadita' || e.t === 'catedral') return;
+    obra.id = alturas.sumar(e.p, e.h); obra.alto = e.h;
     const r = crearAzar(e.e * 31 + k + 11), p = e.p, [cx, cz] = centro(p), torre = e.t === 'edificio' ? sortear(r, TORRES) : null, propio = e.c ? deHex(e.c) : null;
     const pared: RGB = propio ?? torre?.pared ?? elegir(r, PINTURAS as RGB[]), conLadrillo = !propio && (torre ? torre.ladrillo : e.t !== 'antigua' && e.t !== 'publico' && r() < 0.13), capa = conLadrillo ? capas.ladrillo : capas.revoque;
     const o: Obra = { e, r, atlas, muro: capa.en(cx, cz), metros: conLadrillo ? 1.9 : 5, d: capas.detalle.en(cx, cz), pared: conLadrillo && !torre ? [0.98, 0.9, 0.84] : pared, losa: torre?.losa ?? (r() < 0.6 ? [0.95, 0.94, 0.9] : claro(pared, 0.82)), zocalo: elegir(r, ZOCALOS as RGB[]), blanco, cerca: 99 };
@@ -169,16 +171,16 @@ export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: 
       let vecino = Infinity, calle = 99, aire2 = 99;
       for (const f of [0.2, 0.5, 0.8]) {
         const [vx, , vz] = l.p(l.largo * f, 0, 0.7), v = vecinos.en(vx, vz); vecino = Math.min(vecino, v >= 0 && v !== k ? lista[v].h - 0.4 : 0);
-        for (let d = 0.8; d < 16; d += 0.8) { const [x, , z] = l.p(l.largo * f, 0, d), q2 = ciudad.en(x, z); if (q2 & TAPA) { aire2 = Math.min(aire2, d); break; } if (q2 & CALLE) { calle = Math.min(calle, d); break; } }
+        for (let d = 0.8; d < 16; d += 0.8) { const [x, , z] = l.p(l.largo * f, 0, d), q2 = ciudad.en(x, z); if (q2 & TAPA) { aire2 = Math.min(aire2, d); break; } if (q2 & (CALLE | PEATONAL)) { calle = Math.min(calle, d); break; } }
       }
-      const desde = Math.max(0, Math.min(vecino, alto)); if (desde >= alto - 0.05) continue;
+      const desde = Math.max(0, Math.min(vecino, alto)), medianera = Math.min(desde, 1);   // la medianera se dibuja también donde tapa el vecino, por si el vecino baja
+      if (medianera >= alto - 0.05) continue;
       const esFrente = calle < 16 && desde < 0.5, c = esFrente ? o.pared : fondoColor, sucio = claro([c[0], c[1] * 0.96, c[2] * 0.9], 0.8), m = esFrente || conLadrillo ? o.muro : capas.revoque.en(cx, cz), met = m === o.muro ? o.metros : 5;
-      if (desde < 1.2) { l.pared(m, 0, l.largo, desde, 1.2, met, sucio, c); l.pared(m, 0, l.largo, 1.2, alto, met, c); } else l.pared(m, 0, l.largo, desde, alto, met, c, claro(c, 0.95));
+      if (desde < 1.2) { l.pared(m, 0, l.largo, desde, 1.2, met, sucio, c); l.pared(m, 0, l.largo, 1.2, alto, met, c); } else l.pared(m, 0, l.largo, medianera, alto, met, c, claro(c, 0.95));
       o.cerca = Math.min(calle, aire2);
+      if (esFrente) franjas.push([l, Math.min(calle, aire2) < 9.5 ? Math.min(calle, aire2) : 1.6]);
       if (l.largo > 1.7) { if (esFrente) FRENTES[e.t]?.(o, l); else if (aire2 > 3) fondo(o, l, desde); }
     }
-    // la losa del primer piso: es lo que se ve cuando el edificio se corta para no tapar al personaje
-    plano(capas.terraza.en(cx, cz), p, 3.02, [0.62, 0.58, 0.54], (x, z) => [x / 4, z / 4]);
     // --- techo
     const gx = b.ux, gz = b.uz, uvEn = (m: number) => (x: number, z: number): [number, number] => [((x - b.cx) * gx + (z - b.cz) * gz) / m, (-(x - b.cx) * gz + (z - b.cz) * gx) / m];
     if (dosAguas) {
@@ -188,14 +190,14 @@ export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: 
       for (const s of [-1, 1]) { const a = (b.largo / 2) * s, w2 = b.ancho / 2, z = o.muro, i0 = z.punto(...en(a, -w2, alto), gx * s, 0, gz * s, 0, 0, o.pared), i1 = z.punto(...en(a, w2, alto), gx * s, 0, gz * s, b.ancho / o.metros, 0, o.pared), i2 = z.punto(...en(a, 0, y1), gx * s, 0, gz * s, b.ancho / 2 / o.metros, sube / o.metros, o.pared); z.i.push(i0, i1, i2); }
     } else {
       const y = alto - (e.n > 3 ? 0.9 : e.t === 'antigua' ? 0.6 : 0.3), g = r() * 0.25 + 0.8;
-      if (plana) { const cal = r(); plano(capas.terraza.en(cx, cz), p, y, cal < 0.3 ? [1.5 * g, 1.48 * g, 1.42 * g] : cal < 0.5 ? [1.15 * g, 0.62 * g, 0.48 * g] : [g, g, g], uvEn(4)); }
+      if (plana) { const cal = r(); plano(capas.terraza.en(cx, cz), p, y, cal < 0.3 ? [1.12 * g, 1.1 * g, 1.05 * g] : cal < 0.5 ? [1.0 * g, 0.72 * g, 0.62 * g] : [g, g, g], uvEn(4)); }
       else { const teja = q < tj, ch = sortear(r, CHAPAS); plano((teja ? capas.teja : ch.vieja ? capas.chapaVieja : capas.chapa).en(cx, cz), p, y, teja ? [g, g, g] : claro(ch.color, g), uvEn(teja ? 2.4 : 2)); }
       if (e.n > 4) for (const [a, w, f, h] of [[-0.12, 4, 3.4, 2.8], [0.2, 2.4, 2.2, 1.7]] as const) {   // sala de máquinas y tanque
         const x = b.cx + gx * a * b.largo, z = b.cz + gz * a * b.largo; if (vecinos.en(x, z) !== k) continue;
         const l = new Lado(x - (gx * w) / 2 + (gz * f) / 2, z - (gz * w) / 2 - (gx * f) / 2, gx, gz, w); l.caja(o.d, 0, w, y, y + h, -f, 0, blanco, claro(o.losa, 0.92)); l.plancha(o.d, w, 0, y, y + h, -f, blanco, claro(o.losa, 0.7));
       }
     }
-    if (e.n < 5 && !dosAguas && r() < 0.6 && vecinos.en(cx, cz) === k) tanques.push({ x: cx, y: alto - 0.3, z: cz });
+    if (e.n < 5 && !dosAguas && r() < 0.6 && vecinos.en(cx, cz) === k) tanques.push({ x: cx, y: alto - 0.3, z: cz, dato: obra.id * 4 + 1 });
   });
-  return tanques;
+  obra.id = 0; return { tanques, franjas };
 }
