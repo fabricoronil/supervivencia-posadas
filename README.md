@@ -139,6 +139,20 @@ Está hecho por piezas, para mejorar una sin rehacer el resto:
 
 **No se copian** fotos ni mapas de Google Maps, Street View ni otros satélites con derechos: el juego es público y no lo permiten. Se pueden mirar para comparar.
 
+### Mejorar los interiores
+
+Se puede entrar a unas 1.200 casas y a unos 380 edificios importantes: la Catedral, la Casa de Gobierno, la Municipalidad, comisarías, clínicas, farmacias, almacenes, bares y tiendas. Se los reconoce por el marco de la puerta y, en el mapa, por el color más claro. Los demás no tienen una puerta que dé a la calle, son muy chicos o muy irregulares, o son torres de departamentos.
+
+| Quiero cambiar… | Está en |
+|---|---|
+| A qué se puede entrar, las habitaciones, qué muebles van en cada una y dónde hay cosas | `src/reglas/interiores.ts` (la lista PIEZAS) |
+| Qué se encuentra en una heladera, un ropero… | `BOTIN`, en `src/reglas/objetos.ts` |
+| Cómo se ve cada mueble | `src/dibujo/ciudad/muebles.ts`: una función por mueble |
+| Paredes, pisos, puertas y marcos | `src/dibujo/ciudad/interiores.ts` |
+| Cómo se abre el techo y bajan las paredes | `src/dibujo/corte.ts` |
+
+Las puertas se abren y se cierran con la **E** (o tocando el cartel). Cerradas frenan a los zombis y no dejan ver; si te persiguen, las golpean hasta romperlas.
+
 ### Agregar una misión
 
 Abrí `src/reglas/misiones.ts`, copiá una y cambiale los textos. Arriba del archivo está explicado cada tipo de paso. No hay que tocar nada más.

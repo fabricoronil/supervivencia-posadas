@@ -21,6 +21,7 @@ import { levantarAndresito } from './ciudad/andresito';
 import { plantar } from './ciudad/arboles';
 import { nuevasCalles, trazar } from './ciudad/calles';
 import { levantar, nuevasCapas } from './ciudad/edificios';
+import { Interiores3D } from './ciudad/interiores';
 import { levantarHitos } from './ciudad/hitos';
 import { Malla, TROZO, Trozos } from './ciudad/malla';
 import { amueblar } from './ciudad/mobiliario';
@@ -31,6 +32,7 @@ const BASE = import.meta.env.BASE_URL;
 
 export class Ciudad3D {
   private agua!: Texture;
+  interiores!: Interiores3D;
   constructor(private e: Escena, private ciudad: Ciudad) {}
 
   private material(nombre: string, tex: string | null, metros: number, relieve = false) {
@@ -63,6 +65,7 @@ export class Ciudad3D {
     const polvo = this.material('polvo', 'tierra', 1); polvo.diffuseTexture!.level = 1; polvo.diffuseColor = new Color3(1, 0.74, 0.63); polvo.zOffset = -1; for (const q of calles.polvo.crear('polvo', polvo, e)) { q.hasVertexAlpha = true; q.alphaIndex = 2; }
 
     const c = nuevasCapas(), { tanques, franjas } = levantar(this.ciudad, atlas, c, plano); levantarHitos(this.ciudad, atlas, c, plano, franjas);
+    this.interiores = new Interiores3D(e, this.ciudad, atlas);
     // vereda desde cada frente hasta la calle, así no queda tierra pelada contra las paredes
     const pegada = new Trozos(); for (const [l, w] of franjas) { const q = [l.p(-0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, w), l.p(-0.3, 0.047, w)], m = pegada.en(q[0][0], q[0][2]), i = q.map((p, k) => m.punto(...p, 0, 1, 0, (k === 1 || k === 2 ? l.largo : 0) / 2.4, (k > 1 ? w : 0) / 2.4, [0.78, 0.75, 0.7])); m.i.push(i[0], i[2], i[1], i[0], i[3], i[2]); }
     pegada.crear('vereda pegada', piso('vereda pegada', 'cemento', 1.45), e);

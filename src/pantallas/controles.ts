@@ -12,6 +12,7 @@ export const CONTROLES: Control[] = [
   { hace: 'golpear hacia ahí', teclas: [], tactil: '✊ Arrastrar' },
   { hace: 'mirar (atrás no se ve)', teclas: [], tactil: 'Pulgar derecho' },
   { hace: 'revisar', teclas: ['KeyE'], tactil: 'Cartel ✋' },
+  { hace: 'abrir o cerrar una puerta', teclas: ['KeyE'], tactil: 'Cartel 🚪' },
   { hace: 'mochila', teclas: ['KeyI', 'Tab'], tactil: '🎒' },
   { hace: 'linterna', teclas: ['KeyF'], tactil: '🔦' },
   { hace: 'mapa grande', teclas: ['KeyM'], tactil: 'Tocar el mapita' },

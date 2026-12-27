@@ -4,8 +4,9 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 
 ## Para que se juegue mejor
 - [ ] Guardar la partida para seguir otro día.
-- [ ] Entrar a los edificios (hoy se revisan desde la puerta).
-- [ ] Trabar puertas y armar un refugio.
+- [x] Entrar a las casas y a los edificios importantes.
+- [ ] Subir a los pisos de arriba y al resto de los edificios altos.
+- [ ] Trabar puertas con muebles, repararlas y armar un refugio.
 - [ ] Caminar agachado para pasar sin que te escuchen.
 - [ ] Bicicleta o auto para cruzar la ciudad.
 - [ ] Más misiones: el puente a Encarnación, el Anfiteatro, el Mercado La Placita.

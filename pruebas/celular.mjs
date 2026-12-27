@@ -155,6 +155,16 @@ try {
   await cel.evaluate(() => { if (juego.foto().yo.abierto) document.querySelector('#t-cerrar').click(); });
   await cel.waitForTimeout(700);
 
+  // entrar a una casa con los dedos
+  const casa = await cel.evaluate(() => { const c = juego.ciudad, i = c.interiores.filter((i) => i.clase === 'casa' && i.cuartos.length > 4).sort((p, q) => Math.hypot(p.caja.cx, p.caja.cz) - Math.hypot(q.caja.cx, q.caja.cz))[0], p = c.puertas[i.puertas[0]]; c.ponerPuerta(p.id, 0); const j = juego.partida().mundo.jugadores.get(juego.partida().yo); j.x = juego.yo.x = p.x + p.nx * 1.3; j.z = juego.yo.z = p.z + p.nz * 1.3; juego.escena.giro = juego.escena.giroMeta = Math.atan2(-p.nx, -p.nz); return { id: i.id, puerta: p.id }; });
+  await hasta(cel, () => /Abrir la puerta/.test(document.querySelector('#accion').textContent)); await cel.waitForTimeout(700);
+  await revisarBotones('frente a una puerta'); await foto(cel, '9b-puerta');
+  await tocar('#accion');
+  ver('un toque abre la puerta', await hasta(cel, (i) => juego.ciudad.estadoPuerta(i) === 1, casa.puerta));
+  await apoyar(1, 150, 280); await llevar(1, 150, 240); await cel.waitForTimeout(1300); await soltar(1);
+  ver('entra a la casa con el pulgar', await cel.evaluate((id) => juego.ciudad.interiorEn(juego.yo.x, juego.yo.z)?.id === id, casa.id));
+  await cel.waitForTimeout(700); await foto(cel, '9c-adentro');
+
   // misiones, pausa y botón atrás
   await cel.tap('#misiones'); await cel.waitForTimeout(200);
   ver('un toque abre la lista de misiones', await cel.evaluate(() => document.querySelector('#misiones').classList.contains('abiertas')));

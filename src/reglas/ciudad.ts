@@ -1,5 +1,6 @@
 /** La ciudad para las reglas: qué se puede pisar, qué tapa la vista y dónde hay algo para saquear. No dibuja nada. */
 import { crearAzar, entre } from './azar';
+import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Puerta } from './interiores';
 
 export interface MapaCrudo {
   limites: [number, number, number, number];
@@ -21,8 +22,8 @@ export interface Edificio { p: number[]; h: number; n: number; e: number; s?: st
 export interface Saqueable { id: number; tipo: string; x: number; z: number }
 export interface Adorno { t: 'auto' | 'arbol' | 'lapacho' | 'farol' | 'tacho' | 'banco' | 'barrera' | 'bolsa' | 'goma' | 'estatua' | 'palma' | 'semaforo' | 'poste' | 'bolardo' | 'cartel'; x: number; z: number; r: number; e: number }
 
-const PASO = 0.5;   // cada casillero mide medio metro
-export const SOLIDO = 1, TAPA = 2, CALLE = 4, VERDE = 8, LLEGA = 16, PEATONAL = 32;   // LLEGA: se puede ir caminando desde la plaza
+export const PASO = 0.5;   // cada casillero mide medio metro
+export const SOLIDO = 1, TAPA = 2, CALLE = 4, VERDE = 8, LLEGA = 16, PEATONAL = 32, DENTRO = 64, PUERTA = 128;   // LLEGA: se puede ir caminando desde la plaza
 const DE_AUTOS = new Set(['primary', 'secondary', 'tertiary', 'residential']);
 
 export class Ciudad {
@@ -31,6 +32,12 @@ export class Ciudad {
   readonly celdas: Uint8Array;
   readonly saqueables: Saqueable[] = [];
   readonly adornos: Adorno[] = [];
+  /** Casas y edificios a los que se puede entrar, y todas sus puertas (ver interiores.ts). */
+  readonly interiores: Interior[] = [];
+  readonly puertas: Puerta[] = [];
+  private estados: number[] = [];
+  private movidas = new Set<number>();
+  private cercanas = new Map<string, { casas: Set<number>; puertas: number[] }>();
   /** Tendidos entre postes: x, z de una punta y de la otra. */
   /** Plataforma redonda del monumento: centro, radio y punto de la orilla donde nace el puente. */
   readonly muelle = { x: 0, z: 0, r: 0, ox: 0, oz: 0 };
@@ -46,6 +53,8 @@ export class Ciudad {
     for (const e of mapa.edificios) this.pintar(e.p, SOLIDO | TAPA);
     this.adornar();
     this.marcarAlcanzable();
+    hacerInteriores(this);
+    this.ordenarInteriores();
     this.ubicarSaqueables();
   }
 
@@ -61,6 +70,67 @@ export class Ciudad {
     return !(this.solido(x, z) || this.solido(x + radio, z) || this.solido(x - radio, z) || this.solido(x, z + radio) || this.solido(x, z - radio) ||
       this.solido(x + d, z + d) || this.solido(x - d, z + d) || this.solido(x + d, z - d) || this.solido(x - d, z - d));
   }
+  /** Lo mismo que entra(), como si todas las puertas estuvieran abiertas: por ahí buscan camino los zombis. */
+  entraria(x: number, z: number, radio = 0.32) {
+    const d = radio * 0.7, no = (a: number, b: number) => (this.en(a, b) & (SOLIDO | PUERTA)) === SOLIDO;
+    return !(no(x, z) || no(x + radio, z) || no(x - radio, z) || no(x, z + radio) || no(x, z - radio) || no(x + d, z + d) || no(x - d, z + d) || no(x + d, z - d) || no(x - d, z - d));
+  }
+
+  // ---------- casas y puertas
+  private ordenarInteriores() {
+    const de = (x: number, z: number) => { const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; let q = this.cercanas.get(k); if (!q) this.cercanas.set(k, (q = { casas: new Set(), puertas: [] })); return q; };
+    for (const c of this.interiores) {
+      const { cx, cz, ux, uz, largo, ancho } = c.caja;
+      for (let u = -largo / 2; ; u = Math.min(largo / 2, u + 5)) {
+        for (let v = -ancho / 2; ; v = Math.min(ancho / 2, v + 5)) { de(cx + ux * u - uz * v, cz + uz * u + ux * v).casas.add(c.id); if (v >= ancho / 2) break; }
+        if (u >= largo / 2) break;
+      }
+    }
+    for (const p of this.puertas) { de(p.x, p.z).puertas.push(p.id); this.estados.push(ABIERTA); }
+    this.reiniciarPuertas();
+  }
+  private *alrededor(x: number, z: number, radio: number) {
+    for (let i = Math.floor((x - radio) / 20); i <= (x + radio) / 20; i++) for (let j = Math.floor((z - radio) / 20); j <= (z + radio) / 20; j++) { const q = this.cercanas.get(`${i},${j}`); if (q) yield q; }
+  }
+  /** En qué casa está ese punto, o null si está en la calle. */
+  interiorEn(x: number, z: number): Interior | null {
+    if (!(this.en(x, z) & DENTRO)) return null;
+    for (const q of this.alrededor(x, z, 5)) for (const c of q.casas) if (dentroDe(this.interiores[c].p, x, z)) return this.interiores[c];
+    return null;
+  }
+  interioresCerca(x: number, z: number, radio: number) {
+    const l = new Set<Interior>();
+    for (const q of this.alrededor(x, z, radio)) for (const c of q.casas) l.add(this.interiores[c]);
+    return l;
+  }
+  puertasCerca(x: number, z: number, radio: number) {
+    const l: Puerta[] = [];
+    for (const q of this.alrededor(x, z, radio)) for (const k of q.puertas) { const p = this.puertas[k]; if (Math.hypot(p.x - x, p.z - z) < radio) l.push(p); }
+    return l;
+  }
+  /** La puerta que se puede abrir o cerrar desde un punto, si hay una más cerca que "radio". Las rotas ya no se usan. */
+  puertaAMano(x: number, z: number, radio = 1.9): Puerta | null {
+    let mejor: Puerta | null = null, d = radio;
+    for (const p of this.puertasCerca(x, z, radio)) { const q = Math.hypot(p.x - x, p.z - z); if (q < d && this.estados[p.id] <= ABIERTA) { d = q; mejor = p; } }
+    return mejor;
+  }
+  estadoPuerta(id: number) { return this.estados[id]; }
+  ponerPuerta(id: number, estado: number) {
+    const p = this.puertas[id];
+    if (!p || this.estados[id] === estado) return;
+    this.estados[id] = estado;
+    if (estado === (p.cerrada ? CERRADA : ABIERTA)) this.movidas.delete(id); else this.movidas.add(id);
+    for (const c of p.celdas) if (estado === CERRADA) this.celdas[c] |= SOLIDO | TAPA; else this.celdas[c] &= ~(SOLIDO | TAPA);
+  }
+  /** Las que no están como al empezar: con esto alcanza para que todas las pantallas vean lo mismo. */
+  puertasMovidas(): [id: number, estado: number][] { return [...this.movidas].map((id) => [id, this.estados[id]]); }
+  acomodarPuertas(l: [number, number][]) {
+    const van = new Set(l.map(([id]) => id));
+    for (const id of [...this.movidas]) if (!van.has(id)) this.ponerPuerta(id, this.puertas[id].cerrada ? CERRADA : ABIERTA);
+    for (const [id, e] of l) this.ponerPuerta(id, e);
+  }
+  reiniciarPuertas() { for (const p of this.puertas) this.ponerPuerta(p.id, p.cerrada ? CERRADA : ABIERTA); }
+
   /** Mueve algo resbalando contra las paredes. */
   mover(p: { x: number; z: number }, dx: number, dz: number, radio = 0.32) {
     const pasos = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
@@ -71,17 +141,18 @@ export class Ciudad {
   }
   /** ¿Se ve de un punto al otro sin un edificio en el medio? */
   seVe(ax: number, az: number, bx: number, bz: number, mascara = TAPA) {
-    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.6);
+    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.3);   // las paredes de adentro son finas
     for (let i = 1; i < n; i++) if (this.en(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n) & mascara) return false;
     return true;
   }
   /** El lugar libre más cercano (para que nada quede adentro de una pared). */
   libreCerca(x: number, z: number, radio = 0.45): { x: number; z: number } {
+    const dentro = this.en(x, z) & DENTRO;   // si el lugar está en la calle, no se busca adentro de una casa (ni al revés)
     for (let r = 0; r < 60; r += 0.5) {
       const n = Math.max(1, Math.ceil(r * 5));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (this.en(px, pz) & LLEGA && this.entra(px, pz, radio)) return { x: px, z: pz };
+        const q = this.en(px, pz); if (q & LLEGA && (q & DENTRO) === dentro && this.entra(px, pz, radio)) return { x: px, z: pz };
       }
     }
     return { x, z };
@@ -248,7 +319,15 @@ export class Ciudad {
       if (usados.has(c)) return; usados.add(c);
       this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z });
     };
-    for (const l of this.mapa.lugares) if (l.t !== 'referencia') sumar(l.t, l.x, l.z);
+    const adentro = (tipo: string, p: { x: number; z: number }) => this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z });
+    // los comercios a los que se puede entrar tienen lo suyo adentro, en el mostrador o en los estantes
+    const huecos = new Map(this.interiores.map((c) => [c.id, c.escondites.filter((q) => !q.tipo)]));
+    for (const l of this.mapa.lugares) {
+      if (l.t === 'referencia') continue;
+      const casa = this.interiorEn(l.x, l.z), q = casa && huecos.get(casa.id)?.shift();
+      if (q) adentro(l.t, q); else sumar(l.t, l.x, l.z);
+    }
     for (const a of this.adornos) if (a.t === 'auto' || a.t === 'tacho') sumar(a.t, a.x, a.z);
+    for (const c of this.interiores) for (const q of c.escondites) if (q.tipo) adentro(q.tipo, q);
   }
 }
