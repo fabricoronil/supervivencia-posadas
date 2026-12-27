@@ -3,7 +3,7 @@
 Un juego de supervivencia con zombis en Posadas, Misiones. Se juega en el navegador, solo o con otros.
 Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo entre varios.
 
-**Jugalo acá: https://fabricoronil.github.io/supervivencia-posadas/** (en una computadora, con teclado y mouse)
+**Jugalo acá: https://fabricoronil.github.io/supervivencia-posadas/** (en la computadora o en el celular)
 
 *(El nombre se cambia en `index.html`.)*
 
@@ -15,7 +15,7 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Cuidar el hambre, la sed, el aire y las heridas.
 - Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
 - Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
-- Jugar en línea hasta 8 personas, cada una desde su computadora.
+- Jugar en línea hasta 8 personas, cada una desde su computadora o su celular, mezclados.
 
 ## Cómo correrlo en tu computadora
 
@@ -48,6 +48,23 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | Q / C | girar la vista |
 | Rueda | acercar o alejar |
 | Esc | pausa e invitar |
+
+### En el celular
+
+Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelven los de computadora. Anda acostado o parado; acostado es más cómodo.
+
+| Con los dedos | Qué hace |
+|---|---|
+| Pulgar izquierdo, en cualquier lado de esa mitad | moverse; bien afuera, correr |
+| Pulgar derecho | mirar hacia ahí |
+| ✊ tocar | golpear al zombi más cercano de los que ves |
+| ✊ arrastrar | golpear hacia ese lado |
+| Cartel ✋ | revisar, con un solo toque |
+| 🎒 · 🔦 · ↻ · ⏸ | mochila · linterna · girar la vista · pausa e invitar |
+| Tocar el mapita | mapa grande |
+| Pellizcar a la derecha | acercar o alejar |
+
+En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone, tocá *Compartir → Agregar a inicio* y abrilo desde ahí. Si creaste la partida desde el celular, no cambies de aplicación mientras juegan: el celular la frena.
 
 ## Elegir dónde aparecer
 
@@ -91,6 +108,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo se ve la ciudad, las luces y la sangre | `src/dibujo/` |
 | Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
+| Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
 | Modelos, texturas y mapa ya listos | `public/` |
 

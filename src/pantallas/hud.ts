@@ -42,7 +42,7 @@ export class Hud {
     const boton = (q: Cosa, extra = '') => { const b = nuevo('button'), o = objeto(q.o); b.append(nuevo('span', '', o.icono), nuevo('span', '', o.nombre + (q.n > 1 ? ` ×${q.n}` : '')), nuevo('small', '', extra)); return b; };
     if (y.abierto) { const id = y.abierto.id; $('suelo-nombre').textContent = BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso'; $('suelo-cosas').replaceChildren(...y.abierto.cosas.map((q) => { const b = boton(q, `${objeto(q.o).peso * q.n} kg`); b.onclick = () => this.orden({ o: 'tomar', id, cosa: q.o }); return b; })); }
     $('peso').textContent = `${pesoDe(y.mochila).toFixed(1)} / ${PESO_MAXIMO} kg`;
-    $('mochila').replaceChildren(...y.mochila.map((q, i) => { const o = objeto(q.o), b = boton(q, o.arma ? (y.arma === i ? 'en la mano' : 'empuñar') : [o.come && o.come > 0 && 'comer', o.toma && o.toma > 0 && 'tomar', (o.cura || o.venda) && 'curarse'].filter(Boolean)[0] || 'misión'); if (y.arma === i) b.classList.add('puesta'); b.onclick = () => this.orden({ o: 'usar', i }); b.oncontextmenu = (e) => { e.preventDefault(); this.orden({ o: 'dejar', i }); }; return b; }));
+    $('mochila').replaceChildren(...y.mochila.flatMap((q, i) => { const o = objeto(q.o), b = boton(q, o.arma ? (y.arma === i ? 'en la mano' : 'empuñar') : [o.come && o.come > 0 && 'comer', o.toma && o.toma > 0 && 'tomar', (o.cura || o.venda) && 'curarse'].filter(Boolean)[0] || 'misión'); if (y.arma === i) b.classList.add('puesta'); b.onclick = () => this.orden({ o: 'usar', i }); b.oncontextmenu = (e) => { e.preventDefault(); if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i }); }; const d = nuevo('button', 'dejar', 'Dejar'); d.ariaLabel = `Dejar ${o.nombre}`; d.onclick = () => this.orden({ o: 'dejar', i }); return [b, d]; }));
   }
   private misiones(l: Avance[]) {
     const activas = l.filter((a) => !a.hecha && (() => { const r = MISIONES.find((m) => m.id === a.id)!.requiere; return !r || l.find((q) => q.id === r)!.hecha; })());
@@ -60,8 +60,8 @@ export class Hud {
     g.setTransform(1, 0, 0, 1, 180, 180); g.fillStyle = '#e0563b'; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(-8, 9); g.fill();
   }
   private grande(f: Foto, yo: string, x: number, z: number) {
-    const c = $<HTMLCanvasElement>('mapa-lienzo'); c.height = this.fondo.height; const g = c.getContext('2d')!; g.drawImage(this.fondo, 0, 0); g.font = '600 30px system-ui'; g.textAlign = 'center';
-    const marca = (px: number, pz: number, col: string, t: string, r = 9) => { const [a, b] = this.aMapa(px, pz); g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, r, 0, 6.29); g.stroke(); g.fill(); if (t) { g.lineWidth = 5; g.strokeText(t, a, b - 15); g.fillText(t, a, b - 15); } };
+    const c = $<HTMLCanvasElement>('mapa-lienzo'); c.height = this.fondo.height; const g = c.getContext('2d')!; g.drawImage(this.fondo, 0, 0); const letra = Math.max(30, 11 * (c.width / (c.clientWidth || c.width))); g.font = `600 ${letra}px system-ui`; g.textAlign = 'center';
+    const marca = (px: number, pz: number, col: string, t: string, r = 9) => { const [a, b] = this.aMapa(px, pz); g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.arc(a, b, (r * letra) / 30, 0, 6.29); g.stroke(); g.fill(); if (t) { g.lineWidth = 5; g.strokeText(t, a, b - letra / 2); g.fillText(t, a, b - letra / 2); } };
     const d = this.destino(f.misiones); for (const k of Object.keys(LUGARES) as IdLugar[]) { const l = this.lugares[k], n = LUGARES[k].nombre; if (d?.nombre !== n) marca(l.x, l.z, '#e9dfcd', n, 5); } if (d) marca(d.x, d.z, '#e6b655', d.nombre, 11);
     for (const j of f.jugadores) if (j.id !== yo) marca(j.x, j.z, '#6cc3e8', j.n); marca(x, z, '#e0563b', 'Vos');
   }

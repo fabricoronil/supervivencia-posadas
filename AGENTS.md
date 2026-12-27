@@ -23,11 +23,24 @@ La persona puede no ser programadora: hablale en español simple y hacé vos los
 - No agregues ni actualices dependencias sin decirlo en el pedido. Si `package-lock.json` choca, no lo arregles a mano: quedate con el de `origin/main` y corré `npm install`.
 - Las reglas (`src/reglas/`) no usan nada del dibujo (`src/dibujo/`). El mapa de archivos está en el [README](README.md).
 
+## Celular y computadora, siempre los dos
+
+El juego se juega igual de completo con teclado y mouse y con los dedos. Todo cambio nuevo sale andando en los dos, sin sacarle ni achicarle nada a la computadora.
+
+- Cada acción nueva lleva su tecla **y** su control táctil, anotados juntos en `src/pantallas/controles.ts`. `npm run probar` falla si hay una tecla sin su par táctil.
+- Los botones táctiles se arman en `src/pantallas/tactil.ts` y mandan la misma tecla: la acción se programa una sola vez. Nada de reglas distintas para celular.
+- Lo que cambia de aspecto con los dedos va en `src/pantallas/celular.css`, colgado de `.tactil`. Esa clase se pone sola al tocar y se saca sola al mover un mouse. No achiques nada en `estilo.css` pensando en el celular.
+- Nada puede depender solo de pasar el mouse por encima, del clic derecho, de la rueda ni de mantener una tecla. Si en la computadora es así, sumá un botón táctil.
+- Lo que se toca mide 44 píxeles o más y queda cerca de los pulgares. Lo que solo informa va arriba. Los textos que nombran teclas llevan `solo-pc`, y su versión para dedos `solo-tactil`.
+- Tiene que andar con un pulgar apoyado caminando: el navegador no avisa "clic" con el segundo dedo. Usá `alTocar` de `tactil.ts`.
+- Pantallas nuevas: miralas acostadas (844 × 390 y 667 × 375) y paradas (390 × 844).
+- Cuidá el peso: modelos y texturas nuevos los baja también un celular con datos.
+
 ## Para terminar
 
 1. Traé lo último: `git fetch origin` y `git merge origin/main`.
 2. Si choca, dejá **las dos cosas**: lo tuyo y lo del otro. Nunca resuelvas eligiendo todo lo tuyo. Si no se puede dejar las dos, preguntale a tu persona.
-3. `npm run probar` y `npm run construir`. Si cambiaste cómo se juega, probalo también: `npm run dev` en una terminal y `node pruebas/jugar.mjs` en otra (usa Google Chrome).
+3. `npm run probar` y `npm run construir`. Si cambiaste cómo se juega, probalo también: `npm run dev` en una terminal y en otra `node pruebas/jugar.mjs` (computadora) y `node pruebas/celular.mjs` (celular). Usan Google Chrome.
 4. `git push` y `gh pr ready`. Por ahora GitHub no repite las pruebas: son las que corriste vos, no te las saltees.
 5. Justo antes de juntar, `git fetch origin`: si `main` avanzó, repetí desde el paso 1. Con todo en verde y el OK de tu persona: `gh pr merge --squash`.
 

@@ -1,0 +1,42 @@
+/**
+ * Todo lo que se puede hacer en el juego, con su tecla y con su forma de hacerlo en el celular.
+ * Regla: nada queda solo para computadora ni solo para celular. Si sumás una tecla en `principal.ts`,
+ * sumala acá con su control táctil: `pruebas/tactil.test.ts` falla si falta.
+ */
+export interface Control { hace: string; teclas: string[]; tactil: string }
+
+export const CONTROLES: Control[] = [
+  { hace: 'moverse', teclas: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], tactil: 'Pulgar izquierdo' },
+  { hace: 'correr (hace ruido)', teclas: ['ShiftLeft', 'ShiftRight'], tactil: 'Izquierdo bien afuera' },
+  { hace: 'golpear al más cercano', teclas: ['Space'], tactil: '✊ Tocar' },
+  { hace: 'golpear hacia ahí', teclas: [], tactil: '✊ Arrastrar' },
+  { hace: 'mirar (atrás no se ve)', teclas: [], tactil: 'Pulgar derecho' },
+  { hace: 'revisar', teclas: ['KeyE'], tactil: 'Cartel ✋' },
+  { hace: 'mochila', teclas: ['KeyI', 'Tab'], tactil: '🎒' },
+  { hace: 'linterna', teclas: ['KeyF'], tactil: '🔦' },
+  { hace: 'mapa grande', teclas: ['KeyM'], tactil: 'Tocar el mapita' },
+  { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '↻' },
+  { hace: 'acercar o alejar', teclas: [], tactil: 'Pellizcar a la derecha' },
+  { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '⏸' },
+];
+
+export const RADIO = 52;             // píxeles del centro al borde de la palanca
+const MUERTA = 9;                    // menos que esto es el temblor del dedo
+const CORRE = 1.45, SIGUE = 1.2;     // cuántos radios para empezar a correr y para seguir corriendo
+
+/** De cuánto se movió el dedo a hacia dónde se va. `ad` es hacia arriba de la pantalla y `la` hacia la derecha. */
+export function palanca(dx: number, dy: number, corria = false) {
+  const d = Math.hypot(dx, dy);
+  if (d < MUERTA) return { ad: 0, la: 0, corre: false };
+  return { ad: -dy / d, la: dx / d, corre: d > RADIO * (corria ? SIGUE : CORRE) };
+}
+
+/** Con el dedo no hay puntero: un toque para golpear busca al zombi más cercano de los que se ven. */
+export function masCercano<T extends { x: number; z: number }>(x: number, z: number, lista: Iterable<T>, alcance = 3.2): T | null {
+  let cerca: T | null = null, dm = alcance;
+  for (const q of lista) {
+    const d = Math.hypot(q.x - x, q.z - z);
+    if (d < dm) { dm = d; cerca = q; }
+  }
+  return cerca;
+}

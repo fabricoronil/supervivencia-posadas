@@ -21,7 +21,9 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] La Catedral, la Municipalidad y la Costanera con modelos propios.
 
 ## Para que ande en más lados
-- [ ] Controles para celular y para joystick.
+- [x] Controles para celular.
+- [ ] Controles para joystick.
+- [ ] Probarlo en varios celulares de verdad y ajustar la fluidez.
 - [ ] Probarlo en una computadora vieja y ajustar.
 - [ ] Que otro jugador tome la partida si se va el que la creó.
 - [ ] Un servicio de respaldo para las redes que no dejan conectar directo.
