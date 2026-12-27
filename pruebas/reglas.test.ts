@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { AUTOS, conducir, toca } from '../src/reglas/autos';
 import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
 import { guiar } from '../src/reglas/guia';
 import { MISIONES } from '../src/reglas/misiones';
@@ -159,5 +160,49 @@ describe('pelear y sobrevivir mejor', () => {
     const uno = guiar(paso, 0, q)!; expect(uno.id).toBeGreaterThanOrEqual(0);
     expect(guiar(paso, 0, { ...q, revisado: (id) => id === uno.id })!.id).not.toBe(uno.id);
     expect(guiar(paso, 0, { ...q, mochila: [{ o: 'venda', n: 3 }] })!.nombre).toMatch(/Catedral/);
+  });
+});
+
+describe('los autos', () => {
+  const subir = (n = 0) => {
+    const j = m.sumar('a', 'Fabri', 0)!, e = ciudad.autos[n];
+    ir('a', ciudad.libreCerca(e.x, e.z)); m.orden('a', { o: 'subir', id: n });
+    return { j, e, a: m.autos.get(n)! };
+  };
+  it('hay de los cuatro modelos, estacionados y con nafta', () => {
+    expect(new Set(ciudad.autos.map((a) => a.modelo)).size).toBe(AUTOS.length);
+    expect(ciudad.autos.length).toBeGreaterThan(300);
+    for (const a of ciudad.autos) { expect(ciudad.solido(a.x, a.z)).toBe(true); expect(a.nafta).toBeGreaterThan(10); }
+  });
+  it('al subir deja libre el lugar, al bajar lo ocupa y uno queda parado al lado', () => {
+    sinZombis(); const { j, e } = subir(); expect(j.auto).toBe(0); expect(ciudad.solido(e.x, e.z)).toBe(false);
+    m.orden('a', { o: 'golpe', r: 0 }); expect(j.pausaGolpe).toBe(0);
+    m.orden('a', { o: 'bajar' }); expect(j.auto).toBe(-1); expect(ciudad.solido(e.x, e.z)).toBe(true); expect(ciudad.entra(j.x, j.z)).toBe(true);
+    expect(Math.hypot(j.x - e.x, j.z - e.z)).toBeLessThan(6);
+  });
+  it('de lejos no se sube, y dos no manejan el mismo', () => {
+    const { a } = subir(); m.sumar('b', 'Primo', 1); m.orden('b', { o: 'subir', id: 0 }); expect(m.jugadores.get('b')!.auto).toBe(-1);
+    ir('b', a); m.orden('b', { o: 'subir', id: 0 }); expect(m.jugadores.get('b')!.auto).toBe(-1); expect(a.quien).toBe('a');
+  });
+  it('atropella zombis, gasta nafta y se carga con un bidón', () => {
+    sinZombis(); const { j, a } = subir(), z = m.crearZombi(a.x + Math.sin(a.r) * 4, a.z + Math.cos(a.r) * 4); z.vida = 50; z.pausa = 9;
+    const antes = a.nafta;
+    for (let i = 0; i < 14; i++) { Object.assign(j, { x: a.x + Math.sin(a.r) * 0.6, z: a.z + Math.cos(a.r) * 0.6 }); a.x = j.x; a.z = j.z; m.paso(0.05); }
+    expect(z.estado).toBe('muerto'); expect(j.matados).toBe(1); expect(a.nafta).toBeLessThan(antes);
+    a.nafta = 5; j.mochila.push({ o: 'nafta', n: 1 }); m.orden('a', { o: 'usar', i: j.mochila.length - 1 }); expect(a.nafta).toBe(50); expect(cuantas(j.mochila, 'nafta')).toBe(0);
+  });
+  it('contra una pared frena y no la atraviesa; un choque fuerte lastima', () => {
+    const t = AUTOS[0]; let chocaron = 0;
+    for (const e of ciudad.autos.slice(0, 40)) {
+      ciudad.sacarAuto(e.id); const q = { x: e.x, z: e.z, r: e.r + 0.9, vel: 0, giro: 0 }; if (toca(ciudad, t, q.x, q.z, q.r)) continue;
+      for (let i = 0; i < 240; i++) { if (conducir(ciudad, t, q, { pedal: 1, volante: 0, freno: false }, 1 / 60, true) > 1.5) chocaron++; expect(toca(ciudad, t, q.x, q.z, q.r)).toBe(0); }
+    }
+    expect(chocaron).toBeGreaterThan(5);
+    const { j } = subir(60); m.orden('a', { o: 'choque', f: 14 }); expect(j.vida).toBeLessThan(90);
+  });
+  it('sin nafta no acelera, y otra partida empieza con todo en su lugar', () => {
+    const e = ciudad.autos[3], q = { x: e.x, z: e.z, r: e.r, vel: 0, giro: 0 }; conducir(ciudad, AUTOS[0], q, { pedal: 1, volante: 0, freno: false }, 0.1, false); expect(q.vel).toBe(0);
+    const { j } = subir(3); j.vida = -5; m.paso(0.05); expect(j.muerto).toBe(true); expect(j.auto).toBe(-1);
+    ciudad.dejarAuto(3, 0, 0, 0); new Mundo(ciudad, 1); expect(ciudad.solido(e.x, e.z)).toBe(true); expect(ciudad.saqueables).toEqual(new Ciudad(ciudad.mapa).saqueables);
   });
 });

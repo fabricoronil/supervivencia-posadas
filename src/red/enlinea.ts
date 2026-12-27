@@ -6,7 +6,7 @@ import { Peer, type DataConnection } from 'peerjs';
 import { MAX_JUGADORES, type Foto, type Orden, type Presente, type Punto, type Suceso } from '../reglas/mundo';
 import { reloj, type Partida, type PartidaLocal } from './partida';
 
-export const VERSION = 5;   // subila si cambian los mensajes o el mapa: evita mezclar versiones distintas del juego
+export const VERSION = 6;   // subila si cambian los mensajes o el mapa: evita mezclar versiones distintas del juego
 const SILENCIO = 9000;    // si alguien no da señales por este rato (en milésimas), se fue
 const PREFIJO = 'supervivencia-posadas-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 type AlAnfitrion = { t: 'mirar'; v: number } | { t: 'hola'; v: number; n: string; m: number; s?: Punto | null } | { t: 'yo'; x: number; z: number; r: number; a: string; l: boolean } | { t: 'orden'; o: Orden } | { t: 'aca' };

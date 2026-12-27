@@ -27,8 +27,10 @@ body:not(.tactil) #t-empujar { display: none; }
 @keyframes destello { from { background: #fff; } }
 #nombres .mordida { width: 84px; height: 30px; margin-left: 0; transform-origin: 0 0; background: radial-gradient(ellipse at 50% 130%, transparent 58%, #ff3d22 60%); }
 
-.tactil #rapido { left: auto; right: calc(var(--der) + .6rem); top: calc(var(--arr) + 7.2rem); bottom: auto; gap: .3rem; }
-.tactil #rapido button { border-radius: 10px; min-height: 0; }
+.tactil #rapido { left: auto; right: calc(var(--der) + .6rem); top: calc(var(--arr) + 6.5rem); bottom: auto; gap: .3rem; }
+.tactil #mini-lejos { top: calc(100% - 1rem); }   /* el lugar de abajo del mapita es de los botones rápidos */
+.manejando #t-empujar { display: none; }
+.tactil #rapido button { width: 44px; height: 44px; border-radius: 10px; min-height: 0; }
 .tactil :is(#rapido, #t-empujar) kbd { display: none; }
 #t-empujar { position: absolute; right: calc(var(--der) + 10.7rem); bottom: calc(var(--aba) + 5.9rem); width: 54px; height: 54px; padding: 0; border-radius: 50%; font-size: 1.45rem; line-height: 1; background: rgba(20, 16, 14, .62); border: 1px solid rgba(233, 223, 205, .35); touch-action: none; pointer-events: auto; }
 .tactil #guia { font-size: .8rem; margin-top: .25rem; }

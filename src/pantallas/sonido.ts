@@ -21,5 +21,29 @@ export class Sonido {
   gemido(v: number) { const f = 70 + Math.random() * 50; this.tono('sawtooth', f, f * 0.7, 0.32 * v, 0.9 + Math.random() * 0.7); this.tono('sawtooth', f * 1.51, f * 0.98, 0.14 * v, 0.9); }
   dolor() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
   revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
+  // ---------- autos
+  private maquina: { a: OscillatorNode; b: OscillatorNode; filtro: BiquadFilterNode; g: GainNode } | null = null;
+  private ultimaFrenada = 0;
+  /** El motor. `marcha`: de 0 (quieto) a 1 (a fondo); menos de 0, apagado. */
+  motor(marcha: number, vol: number, acelera = false) {
+    const c = this.c;
+    if (!c) return;
+    if (!this.maquina) {
+      if (marcha < 0) return;
+      const a = c.createOscillator(), b = c.createOscillator(), filtro = c.createBiquadFilter(), g = c.createGain();
+      a.type = 'sawtooth'; b.type = 'square'; filtro.type = 'lowpass'; g.gain.value = 0;
+      a.connect(filtro); b.connect(filtro); filtro.connect(g).connect(this.g); a.start(); b.start();
+      this.maquina = { a, b, filtro, g };
+    }
+    // cuatro cambios: el tono sube y cae como al pasar de marcha
+    const q = Math.min(0.999, Math.max(0, marcha)) * 4, vueltas = marcha < 0.02 ? 0 : 0.25 + (q % 1) * 0.6 + Math.floor(q) * 0.06, f = 34 + vueltas * 74, t = c.currentTime, m = this.maquina;
+    m.a.frequency.setTargetAtTime(f, t, 0.07); m.b.frequency.setTargetAtTime(f * 0.5, t, 0.07);
+    m.filtro.frequency.setTargetAtTime(240 + vueltas * 520 + (acelera ? 260 : 0), t, 0.08);
+    m.g.gain.setTargetAtTime(marcha < 0 ? 0 : (acelera ? 0.17 : 0.1) * vol, t, 0.08);
+  }
+  arranque() { for (let i = 0; i < 4; i++) this.tono('sawtooth', 62, 48, 0.22, 0.12, i * 0.13); }
+  puerta(v: number) { this.tono('sine', 120, 55, 0.5 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1, 250); }
+  choque(v: number, fuerza: number) { const k = v * Math.min(1, 0.25 + fuerza / 12); this.tono('sine', 95, 34, 0.9 * k, 0.3); this.soplo('lowpass', 2600, 0.8 * k, 0.4, 180); this.soplo('bandpass', 3200, 0.3 * k, 0.25, 900); }
+  frenada() { const c = this.c; if (!c || c.currentTime - this.ultimaFrenada < 0.3) return; this.ultimaFrenada = c.currentTime; this.soplo('bandpass', 1500, 0.16, 0.36, 1150); }
   mision() { [262, 330, 392].forEach((f, i) => this.tono('triangle', f, f, 0.3, 0.55, i * 0.13)); }
 }
