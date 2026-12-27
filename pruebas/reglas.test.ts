@@ -4,6 +4,7 @@ import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
 import { MISIONES } from '../src/reglas/misiones';
 import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, PESO_MAXIMO, pesoDe } from '../src/reglas/objetos';
+import { enVision } from '../src/reglas/vision';
 
 const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
 let m: Mundo;
@@ -94,5 +95,12 @@ describe('en línea', () => {
     m.mover('a', x + 300, z, 0, 'correr', false); expect(j.x).toBe(x); m.mover('a', NaN, z, 0, 'correr', false); expect(j.x).toBe(x);
     m.orden('a', { o: 'usar', i: 99 }); m.orden('a', { o: 'dejar', i: -1 }); m.orden('a', null as never);
     for (let i = 0; i < 12; i++) m.sumar('j' + i, 'X', i); expect(m.jugadores.size).toBe(MAX_JUGADORES);
+  });
+});
+
+describe('la vista', () => {
+  it('lo de adelante se ve, lo de la espalda no, salvo que esté pegado', () => {
+    expect(enVision(0, 0, 0, 0, 8)).toBe(true); expect(enVision(0, 0, 0, 0, -8)).toBe(false); expect(enVision(0, 0, 0, 0, -1.5)).toBe(true);
+    expect(enVision(0, 0, Math.PI, 0, -8)).toBe(true);   // se dio vuelta a mirar
   });
 });

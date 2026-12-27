@@ -122,7 +122,8 @@ export class Persona3D {
     this.mallas = this.nodo.getChildMeshes(); for (const m of this.mallas) { e.sombras.addShadowCaster(m); m.receiveShadows = true; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
     this.mano = (this.nodo.getDescendants(false).find((n) => n.name === 'Bip01RHand' || n.name === 'RHand') as TransformNode) ?? null;
   }
-  private poner(n: string, vel = 1, bucle = true) { if (n === this.actual) return; this.grupos.get(this.actual)?.stop(); this.actual = n; const g = this.grupos.get(n)!; g.start(bucle, vel, g.from, g.to); }
+  private poner(n: string, vel = 1, bucle = true) { const clave = vel < 0 ? n + '<' : n; if (clave === this.actual) return; this.grupos.get(this.actual.replace('<', ''))?.stop(); this.actual = clave; const g = this.grupos.get(n)!; g.start(bucle, vel, g.from, g.to); }
+  private antesX = 0; private antesZ = 0; private atras = false;
   golpe() { this.actual = ''; this.poner('golpear', 1.15, false); this.hastaGolpe = this.reloj + 0.52; }
   armar(a: IdObjeto | null) {
     if (a === this.armaId) return; this.armaId = a; if (this.armaMalla) { for (const m of this.armaMalla.getChildMeshes()) this.e.sombras.removeShadowCaster(m); this.armaMalla.dispose(); } this.armaMalla = null; if (!a || !this.mano) return;
@@ -131,7 +132,9 @@ export class Persona3D {
   animar(dt: number) {
     this.reloj += dt; const k = this.propio ? 1 : Math.min(1, dt * 10); this.x += (this.mx - this.x) * k; this.z += (this.mz - this.z) * k; this.r += Math.atan2(Math.sin(this.mr - this.r), Math.cos(this.mr - this.r)) * Math.min(1, dt * 14);
     this.nodo.position.set(this.x, 0.06, this.z); this.nodo.rotation.y = this.r;
-    if (this.muerto) this.poner('morir', 1, false); else if (this.reloj > this.hastaGolpe) this.poner(this.anim, this.anim === 'caminar' ? 1.35 : 1.05);
+    // si camina para un lado mirando al otro, da los pasos para atrás
+    const dx = this.x - this.antesX, dz = this.z - this.antesZ, paso = Math.hypot(dx, dz); this.antesX = this.x; this.antesZ = this.z; if (paso > 0.002) this.atras = dx * Math.sin(this.mr) + dz * Math.cos(this.mr) < -0.25 * paso;
+    if (this.muerto) this.poner('morir', 1, false); else if (this.reloj > this.hastaGolpe) this.poner(this.anim, this.anim === 'caminar' ? (this.atras ? -1.35 : 1.35) : 1.05);
   }
   soltar() { for (const m of this.nodo.getChildMeshes()) this.e.sombras.removeShadowCaster(m); for (const g of this.grupos.values()) g.dispose(); this.nodo.dispose(); }
 }

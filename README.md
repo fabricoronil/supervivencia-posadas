@@ -39,10 +39,11 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 |---|---|
 | W A S D | moverse |
 | Shift | correr (hace ruido y cansa) |
+| Mouse | mirar: lo que queda a la espalda está oscuro y no se ve quién se mueve |
 | Clic (o espacio) | golpear hacia donde apunta el mouse |
 | E (mantener) | revisar |
 | I | mochila: clic para usar, clic derecho para dejar en el piso |
-| F | linterna |
+| F | prender y apagar la linterna |
 | M | mapa grande |
 | Q / C | girar la vista |
 | Rueda | acercar o alejar |

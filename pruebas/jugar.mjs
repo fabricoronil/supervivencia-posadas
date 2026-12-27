@@ -19,6 +19,18 @@ try {
   const [yo, visto] = [await b.evaluate(() => ({ ...juego.yo })), await a.evaluate(() => { const p = juego.gente.vivos.get('invitado-1'); return { x: p.x, z: p.z }; })];
   ver('el primo corre', Math.hypot(yo.x - antes.x, yo.z - antes.z) > 1.5); ver('y el anfitrión lo ve en el mismo lugar', Math.hypot(yo.x - visto.x, yo.z - visto.z) < 0.4);
   await llevar('invitado-1', -2, 3); await a.waitForTimeout(400); await foto(a, 'tres-juntos');
+  // lo que queda a la espalda no se ve, hasta que se da vuelta a mirar (cada pantalla con lo suyo)
+  // (el anfitrión queda donde está y los otros van uno a cada lado de su pantalla)
+  const aca = await a.evaluate(() => ({ x: juego.yo.x, z: juego.yo.z })); await llevar('invitado-1', aca.x + 4, aca.z - 4); await llevar('invitado-2', aca.x - 4, aca.z + 4); await a.waitForTimeout(900);
+  const zid = await a.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get(juego.partida().yo), z = m.crearZombi(j.x - 3.5, j.z + 3); z.pausa = 60; m.pasoZombi = () => {}; return z.id; });
+  const mirar = async (lado) => { await a.mouse.move(500 + lado * 300, 281); await a.waitForTimeout(900); };
+  const ven = () => a.evaluate((zid) => { const yo = juego.yo, r = yo.r, adelante = (o) => (o.x - yo.x) * Math.sin(r) + (o.z - yo.z) * Math.cos(r) > 0; return ['invitado-1', 'invitado-2'].map((i) => { const p = juego.gente.vivos.get(i); return [adelante(p), p.nodo.isEnabled()]; }).concat([[adelante(juego.horda.vivos.get(zid)), juego.horda.vivos.get(zid).malla.isEnabled()]]); }, zid);
+  await mirar(1); const v1 = await ven(); await foto(a, 'mira-a-un-lado'); await mirar(-1); const v2 = await ven(); await foto(a, 'mira-al-otro');
+  ver('se ve a quien está adelante y no a quien está a la espalda', [...v1, ...v2].every(([adelante, visto]) => adelante === visto), JSON.stringify([v1, v2]));
+  ver('al darse vuelta cambia lo que se ve', v1.every(([, visto], i) => visto !== v2[i][1]));
+  await a.keyboard.press('KeyF'); ver('la linterna se prende', await hasta(a, () => juego.yo.luz && /prendida/.test(document.querySelector('#linterna').textContent))); ver('y los demás la ven prendida', await hasta(b, () => juego.foto().jugadores.some((j) => j.id !== juego.partida().yo && j.l)));
+  await a.evaluate(() => { juego.partida().mundo.hora = 23; }); await a.waitForTimeout(900); await foto(a, 'linterna-en-partida');
+  await a.click('#linterna'); ver('y se apaga con el botón', await hasta(a, () => !juego.yo.luz)); await a.evaluate(() => { const m = juego.partida().mundo; m.hora = 16; m.zombis.length = 0; delete m.pasoZombi; });
   // el invitado mata un zombi con el mouse
   await a.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get('invitado-1'), z = m.crearZombi(j.x + 1.2, j.z + 1.2); z.vida = 20; z.pausa = 5; }); await b.waitForTimeout(500);
   await b.mouse.move(500, 200); await b.mouse.down(); await b.waitForTimeout(400); await b.mouse.up(); ver('el invitado baja un zombi', await hasta(a, () => juego.partida().mundo.jugadores.get('invitado-1').matados === 1)); 
