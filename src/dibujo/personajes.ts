@@ -8,7 +8,7 @@ import { BakedVertexAnimationManager } from '@babylonjs/core/BakedVertexAnimatio
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Quaternion, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
@@ -17,13 +17,15 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { MODELOS, MODELOS_ZOMBI, type FotoJugador } from '../reglas/mundo';
 import type { IdObjeto } from '../reglas/objetos';
+import { ROPA_GENTE, ROPA_ZOMBI, vestir } from './ropa';
+import { deformar } from './gestos';
 import { GLTF } from './ciudad3d';
 import type { Escena } from './escena';
 
 const BASE = import.meta.env.BASE_URL;
 const FPS = 30;
 interface Clip { de: number; a: number }
-interface ModeloZombi { malla: Mesh; clips: Record<string, Clip>; manager: BakedVertexAnimationManager; escala: Vector3; giro: Quaternion }
+interface ModeloZombi { mallas: Mesh[]; clips: Record<string, Clip>; escala: Vector3; giro: Quaternion; manager: BakedVertexAnimationManager; alto: 'x' | 'y' | 'z' }
 
 function material(p: PBRMaterial, e: Escena) {
   const m = new StandardMaterial(p.name + '-s', e.escena); m.diffuseTexture = p.albedoTexture; m.bumpTexture = p.bumpTexture; m.specularColor = new Color3(0.07, 0.07, 0.07); m.backFaceCulling = false; m.maxSimultaneousLights = 5; m.useAlphaFromDiffuseTexture = !!p.transparencyMode;
@@ -36,39 +38,54 @@ export class Horda {
   private modelos: ModeloZombi[] = []; private t = 0;
   readonly vivos = new Map<number, Zombi3D>();
   constructor(private e: Escena) {}
-  async cargar() { this.modelos = await Promise.all(MODELOS_ZOMBI.map((n) => this.hornear(n))); }
+  async cargar() { this.modelos = await Promise.all(MODELOS_ZOMBI.map((n, i) => this.hornear(n, i))); }
 
-  private async hornear(n: string): Promise<ModeloZombi> {
+  private async hornear(n: string, cual: number): Promise<ModeloZombi> {
     const e = this.e.escena, c = await LoadAssetContainerAsync(`${BASE}modelos/zombi-${n}.glb`, e, GLTF); c.addAllToScene();
     const malla = c.meshes.find((q): q is Mesh => q instanceof Mesh && !!q.skeleton)!, esq = malla.skeleton!, clips: Record<string, Clip> = {}, trozos: Float32Array[] = []; let cuadro = 0;
     for (const g of c.animationGroups) g.stop();
-    for (const g of c.animationGroups) {
-      const porCuadro = 60 / FPS, n2 = Math.max(2, Math.round((g.to - g.from) / porCuadro)); g.start(true); g.pause(); clips[g.name] = { de: cuadro, a: cuadro + n2 - 1 };
-      for (let i = 0; i < n2; i++) { g.goToFrame(g.from + ((g.to - g.from) * i) / (n2 - 1)); for (const t of c.transformNodes) t.computeWorldMatrix(true); esq.prepare(true); trozos.push(new Float32Array(esq.getTransformMatrices(malla))); cuadro++; }
+    // cada movimiento del modelo, y algunos retocados: brazos estirados, encorvado, abalanzarse
+    const tomas: [string, AnimationGroup, ReturnType<typeof deformar>?][] = c.animationGroups.map((g) => [g.name, g]);
+    const de = (nombre: string) => c.animationGroups.find((g) => g.name === nombre)!;
+    tomas.push(['brazos', de('caminar'), deformar('brazos', c.transformNodes)], ['encorvado', de('caminar2'), deformar('encorvado', c.transformNodes)], ['abalanzarse', de('morder'), deformar('abalanzarse', c.transformNodes)]);
+    for (const [nombre, g, gesto] of tomas) {
+      const porCuadro = 60 / FPS, n2 = Math.max(2, Math.round((g.to - g.from) / porCuadro)); g.start(true); g.pause(); clips[nombre] = { de: cuadro, a: cuadro + n2 - 1 };
+      for (let i = 0; i < n2; i++) { g.goToFrame(g.from + ((g.to - g.from) * i) / (n2 - 1)); gesto?.(i / (n2 - 1)); for (const t of c.transformNodes) t.computeWorldMatrix(true); esq.prepare(true); trozos.push(new Float32Array(esq.getTransformMatrices(malla))); cuadro++; }
       g.stop();
     }
     const todo = new Float32Array(trozos.length * trozos[0].length); trozos.forEach((t, i) => todo.set(t, i * t.length));
-    const manager = new BakedVertexAnimationManager(e); manager.texture = new VertexAnimationBaker(e, malla).textureFromBakedVertexData(todo); malla.bakedVertexAnimationManager = manager;
-    malla.registerInstancedBuffer('bakedVertexAnimationSettingsInstanced', 4); malla.instancedBuffers.bakedVertexAnimationSettingsInstanced = new Vector4(0, 1, 0, FPS);
+    const manager = new BakedVertexAnimationManager(e); manager.texture = new VertexAnimationBaker(e, malla).textureFromBakedVertexData(todo);
     malla.material = material(malla.material as PBRMaterial, this.e); malla.computeWorldMatrix(true);
     const escala = new Vector3(), giro = new Quaternion(); malla.getWorldMatrix().decompose(escala, giro);
     malla.parent = null; malla.rotationQuaternion = giro.clone(); malla.scaling.copyFrom(escala);   // el original queda espejado igual que sus copias; si no, Babylon no las dibuja juntas
-    malla.receiveShadows = true; malla.isVisible = false; malla.alwaysSelectAsActiveMesh = false; this.e.sombras.addShadowCaster(malla, false);
+    const eje = Vector3.TransformNormal(Vector3.Up(), Matrix.FromQuaternionToRef(Quaternion.Inverse(giro), new Matrix()));
+    const alto = Math.abs(eje.x) > 0.7 ? 'x' : Math.abs(eje.y) > 0.7 ? 'y' : 'z';
+    // dos maneras de vestir a cada modelo
+    const mallas = [malla];
+    const otra = malla.clone('zombi-' + n + '-2', null)!; otra.makeGeometryUnique(); otra.material = malla.material!.clone('zombi-' + n + '-2')!; mallas.push(otra);
+    (otra.material as StandardMaterial).diffuseTexture = (malla.material as StandardMaterial).diffuseTexture;
+    const original = (malla.material as StandardMaterial).diffuseTexture!;
+    for (const [v, q] of [...mallas].reverse().entries()) await vestir(q, ROPA_ZOMBI[cual % ROPA_ZOMBI.length][mallas.length - 1 - v], cual * 2 + v);
+    (original as { dispose(): void }).dispose();   // ya quedó copiada en las dos vestimentas
+    for (const q of mallas) {
+      q.bakedVertexAnimationManager = manager; q.skeleton = esq;
+      q.registerInstancedBuffer('bakedVertexAnimationSettingsInstanced', 4); q.instancedBuffers.bakedVertexAnimationSettingsInstanced = new Vector4(0, 1, 0, FPS);
+      q.receiveShadows = true; q.isVisible = false; q.alwaysSelectAsActiveMesh = false; this.e.sombras.addShadowCaster(q, false);
+    }
     for (const g of [...c.animationGroups]) g.dispose();
-    return { malla, clips, manager, escala, giro };
+    return { mallas, clips, manager, escala, giro, alto };
   }
   crear(id: number, modelo: number, x: number, z: number) {
-    const m = this.modelos[modelo % this.modelos.length], i = m.malla.createInstance('z' + id); this.e.sombras.addShadowCaster(i, false);
-    i.isPickable = false; i.scaling.copyFrom(m.escala).scaleInPlace(0.96 + ((id * 37) % 10) / 100); i.instancedBuffers.bakedVertexAnimationSettingsInstanced = new Vector4(0, 1, 0, FPS);
+    const m = this.modelos[modelo % this.modelos.length], i = m.mallas[(id >> 1) % m.mallas.length].createInstance('z' + id); this.e.sombras.addShadowCaster(i, false);
+    i.isPickable = false; i.scaling.copyFrom(m.escala).scaleInPlace(0.9 + ((id * 7) % 9) / 40); i.scaling[m.alto] *= 0.94 + ((id * 5) % 7) / 50;   // gordos, flacos, altos y petisos
+    i.instancedBuffers.bakedVertexAnimationSettingsInstanced = new Vector4(0, 1, 0, FPS);
     const q = new Zombi3D(id, i, m, x, z); this.vivos.set(id, q); return q;
   }
   quitar(id: number) { const z = this.vivos.get(id); if (!z) return; this.e.sombras.removeShadowCaster(z.malla, false); z.malla.dispose(); this.vivos.delete(id); }
   animar(dt: number) { this.t += dt; for (const m of this.modelos) m.manager.time = this.t; for (const z of this.vivos.values()) z.animar(dt, this.t); }
 }
 export class Zombi3D {
-  mx: number; mz: number; mr = 0; private r = 0; private clip = ''; private desde = 0; private largo = 0; private vel = 1; private bucle = true; private clipDe = 0; muerto = false; visto = true;
-  private sacudon = 0;
-  /** El cuerpo se va para atrás un instante: se nota que el golpe llegó. */
+  mx: number; mz: number; mr = 0; private r = 0; private clip = ''; private desde = 0; private largo = 0; private vel = 1; private bucle = true; private clipDe = 0; muerto = false; visto = true; private sacudon = 0; private cayo = 0;
   sacudir() { this.sacudon = 1; }
   constructor(readonly id: number, readonly malla: InstancedMesh, private m: ModeloZombi, public x: number, public z: number) { this.mx = x; this.mz = z; this.malla.rotationQuaternion = new Quaternion(); }
   poner(n: string, vel: number, bucle: boolean, t: number) {
@@ -77,11 +94,16 @@ export class Zombi3D {
   }
   estado(e: number, t: number) {
     if (e === 4) { if (!this.muerto) { this.muerto = true; this.poner(this.id % 2 ? 'morir' : 'morir2', 1, false, t); } return; }
-    if (e === 3) this.poner('morder', 1, true, t); else if (e === 2) this.poner('correr', 1.15, true, t); else if (e === 1) this.poner(this.id % 2 ? 'caminar' : 'caminar2', 1.05, true, t); else this.poner('quieto', 1, true, t);
+    const paso = ['caminar', 'caminar2', 'brazos', 'encorvado'][this.id % 4];
+    if (e === 3) this.poner(this.id % 2 ? 'morder' : 'abalanzarse', 1, true, t); else if (e === 2) this.poner('correr', 1.15, true, t); else if (e === 1) this.poner(paso, 0.9 + (this.id % 5) * 0.07, true, t); else this.poner('quieto', 1, true, t);
   }
   animar(dt: number, t: number) {
     const k = Math.min(1, dt * 11); this.x += (this.mx - this.x) * k; this.z += (this.mz - this.z) * k; this.r += Math.atan2(Math.sin(this.mr - this.r), Math.cos(this.mr - this.r)) * Math.min(1, dt * 9);
-    this.malla.position.set(this.x, 0.05, this.z); this.sacudon = Math.max(0, this.sacudon - dt * 3.6); Quaternion.RotationYawPitchRollToRef(this.r, -0.42 * this.sacudon * this.sacudon, 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
+    // al recibir un golpe se va para atrás; al caer, el envión lo arrastra un poco; al andar, se bambolea
+    this.sacudon = Math.max(0, this.sacudon - dt * 4.5); if (this.muerto) this.cayo = Math.min(1, this.cayo + dt * 1.6);
+    const s = Math.sin(this.sacudon * Math.PI), atras = s * 0.16 + (1 - (1 - this.cayo) ** 3) * 0.3, anda = this.clip === 'caminar' || this.clip === 'caminar2' || this.clip === 'brazos' || this.clip === 'encorvado';
+    this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05, this.z - Math.cos(this.r) * atras);
+    Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? 0 : -s * 0.3, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
     if (!this.bucle && t - this.desde > this.largo - 0.04) { const c = this.clipDe + Math.round(this.largo * FPS * this.vel); (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c - 1, c, 0, 0.0001); this.bucle = true; }
   }
 }
@@ -93,6 +115,7 @@ export class Gente {
   async cargar() {
     const e = this.e.escena; this.cajas = await Promise.all(MODELOS.map((n) => LoadAssetContainerAsync(`${BASE}modelos/gente-${n}.glb`, e, GLTF)));
     for (const c of this.cajas) for (const m of c.meshes) if (m.material) { m.material = material(m.material as PBRMaterial, this.e); }
+    for (const [i, c] of this.cajas.entries()) for (const m of c.meshes) if (m instanceof Mesh && m.skeleton) await vestir(m, ROPA_GENTE[i % ROPA_GENTE.length], i);
     const b = await LoadAssetContainerAsync(`${BASE}modelos/bate.glb`, e, GLTF); b.addAllToScene(); this.bate = b.meshes.find((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0)!; this.bate.setParent(null); this.bate.bakeCurrentTransformIntoVertices(); this.bate.material = material(this.bate.material as PBRMaterial, this.e); this.bate.setEnabled(false);
   }
   instancia(modelo: number) { return this.cajas[modelo % this.cajas.length].instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }); }
@@ -121,13 +144,17 @@ export class Persona3D {
   private poner(n: string, vel = 1, bucle = true) { const clave = vel < 0 ? n + '<' : n; if (clave === this.actual) return; this.grupos.get(this.actual.replace('<', ''))?.stop(); this.actual = clave; const g = this.grupos.get(n)!; g.start(bucle, vel, g.from, g.to); }
   private antesX = 0; private antesZ = 0; private atras = false;
   golpe() { this.actual = ''; this.poner('golpear', 1.15, false); this.hastaGolpe = this.reloj + 0.52; }
+  private inclina = 0;
   armar(a: IdObjeto | null) {
     if (a === this.armaId) return; this.armaId = a; if (this.armaMalla) { for (const m of this.armaMalla.getChildMeshes()) this.e.sombras.removeShadowCaster(m); this.armaMalla.dispose(); } this.armaMalla = null; if (!a || !this.mano) return;
     const m = (this.armaMalla = this.hacer(a)); m.parent = this.mano; m.position.set(0.09, 0.02, 0); m.rotation.set(Math.PI / 2, 0, 0); for (const q of m.getChildMeshes()) { this.e.sombras.addShadowCaster(q); q.isPickable = false; }
   }
   animar(dt: number) {
     this.reloj += dt; const k = this.propio ? 1 : Math.min(1, dt * 10); this.x += (this.mx - this.x) * k; this.z += (this.mz - this.z) * k; this.r += Math.atan2(Math.sin(this.mr - this.r), Math.cos(this.mr - this.r)) * Math.min(1, dt * 14);
-    this.nodo.position.set(this.x, 0.06, this.z); this.nodo.rotation.y = this.r;
+    // al pegar acompaña con el cuerpo (paso adelante y giro de cintura); al correr se inclina
+    const g = this.muerto ? 0 : Math.max(0, (this.hastaGolpe - this.reloj) / 0.52), envion = Math.sin((1 - g) * Math.PI) * (g > 0 ? 1 : 0);
+    this.inclina += ((this.muerto ? 0 : this.anim === 'correr' ? (this.atras ? -0.08 : 0.13) : 0) - this.inclina) * Math.min(1, dt * 8);
+    this.nodo.position.set(this.x + Math.sin(this.r) * envion * 0.2, 0.06, this.z + Math.cos(this.r) * envion * 0.2); this.nodo.rotation.y = this.r + Math.sin((1 - g) * Math.PI * 2) * (g > 0 ? 0.3 : 0); this.nodo.rotation.x = this.inclina + envion * 0.14;
     // si camina para un lado mirando al otro, da los pasos para atrás
     const dx = this.x - this.antesX, dz = this.z - this.antesZ, paso = Math.hypot(dx, dz); this.antesX = this.x; this.antesZ = this.z; if (paso > 0.002) this.atras = dx * Math.sin(this.mr) + dz * Math.cos(this.mr) < -0.25 * paso;
     if (this.muerto) this.poner('morir', 1, false); else if (this.reloj > this.hastaGolpe) this.poner(this.anim, this.anim === 'caminar' ? (this.atras ? -1.35 : 1.35) : 1.05);
