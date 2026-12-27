@@ -97,7 +97,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const vol = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - yo.x, z - yo.z) / 34);
   const suceso = (s: Suceso) => {
     manejo.suceso(s, partida?.yo ?? '', vol);
-    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte); escena.temblar(0.1); } else if (s.s === 'muerte') sangre.charco(s.x, s.z);
+    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); horda.golpeado(s.x, s.z); sonido.impacto(vol(s.x, s.z), s.fuerte); escena.temblar(0.1); } else if (s.s === 'muerte') sangre.charco(s.x, s.z);
     else if (s.s === 'golpe') { if (s.id !== partida?.yo) gente.vivos.get(s.id)?.golpe(); } else if (s.s === 'mordida') { sangre.salpicar(s.x, s.z, Math.random() * 6.28, false); if (s.id === partida?.yo) { dolor = 1; escena.temblar(0.45); sonido.dolor(); } }
     else if (s.s === 'puerta') sonido.puerta(vol(s.x, s.z), s.que);
     else if (s.s === 'gemido') sonido.gemido(vol(s.x, s.z)); else if (s.s === 'aviso') hud.aviso(s.texto, s.clase); else if (s.s === 'mision') { hud.aviso(`Misión cumplida: ${MISIONES.find((m) => m.id === s.id)!.nombre}`, 'mision'); sonido.mision(); }
