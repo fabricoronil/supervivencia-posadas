@@ -48,7 +48,7 @@ export interface AutoUsado {
 }
 
 export const VEL_AUTO = Math.max(...AUTOS.map((a) => a.velocidad));
-export const ALCANCE_AUTO = 1.7;             // a cuántos metros de la chapa se puede subir
+export const ALCANCE_AUTO = 2;               // a cuántos metros de la chapa se puede subir
 export const BIDON = 45;                     // cuánto carga un bidón, de 100
 export const NAFTA_POR_METRO = 1 / 42;       // un tanque lleno alcanza para unos 4 kilómetros
 export const GOLPE_FUERTE = 6;               // metros por segundo: chocando a más, el que maneja se lastima

@@ -160,8 +160,8 @@ export function pintarAuto(g: G, modelo: number, color: number) {
   for (const z of [-t + 0.03, t - 0.03]) a.linea([[p1 + 0.04, z], [l0 - 0.04, z]], 'rgba(0,0,0,.35)', 0.02);
   a.poli([[l1, -wa * 0.96], [l1, wa * 0.96], [l0, t - 0.03], [l0, 0.03 - t]], VIDRIO, NEGRO, 0.03);
   if (sedan) { a.linea([[l1 + 0.05, -wa * 0.82], [L - 0.07, -wa * 0.78], [L - 0.07, wa * 0.78], [l1 + 0.05, wa * 0.82]], LINEA, 0.014); }
-  // faros y luces que se asoman para arriba
-  for (const z of [1, -1]) { const s1 = f.faroCostado[2][0]; a.poli([[0, 0.38 * z], [0, 0.7 * z], [s1 * 0.8, 0.9 * z], [s1 * 0.62, 0.79 * z], [0.04, 0.46 * z]], FARO, '#2a2c2e', 0.016); const s2 = f.stopCostado[2][0]; if (sedan) a.poli([[L, 0.5 * z], [L, 0.9 * z], [s2, 0.9 * z], [s2 + 0.08, 0.76 * z]], ROJO); }
+  // faros que se asoman para arriba
+  for (const z of [1, -1]) { const s1 = f.faroCostado[2][0]; a.poli([[0, 0.38 * z], [0, 0.7 * z], [s1 * 0.8, 0.9 * z], [s1 * 0.62, 0.79 * z], [0.04, 0.46 * z]], FARO, '#2a2c2e', 0.016); }
 
   // frente y cola
   for (const [d, x, pieza, luzFrente] of [[fr, 0, f.frente, f.faro], [co, COLA_X, f.cola, f.stop]] as const) {
