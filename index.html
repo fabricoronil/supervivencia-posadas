@@ -2,12 +2,19 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#14100e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tierra Colorada" />
+  <link rel="manifest" href="./juego.webmanifest" />
+  <link rel="apple-touch-icon" href="./iconos/icono-180.png" />
   <meta name="robots" content="noindex" />
   <title>Tierra Colorada: Posadas, Misiones</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23231512'/><circle cx='16' cy='16' r='8' fill='%23b3472a'/></svg>" />
-  <script type="module" crossorigin src="./assets/index-GCup1ajE.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CF9wA5Z2.css">
+  <script type="module" crossorigin src="./assets/index-BNM_J2uV.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DkMGoDXn.css">
 </head>
 <body>
   <canvas id="lienzo"></canvas>
@@ -24,9 +31,9 @@
     <button id="linterna" type="button"></button>
     <div id="bolsillos" class="caja" hidden>
       <div id="suelo" hidden><header><b id="suelo-nombre"></b><button id="todo">Agarrar todo</button></header><div id="suelo-cosas" class="cosas"></div></div>
-      <div><header><b>Mochila</b><span id="peso"></span></header><div id="mochila" class="cosas"></div><p class="ayuda">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
+      <div><header><b>Mochila</b><span id="peso"></span></header><div id="mochila" class="cosas"></div><p class="ayuda solo-pc">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
     </div>
-    <div id="mapa" hidden><div class="cuadro"><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><div class="botones"><button id="mapa-mas" title="Acercar">+</button><button id="mapa-menos" title="Alejar">−</button><button id="mapa-volver" title="Volver a seguirme" hidden>◎</button></div></div><p>Rojo: vos · Celeste: los demás · Amarillo: misiones · Rosa: tu marca</p><p>Rueda para acercar, arrastrá para mover, clic para marcar — <b>M</b> para cerrar</p></div>
+    <div id="mapa" hidden><div class="cuadro"><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><div class="botones"><button id="mapa-mas" title="Acercar">+</button><button id="mapa-menos" title="Alejar">−</button><button id="mapa-volver" title="Volver a seguirme" hidden>◎</button></div></div><p>Rojo: vos · Celeste: los demás · Amarillo: misiones · Rosa: tu marca</p><p class="solo-pc">Rueda para acercar, arrastrá para mover, clic para marcar — <b>M</b> para cerrar</p><p class="solo-tactil">Pellizcá para acercar, arrastrá para mover, tocá para marcar</p></div>
   </section>
 
   <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar</button><button id="revivir-otro">Elegir otro lugar en el mapa</button></section>
@@ -34,7 +41,7 @@
   <section id="pausa" hidden><div class="caja panel">
     <h2>Pausa</h2><p>La partida sigue corriendo: los zombis no esperan.</p>
     <button id="seguir" class="grande">Seguir jugando</button>
-    <button id="invitar">Invitar a otros</button><div id="invitacion" hidden><p>Pasales este enlace o el código <b id="codigo"></b>. Mientras juegan, no cierres esta pestaña.</p><div class="fila"><input id="enlace" readonly /><button id="copiar">Copiar</button></div></div>
+    <button id="invitar">Invitar a otros</button><div id="invitacion" hidden><p>Pasales este enlace o el código <b id="codigo"></b>. Mientras juegan, no cierres esta pestaña<span class="solo-tactil"> ni cambies de aplicación</span>.</p><div class="fila"><input id="enlace" readonly /><button id="copiar">Copiar</button></div></div>
     <button id="sonido-boton">Sonido: sí</button><button id="salir">Salir de la partida</button>
     <div class="teclas"></div>
   </div></section>
