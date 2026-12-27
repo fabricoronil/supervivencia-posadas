@@ -1,0 +1,10 @@
+# Mismos finales de línea en Windows y en Mac: sin esto, un archivo entero puede aparecer como cambiado
+* text=auto eol=lf
+*.glb binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.hdr binary
+*.env binary
+*.bin binary
