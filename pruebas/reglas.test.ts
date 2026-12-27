@@ -1,3 +1,4 @@
+import { clima } from '../src/reglas/clima';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
@@ -113,5 +114,22 @@ describe('la vista', () => {
   it('lo de adelante se ve, lo de la espalda no, salvo que esté pegado', () => {
     expect(enVision(0, 0, 0, 0, 8)).toBe(true); expect(enVision(0, 0, 0, 0, -8)).toBe(false); expect(enVision(0, 0, 0, 0, -1.5)).toBe(true);
     expect(enVision(0, 0, Math.PI, 0, -8)).toBe(true);   // se dio vuelta a mirar
+  });
+});
+
+describe('el tiempo', () => {
+  it('el primer día arranca despejado y al atardecer llueve', () => {
+    expect(clima(1, 16)).toEqual({ nubes: 0, lluvia: 0, niebla: 0 });
+    expect(clima(1, 19.5).lluvia).toBeGreaterThan(0.7);
+  });
+  it('siempre queda entre 0 y 1, cambia de a poco y no siempre llueve', () => {
+    let antes = clima(1, 0), secos = 0, total = 0;
+    for (let h = 0; h < 24 * 30; h += 0.05) {
+      const k = clima(1 + Math.floor(h / 24), h % 24);
+      for (const v of Object.values(k)) expect(v >= 0 && v <= 1).toBe(true);
+      expect(Math.abs(k.lluvia - antes.lluvia)).toBeLessThan(0.1);
+      antes = k; total++; if (!k.lluvia) secos++;
+    }
+    expect(secos / total).toBeGreaterThan(0.5);
   });
 });

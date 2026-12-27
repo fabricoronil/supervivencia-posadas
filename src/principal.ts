@@ -1,4 +1,7 @@
 import './pantallas/estilo.css';
+import './pantallas/ambiente.css';
+import { Lluvia } from './dibujo/lluvia';
+import { clima } from './reglas/clima';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Ciudad3D } from './dibujo/ciudad3d';
@@ -37,7 +40,10 @@ async function preparar() {
   return { estatua: est, ciudad, escena, horda, gente, ciudad3d, sangre: new Sangre(escena), lugares };
 }
 const listo = preparar();
-const sonido = new Sonido(); $('sonido-boton').textContent = `Sonido: ${sonido.si ? 'sí' : 'no'}`; $('sonido-boton').onclick = () => { $('sonido-boton').textContent = `Sonido: ${sonido.alternar() ? 'sí' : 'no'}`; };
+const sonido = new Sonido(), lluvia = new Lluvia($('lienzo'));
+const decirSonido = () => { $('sonido-boton').textContent = `Sonido: ${sonido.si ? 'sí' : 'no'}`; $('silencio').textContent = sonido.si ? '🔊' : '🔇'; $('silencio').ariaLabel = sonido.si ? 'Silenciar' : 'Activar el sonido'; };
+const silenciar = () => { sonido.alternar(); decirSonido(); };
+decirSonido(); $('sonido-boton').onclick = silenciar; $('silencio').onclick = () => { silenciar(); $('lienzo').focus(); };
 
 listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }) => {
   ocupado(false); avisoMenu(params.get('sala') ? 'Te invitaron a una partida: elegí tu nombre y tocá Entrar.' : '');
@@ -77,7 +83,7 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
     if (!partida || (e.target as HTMLElement).tagName === 'INPUT') return; if (['Tab', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; teclas.add(e.code);
     if (e.code === 'Escape') { if (hud.mapaAbierto) { hud.mapaAbierto = false; $('mapa').hidden = true; } else if (foto?.yo?.abierto || hud.mochilaAbierta) { hud.mochilaAbierta = false; partida.orden({ o: 'cerrar' }); } else $('pausa').hidden = !$('pausa').hidden; }
     if (!jugando()) return;
-    if (e.code === 'KeyF') prenderLinterna(); if (e.code === 'KeyI' || e.code === 'Tab') { hud.mochilaAbierta = !hud.mochilaAbierta; if (!hud.mochilaAbierta) partida.orden({ o: 'cerrar' }); } if (e.code === 'KeyM') { hud.mapaAbierto = !hud.mapaAbierto; $('mapa').hidden = !hud.mapaAbierto; }
+    if (e.code === 'KeyF') prenderLinterna(); if (e.code === 'KeyN') silenciar(); if (e.code === 'KeyI' || e.code === 'Tab') { hud.mochilaAbierta = !hud.mochilaAbierta; if (!hud.mochilaAbierta) partida.orden({ o: 'cerrar' }); } if (e.code === 'KeyM') { hud.mapaAbierto = !hud.mapaAbierto; $('mapa').hidden = !hud.mapaAbierto; }
     if (e.code === 'KeyQ') escena.giroMeta -= Math.PI / 4; if (e.code === 'KeyC') escena.giroMeta += Math.PI / 4;
     if (e.code === 'KeyE') { if (foto?.yo?.abierto) partida.orden({ o: 'cerrar' }); else if (cercano) { partida.orden({ o: 'saquear', id: cercano.id }); sonido.revisar(); } }
   });
@@ -88,10 +94,11 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
 
   // ---------- lo que llega del mundo
   const vol = (x: number, z: number) => Math.max(0, 1 - Math.hypot(x - yo.x, z - yo.z) / 34);
+  const lado = (x: number, z: number) => ((x - yo.x) * Math.cos(escena.giro) - (z - yo.z) * Math.sin(escena.giro)) / 18;
   const suceso = (s: Suceso) => {
-    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte); escena.temblar(0.1); } else if (s.s === 'muerte') sangre.charco(s.x, s.z);
-    else if (s.s === 'golpe') { if (s.id !== partida?.yo) gente.vivos.get(s.id)?.golpe(); } else if (s.s === 'mordida') { sangre.salpicar(s.x, s.z, Math.random() * 6.28, false); if (s.id === partida?.yo) { dolor = 1; escena.temblar(0.45); sonido.dolor(); } }
-    else if (s.s === 'gemido') sonido.gemido(vol(s.x, s.z)); else if (s.s === 'aviso') hud.aviso(s.texto, s.clase); else if (s.s === 'mision') { hud.aviso(`Misión cumplida: ${MISIONES.find((m) => m.id === s.id)!.nombre}`, 'mision'); sonido.mision(); }
+    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte); escena.temblar(0.1); } else if (s.s === 'muerte') { sangre.charco(s.x, s.z); sonido.muerte(vol(s.x, s.z), lado(s.x, s.z)); }
+    else if (s.s === 'golpe') { if (s.id !== partida?.yo) gente.vivos.get(s.id)?.golpe(); } else if (s.s === 'mordida') { sangre.salpicar(s.x, s.z, Math.random() * 6.28, false); if (s.id === partida?.yo) { dolor = 1; escena.temblar(0.45); sonido.mordida(); sonido.dolor(); } }
+    else if (s.s === 'gemido') sonido.gemido(vol(s.x, s.z), lado(s.x, s.z)); else if (s.s === 'aviso') hud.aviso(s.texto, s.clase); else if (s.s === 'mision') { hud.aviso(`Misión cumplida: ${MISIONES.find((m) => m.id === s.id)!.nombre}`, 'mision'); sonido.mision(); }
   };
   function recibir(f: Foto) {
     if (!partida) return; foto = f; const mio = f.jugadores.find((j) => j.id === partida!.yo);
@@ -133,12 +140,12 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
       vision.x = yo.x; vision.z = yo.z; vision.mira += Math.atan2(Math.sin(yo.r - vision.mira), Math.cos(yo.r - vision.mira)) * Math.min(1, dt * 14); vision.activa = caido ? 0 : 1; vision.linterna = yo.luz ? 1 : 0;
       conteo++; for (const z of horda.vivos.values()) { if ((z.id + conteo) % 8 === 0) { const d = Math.hypot(z.x - yo.x, z.z - yo.z); z.visto = d < 62 && (d < 5 || ciudad.seVe(yo.x, yo.z, z.x, z.z)); } z.malla.setEnabled(z.visto && (z.muerto || !ciego(z.x, z.z))); }
       for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && ciego(q.x, q.z); q.nodo.setEnabled(!oculto); etiquetas.get(id)?.classList.toggle('atras', oculto); }
-      const herida = Math.max(dolor * 0.7, foto.yo ? Math.max(0, (30 - foto.yo.vida) / 45) : 0), n = escena.ponerHora(foto.hora, herida); sonido.noche(n); vision.noche = n; escena.seguir(yo.x, yo.z, dt);
+      const herida = Math.max(dolor * 0.7, foto.yo ? Math.max(0, (30 - foto.yo.vida) / 45) : 0), k = clima(foto.dia, foto.hora), n = escena.ponerHora(foto.hora, herida, k); sonido.cielo(n, k, dt); if (lluvia.poner(k, dt)) sonido.trueno(); sonido.arrastre(horda.vivos.values(), yo.x, yo.z, escena.giro, dt); vision.noche = n; escena.seguir(yo.x, yo.z, dt);
       // linternas: la propia y las dos más cercanas
       const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 9 + 26 * n : 0; if (q) { const r = j.id === partida!.yo ? yo.r : q.mr; l.position.set(q.x + Math.sin(r) * 0.35, 1.5, q.z + Math.cos(r) * 0.35); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
       const boton = $('linterna'), dice = yo.luz ? '🔦 Linterna prendida · F' : '🔦 Linterna apagada · F'; if (boton.textContent !== dice) { boton.textContent = dice; boton.classList.toggle('prendida', yo.luz); }
       if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, yo.z, escena.giro, yo.r); nombres();
-    } else { vision.activa = 0; const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; escena.ponerHora(18.7, 0); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
+    } else { vision.activa = 0; const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; sonido.cielo(escena.ponerHora(18.7, 0), null, dt); lluvia.poner(null, dt); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
     gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
   };
   const marca = document.createElement('div'); marca.className = 'marca'; const mia = document.createElement('div'); mia.className = 'marca mia'; mia.textContent = '▼ Tu marca'; mia.hidden = true; $('nombres').append(marca, mia);

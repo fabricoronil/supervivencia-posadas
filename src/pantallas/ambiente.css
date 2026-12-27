@@ -1,0 +1,16 @@
+/* La lluvia, el relámpago y el botón de silenciar. */
+#cielo { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+/* dos cortinas de gotas que solo se corren: las mueve la placa de video y no cuesta nada */
+#cielo i { position: absolute; left: -256px; top: -512px; right: -256px; bottom: -512px; animation: llueve .55s linear infinite; will-change: transform; }
+#cielo i + i { animation-duration: .85s; transform-origin: center; }
+@keyframes llueve { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-64px, 512px, 0); } }
+#cielo b { position: absolute; inset: 0; background: #cfdcff; opacity: 0; }
+#cielo b.cae { animation: rayo .7s ease-out; }
+@keyframes rayo { 0% { opacity: .5; } 12% { opacity: .05; } 22% { opacity: .35; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #cielo b.cae { animation: none; } }
+
+#silencio { position: absolute; right: 8.6rem; top: .8rem; width: 44px; height: 44px; padding: 0; font-size: 1.3rem; line-height: 1; pointer-events: auto; background: var(--caja); }
+.tactil #silencio { right: calc(var(--der) + 15rem); top: calc(var(--arr) + .5rem); border-radius: 50%; }
+@media (orientation: portrait) {
+  .tactil #silencio { right: calc(var(--der) + 4.8rem); top: calc(var(--arr) + 6.6rem); }
+}

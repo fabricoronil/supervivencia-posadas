@@ -13,6 +13,7 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import type { Clima } from '../reglas/clima';
 import { oscuridad } from '../reglas/mundo';
 import { alturas, corte } from './corte';
 
@@ -74,7 +75,7 @@ export class Escena {
     // la sombra acompaña, a saltitos, para que no tiemble
     const q = 2, sx = Math.round(x / q) * q, sz = Math.round(z / q) * q; this.sol.position.set(sx - this.sol.direction.x * 110, -this.sol.direction.y * 110, sz - this.sol.direction.z * 110);
   }
-  ponerHora(hora: number, herida: number) {
+  ponerHora(hora: number, herida: number, tiempo?: Clima) {
     const n = oscuridad(hora), e = this.escena, tarde = Math.max(0, 1 - Math.abs(hora - 18.6) / 1.9), alba = Math.max(0, 1 - Math.abs(hora - 6.6) / 1.4), calido = Math.max(tarde, alba);
     const a = ((Math.max(6, Math.min(20, hora)) - 6) / 14) * Math.PI;
     if (n < 0.75) this.sol.direction.set(-Math.cos(a) * 0.95, -Math.max(0.5, Math.sin(a)), 0.42).normalize(); else this.sol.direction.set(0.45, -1, 0.4).normalize();
@@ -86,7 +87,17 @@ export class Escena {
     e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1); e.fogDensity = 0.0045 + 0.006 * n; this.sombras.setDarkness(0.2 + 0.15 * n);
     for (const b of this.brillos) b.level = 0.06 + 0.4 * (1 - n);
     const p = this.filtro.imageProcessing; p.exposure = 2.05 - 0.2 * n; p.contrast = 1.12 + 0.08 * n; p.vignetteWeight = 1.3 + n * 2.7 + herida * 5; p.vignetteColor = new Color4(0.35 * herida, 0, 0, 1);
+    if (tiempo) this.nublar(tiempo, n);
     return n;
+  }
+  /** Sobre la luz de la hora, las nubes apagan el sol y la bruma y la lluvia acortan lo que se ve. */
+  private nublar(k: Clima, n: number) {
+    const tapado = k.nubes, gris = mezcla(new Color3(0.42, 0.46, 0.52), new Color3(0.018, 0.024, 0.04), n), e = this.escena;
+    this.sol.intensity *= 1 - 0.4 * tapado * (1 - 0.6 * n); this.cielo.intensity *= 1 + 0.3 * tapado;   // nublado: menos sol y más luz pareja this.sol.diffuse = mezcla(this.sol.diffuse, new Color3(0.68, 0.74, 0.85), 0.6 * tapado * (1 - n));
+    this.cielo.diffuse = mezcla(this.cielo.diffuse, new Color3(0.55, 0.62, 0.75), 0.5 * tapado * (1 - n));
+    const c = mezcla(e.fogColor, gris, Math.max(tapado, k.niebla)); e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1);
+    e.fogDensity += 0.001 * tapado + 0.002 * k.lluvia + 0.012 * k.niebla; this.sombras.setDarkness(0.2 + 0.15 * n + 0.35 * tapado * (1 - n));
+    this.filtro.imageProcessing.exposure += 0.1 * tapado;
   }
   /**
    * Si la computadora no llega, baja la definición de a poco. Si bajarla no ayuda (por ejemplo, una notebook
