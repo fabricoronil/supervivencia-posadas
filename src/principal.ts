@@ -7,11 +7,13 @@ import { Gente, Horda } from './dibujo/personajes';
 import { Sangre } from './dibujo/sangre';
 import { prepararVision, vision } from './dibujo/vision';
 import { Aparicion } from './pantallas/aparicion';
+import { Continuar } from './pantallas/continuar';
 import { $, Hud, TECLAS } from './pantallas/hud';
 import { Sonido } from './pantallas/sonido';
 import { abrirSala, codigoValido, enlaceDe, entrarASala, type Elegir } from './red/enlinea';
 import { PartidaLocal, type Partida } from './red/partida';
 import { Ciudad, type MapaCrudo } from './reglas/ciudad';
+import { restaurar } from './reglas/guardado';
 import { LUGARES, MISIONES, type IdLugar } from './reglas/misiones';
 import { MODELOS, VEL_CAMINAR, VEL_CORRER, type Foto, type Suceso } from './reglas/mundo';
 import { BOTIN } from './reglas/objetos';
@@ -25,7 +27,7 @@ $<HTMLInputElement>('nombre').value = localStorage.getItem('nombre') ?? '';
 $('personajes').append(...MODELOS.map((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.ariaChecked = String(i === modelo); b.ariaLabel = `Personaje ${i + 1}`; const im = new Image(); im.src = `${import.meta.env.BASE_URL}caras/${m}.webp`; im.alt = ''; b.append(im); b.onclick = () => { modelo = i; for (const [k, q] of [...$('personajes').children].entries()) q.ariaChecked = String(k === i); }; return b; }));
 if (params.get('sala')) $<HTMLInputElement>('sala-codigo').value = codigoValido(params.get('sala')!);
 
-const botones = ['solo', 'hospedar'].map((i) => $<HTMLButtonElement>(i)); const ocupado = (v: boolean) => { for (const b of [...botones, $('entrar').querySelector('button')!]) b.disabled = v; };
+const botones = ['continuar', 'solo', 'hospedar'].map((i) => $<HTMLButtonElement>(i)); const ocupado = (v: boolean) => { for (const b of [...botones, $('entrar').querySelector('button')!]) b.disabled = v; };
 ocupado(true); avisoMenu('Preparando la ciudad…');
 
 async function preparar() {
@@ -47,16 +49,24 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
 
   // ---------- entrar y salir de una partida
   const empezar = (p: Partida) => {
+    if (p instanceof PartidaLocal) continuar.cuidar(p);
     partida = p; foto = null; escena.giro = escena.giroMeta = Math.PI / 4; escena.distancia = escena.distanciaMeta = 20; situado = false; yo.luz = false; p.alFoto = recibir; p.alCortar = (m) => { terminar(); avisoMenu(m); }; sonido.arrancar();
     $('menu').hidden = true; $('hud').hidden = false; $('pausa').hidden = true; $('invitacion').hidden = true; $('invitar').hidden = false; ponerSala(); $('lienzo').focus(); localStorage.setItem('modelo', String(modelo)); localStorage.setItem('nombre', $<HTMLInputElement>('nombre').value);
   };
   const terminar = () => {
+    continuar.soltar();
     partida?.cerrar(); partida = null; foto = null; for (const id of [...horda.vivos.keys()]) horda.quitar(id); for (const id of [...gente.vivos.keys()]) gente.quitar(id); for (const e of etiquetas.values()) e.remove(); etiquetas.clear();
     for (const i of ['hud', 'pausa', 'muerte', 'donde']) $(i).hidden = true; $('menu').hidden = false; avisoMenu(''); teclas.clear();
   };
   const nombre = () => $<HTMLInputElement>('nombre').value.trim() || 'Sobreviviente';
   const ponerSala = () => { $('sala').textContent = partida?.codigo ? `Sala ${partida.codigo}` : ''; if (partida?.codigo) { $('codigo').textContent = partida.codigo; $<HTMLInputElement>('enlace').value = enlaceDe(partida.codigo); $('invitacion').hidden = false; $('invitar').hidden = true; } };
   const mensaje = (e: unknown) => (e instanceof Error && !('type' in e) ? e.message : 'No se pudo conectar. Fijate si hay internet y probá de nuevo.');
+  const continuar = new Continuar((g) => {
+    const p = new PartidaLocal(ciudad, nombre(), modelo);
+    restaurar(p.mundo, p.yo, g);
+    p.mundo.sacarSucesos();   // sin el aviso de que llegó a la plaza
+    empezar(p);
+  }, (texto) => hud.aviso(texto, 'mal'));
   $('solo').onclick = () => empezar(new PartidaLocal(ciudad, nombre(), modelo, aparicion.elegido));
   $('hospedar').onclick = async () => { ocupado(true); avisoMenu('Abriendo la partida…'); const p = new PartidaLocal(ciudad, nombre(), modelo, aparicion.elegido); try { await abrirSala(p); empezar(p); $('pausa').hidden = false; } catch (e) { p.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
   const elegirConOtros: Elegir = (presentes) => new Promise((ok) => { avisoMenu(''); aparicion.abrir(ok, presentes, () => ok('cancelar')); });

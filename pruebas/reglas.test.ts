@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
+import { esGuardado, guardar, restaurar } from '../src/reglas/guardado';
 import { MISIONES } from '../src/reglas/misiones';
 import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, PESO_MAXIMO, pesoDe } from '../src/reglas/objetos';
@@ -77,6 +78,79 @@ describe('saquear', () => {
     m.orden('a', { o: 'saquear', id: s.id }); expect(j.saqueo).toBeNull();
     j.mochila.push({ o: 'nafta', n: 3 }); const id = 100500; m.sueltos.set(id, { id, x: j.x, z: j.z, cosas: [{ o: 'nafta', n: 1 }] });
     m.orden('a', { o: 'saquear', id }); correr(1); m.orden('a', { o: 'tomarTodo', id }); expect(pesoDe(j.mochila)).toBeLessThanOrEqual(PESO_MAXIMO); expect(m.sueltos.has(id)).toBe(true);
+  });
+});
+
+describe('guardar la partida', () => {
+  /** Guarda, pasa por texto como en el navegador y lo abre en un mundo nuevo. */
+  const volver = () => {
+    const g = JSON.parse(JSON.stringify(guardar(m, 'a')));
+    const otro = new Mundo(ciudad, 99);
+    otro.sumar('a', 'Ana', 0);
+    expect(restaurar(otro, 'a', g)).toBe(true);
+    return otro;
+  };
+  it('se vuelve al mismo lugar, con lo mismo y a la misma hora', () => {
+    const j = m.sumar('a', 'Ana', 0, m.lugares.mensu)!;
+    sinZombis();
+    Object.assign(j, { vida: 41, hambre: 22, sed: 33, sangra: true, matados: 7 });
+    j.mochila.push({ o: 'bate', n: 1, uso: 5 });
+    j.arma = j.mochila.length - 1;
+    m.hora = 22.5;
+    m.dia = 3;
+    Object.assign(m.misiones[0], { paso: 1, cuenta: 1 });
+    const otro = volver();
+    const { x, z, vida, hambre, sed, sangra, matados, mochila, arma } = j;
+    expect(otro.jugadores.get('a')).toMatchObject({ x, z, vida, hambre, sed, sangra, matados, mochila, arma });
+    expect([otro.hora, otro.dia]).toEqual([22.5, 3]);
+    expect(otro.misiones).toEqual(m.misiones);
+  });
+  it('lo ya revisado no se vuelve a llenar', () => {
+    m.sumar('a', 'Ana', 0);
+    sinZombis();
+    const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!;
+    ir('a', s);
+    m.orden('a', { o: 'saquear', id: s.id });
+    correr(2);
+    m.orden('a', { o: 'tomarTodo', id: s.id });
+    expect(volver().foto('a', []).vacios).toContain(s.id);
+  });
+  it('los bolsos siguen en el piso, con lo de los invitados, y no se pisan con los nuevos', () => {
+    const a = m.sumar('a', 'Ana', 0)!;
+    const b = m.sumar('b', 'Beto', 1)!;
+    sinZombis();
+    m.orden('a', { o: 'dejar', i: 1 });
+    const otro = volver();
+    const cosas = [...otro.sueltos.values()].flatMap((q) => q.cosas);
+    expect(otro.sueltos.size).toBe(2);
+    expect(cuantas(cosas, 'chipa')).toBe(2);
+    expect(b.mochila.length).toBe(4);
+    const c = otro.jugadores.get('a')!;
+    c.x = a.x + 30;
+    otro.orden('a', { o: 'dejar', i: 0 });
+    expect(otro.sueltos.size).toBe(3);
+  });
+  it('quien murió sigue muerto y puede volver a empezar', () => {
+    const j = m.sumar('a', 'Ana', 0)!;
+    sinZombis();
+    j.vida = 0.01;
+    j.sangra = true;
+    correr(1);
+    const otro = volver();
+    expect(otro.jugadores.get('a')!.muerto).toBe(true);
+    otro.orden('a', { o: 'revivir' });
+    expect(otro.jugadores.get('a')!.vida).toBe(100);
+  });
+  it('lo roto o viejo se descarta sin romper el juego', () => {
+    m.sumar('a', 'Ana', 0);
+    const g = guardar(m, 'a')!;
+    for (const q of [null, 5, {}, { ...g, version: 0 }, { ...g, hora: 'x' }, { ...g, jugador: null }]) expect(esGuardado(q)).toBe(false);
+    const mal = { ...g, jugador: { ...g.jugador, vida: 'x', arma: 9, mochila: [null, { o: 'tanque', n: 1 }, { o: 'agua', n: -2 }, { o: 'palo', n: 1 }] }, bolsos: [null, { x: 'a' }], revisados: [null, [-1, []]], misiones: [null] };
+    expect(restaurar(m, 'a', mal as never)).toBe(true);
+    const j = m.jugadores.get('a')!;
+    expect(j.mochila).toEqual([{ o: 'palo', n: 1, uso: OBJETOS.palo.arma.golpes }]);
+    expect([j.vida, j.arma, m.sueltos.size]).toEqual([100, 0, 0]);
+    correr(1);
   });
 });
 

@@ -67,7 +67,7 @@ export class Mundo {
   readonly misiones: Avance[] = MISIONES.map((m) => ({ id: m.id, paso: 0, cuenta: 0, hecha: false }));
   readonly lugares = {} as Record<IdLugar, { x: number; z: number }>;
   readonly sueltos = new Map<number, { id: number; x: number; z: number; cosas: Cosa[] }>();   // bolsos en el piso
-  private contenidos = new Map<number, Cosa[]>();
+  readonly contenidos = new Map<number, Cosa[]>();   // lo que queda en cada lugar ya revisado
   private sucesos: Suceso[] = [];
   private r: Azar; private sigZombi = 1; private sigSuelto = 100000; private tSpawn = 0; private rutas = new Map<string, Ruta>();
   private limpieza = new Map<string, number>();
