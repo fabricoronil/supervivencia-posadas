@@ -86,7 +86,7 @@ export class Escena {
     const c = mezcla(mezcla(new Color3(0.66, 0.7, 0.72), new Color3(0.72, 0.5, 0.38), calido), new Color3(0.015, 0.022, 0.045), n);
     e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1); e.fogDensity = 0.0045 + 0.006 * n; this.sombras.setDarkness(0.2 + 0.15 * n);
     for (const b of this.brillos) b.level = 0.06 + 0.4 * (1 - n);
-    const p = this.filtro.imageProcessing; p.exposure = 2.05 - 0.2 * n; p.contrast = 1.12 + 0.08 * n; p.vignetteWeight = 1.3 + n * 2.7 + herida * 5; p.vignetteColor = new Color4(0.35 * herida, 0, 0, 1);
+    const p = this.filtro.imageProcessing; p.exposure = 2.05 - 0.2 * n + 0.1 * (tiempo?.nubes ?? 0); p.contrast = 1.12 + 0.08 * n; p.vignetteWeight = 1.3 + n * 2.7 + herida * 5; p.vignetteColor = new Color4(0.35 * herida, 0, 0, 1);
     if (tiempo) this.nublar(tiempo, n);
     return n;
   }
@@ -97,7 +97,6 @@ export class Escena {
     this.cielo.diffuse = mezcla(this.cielo.diffuse, new Color3(0.55, 0.62, 0.75), 0.5 * tapado * (1 - n));
     const c = mezcla(e.fogColor, gris, Math.max(tapado, k.niebla)); e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1);
     e.fogDensity += 0.001 * tapado + 0.002 * k.lluvia + 0.012 * k.niebla; this.sombras.setDarkness(0.2 + 0.15 * n + 0.35 * tapado * (1 - n));
-    this.filtro.imageProcessing.exposure += 0.1 * tapado;
   }
   /**
    * Si la computadora no llega, baja la definición de a poco. Si bajarla no ayuda (por ejemplo, una notebook
