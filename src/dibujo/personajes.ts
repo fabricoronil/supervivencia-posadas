@@ -67,6 +67,9 @@ export class Horda {
 }
 export class Zombi3D {
   mx: number; mz: number; mr = 0; private r = 0; private clip = ''; private desde = 0; private largo = 0; private vel = 1; private bucle = true; private clipDe = 0; muerto = false; visto = true;
+  private sacudon = 0;
+  /** El cuerpo se va para atrás un instante: se nota que el golpe llegó. */
+  sacudir() { this.sacudon = 1; }
   constructor(readonly id: number, readonly malla: InstancedMesh, private m: ModeloZombi, public x: number, public z: number) { this.mx = x; this.mz = z; this.malla.rotationQuaternion = new Quaternion(); }
   poner(n: string, vel: number, bucle: boolean, t: number) {
     if (n === this.clip) return; const c = this.m.clips[n]; this.clip = n; this.vel = vel; this.bucle = bucle; this.desde = t; this.clipDe = c.de; const N = c.a - c.de; this.largo = N / (FPS * vel);
@@ -78,7 +81,7 @@ export class Zombi3D {
   }
   animar(dt: number, t: number) {
     const k = Math.min(1, dt * 11); this.x += (this.mx - this.x) * k; this.z += (this.mz - this.z) * k; this.r += Math.atan2(Math.sin(this.mr - this.r), Math.cos(this.mr - this.r)) * Math.min(1, dt * 9);
-    this.malla.position.set(this.x, 0.05, this.z); Quaternion.RotationYawPitchRollToRef(this.r, 0, 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
+    this.malla.position.set(this.x, 0.05, this.z); this.sacudon = Math.max(0, this.sacudon - dt * 3.6); Quaternion.RotationYawPitchRollToRef(this.r, -0.42 * this.sacudon * this.sacudon, 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
     if (!this.bucle && t - this.desde > this.largo - 0.04) { const c = this.clipDe + Math.round(this.largo * FPS * this.vel); (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c - 1, c, 0, 0.0001); this.bucle = true; }
   }
 }

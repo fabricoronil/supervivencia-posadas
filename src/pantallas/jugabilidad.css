@@ -1,0 +1,40 @@
+/* Botones rápidos, flecha del objetivo, mochila ordenada y respuesta de los golpes. */
+#rapido { position: absolute; left: 17.5rem; bottom: 5.4rem; display: flex; gap: .35rem; pointer-events: auto; }
+#rapido button { position: relative; width: 46px; height: 46px; padding: 0; font-size: 1.4rem; line-height: 1; background: var(--caja); touch-action: none; }
+#rapido button:hover { background: rgba(60, 48, 42, .95); }
+#rapido kbd { position: absolute; left: 4px; top: 2px; font: 600 .7rem/1.1 inherit; font-family: inherit; opacity: .75; }
+#rapido small { position: absolute; right: 4px; bottom: 2px; font-size: .78rem; font-weight: 700; line-height: 1; }
+#rapido .nada span { opacity: .35; filter: grayscale(1); }
+#rapido .nada small { color: #ff9d87; }
+#rapido .pide { border-color: var(--mal); animation: pide 1.1s infinite; }
+@keyframes pide { 50% { box-shadow: 0 0 0 4px rgba(224, 86, 59, .5); } }
+@media (prefers-reduced-motion: reduce) { #rapido .pide { animation: none; box-shadow: 0 0 0 3px rgba(224, 86, 59, .5); } }
+body:not(.tactil) #t-empujar { display: none; }
+
+#guia { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; color: var(--oro); font-weight: 700; font-size: .95rem; }
+#guia i { font-style: normal; font-size: 1.05rem; line-height: 1; flex: none; }
+
+.cosas .grupo { grid-column: 1 / -1; margin: .3rem 0 0; font-size: .78rem; opacity: .65; }
+.cosas .mejor { border-color: var(--bien); }
+.cosas .mejor small { color: var(--bien); opacity: 1; }
+.cosas .pedida small { color: var(--oro); opacity: 1; }
+#peso.lleno { color: #ff9d87; font-weight: 700; }
+
+#nombres .vida-z { width: 58px; height: 8px; border-radius: 3px; background: rgba(0, 0, 0, .75); box-shadow: 0 0 0 1px rgba(233, 223, 205, .45); }
+#nombres .vida-z i { display: block; height: 100%; border-radius: 3px; background: var(--mal); transition: width .12s; }
+#nombres .vida-z::after { content: attr(data-dice); position: absolute; left: 50%; bottom: 11px; transform: translateX(-50%); color: var(--oro); font-size: 1rem; font-weight: 800; }
+#nombres .vida-z.salta i { animation: destello .22s; }
+@keyframes destello { from { background: #fff; } }
+#nombres .mordida { width: 84px; height: 30px; margin-left: 0; transform-origin: 0 0; background: radial-gradient(ellipse at 50% 130%, transparent 58%, #ff3d22 60%); }
+
+.tactil #rapido { left: auto; right: calc(var(--der) + .6rem); top: calc(var(--arr) + 7.2rem); bottom: auto; gap: .3rem; }
+.tactil #rapido button { border-radius: 10px; min-height: 0; }
+.tactil :is(#rapido, #t-empujar) kbd { display: none; }
+#t-empujar { position: absolute; right: calc(var(--der) + 10.7rem); bottom: calc(var(--aba) + 5.9rem); width: 54px; height: 54px; padding: 0; border-radius: 50%; font-size: 1.45rem; line-height: 1; background: rgba(20, 16, 14, .62); border: 1px solid rgba(233, 223, 205, .35); touch-action: none; pointer-events: auto; }
+.tactil #guia { font-size: .8rem; margin-top: .25rem; }
+/* con la mochila abierta ya está todo a mano: los botones rápidos no la tapan */
+.tactil #hud:has(#bolsillos:not([hidden])) :is(#rapido, #t-empujar) { display: none; }
+@media (orientation: portrait) {
+  .tactil #rapido { top: calc(var(--arr) + 10rem); flex-direction: column; }
+  .tactil #avisos { max-width: 66vw; }
+}

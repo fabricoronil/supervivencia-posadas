@@ -29,7 +29,7 @@ const poner = (x, z) => cel.evaluate(([x, z]) => { const m = juego.partida().mun
 
 /** Nada que se toque puede quedar tapado, afuera de la pantalla ni más chico que un dedo. */
 const revisarBotones = async (cuando) => {
-  const malos = await cel.evaluate(() => ['t-golpe', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion'].flatMap((id) => {
+  const malos = await cel.evaluate(() => ['t-golpe', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion', 't-empujar', 'q-comer', 'q-tomar', 'q-curar', 'q-arma'].flatMap((id) => {
     const e = document.getElementById(id), r = e.getBoundingClientRect();
     if (e.hidden) return [];
     const arriba = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -37,7 +37,7 @@ const revisarBotones = async (cuando) => {
     return bien ? [] : [`${id} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} tapa:${arriba?.id}`];
   }));
   const carteles = await cel.evaluate(() => {
-    const cs = ['estado', 'misiones', 'reloj', 'mini', 't-pausa', 't-golpe', 't-mochila', 't-linterna', 't-girar', 'accion', 'arma'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width);
+    const cs = ['estado', 'misiones', 'reloj', 'mini', 't-pausa', 't-golpe', 't-mochila', 't-linterna', 't-girar', 'accion', 'arma', 't-empujar', 'rapido'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width);
     return cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).filter(([b, q]) => { const red = (i, r) => /^t-|mini/.test(i) && Math.abs(r.width - r.height) < 2; return !(red(a, p) && red(b, q)) || Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 4; }).map(([b]) => `${a}/${b}`));
   });
   ver(`${cuando}: los botones entran, no se tapan y son del tamaño de un dedo`, !malos.length && !carteles.length, [...malos, ...carteles].join(' · '));
@@ -117,6 +117,15 @@ try {
   await apoyar(3, gx, gy); await llevar(3, gx, gy - 45);
   ver('arrastrando el botón golpea hacia ahí', await matados(2));
   await soltar(3);
+
+  // empujar y usar sin abrir la mochila
+  await cel.waitForTimeout(800); await zombi(1, 0.6); await cel.evaluate(() => { juego.partida().mundo.zombis.at(-1).vida = 90; }); await cel.waitForTimeout(400);
+  const lejos = () => cel.evaluate(() => { const z = juego.partida().mundo.zombis.at(-1); return Math.hypot(z.x - juego.yo.x, z.z - juego.yo.z); }), e0 = await lejos();
+  await tocar('#t-empujar'); await cel.waitForTimeout(400);
+  ver('🖐 empuja al zombi sin lastimarlo', (await lejos()) > e0 + 0.7 && await cel.evaluate(() => juego.partida().mundo.zombis.at(-1).vida === 90));
+  await cel.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get(juego.partida().yo); m.zombis.length = 0; j.hambre = 20; j.mochila.push({ o: 'chipa', n: 1 }); }); await cel.waitForTimeout(300);
+  await foto(cel, '6b-hambre'); await tocar('#q-comer');
+  ver('🥯 come sin abrir la mochila', await hasta(cel, () => juego.foto().yo.hambre > 30));
 
   // cámara
   const d0 = await cel.evaluate(() => juego.escena.distanciaMeta);

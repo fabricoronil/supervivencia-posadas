@@ -41,7 +41,10 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | Shift | correr (hace ruido y cansa) |
 | Mouse | mirar: lo que queda a la espalda está oscuro y no se ve quién se mueve |
 | Clic (o espacio) | golpear hacia donde apunta el mouse |
-| E (mantener) | revisar |
+| R (o clic derecho) | empujar para hacer lugar |
+| E | revisar; otra vez, agarrar todo |
+| 1, 2, 3 | comer, tomar, curarse |
+| 4 | cambiar de arma |
 | I | mochila: clic para usar, clic derecho para dejar en el piso |
 | F | prender y apagar la linterna |
 | M | mapa grande |

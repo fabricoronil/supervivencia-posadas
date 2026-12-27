@@ -46,6 +46,10 @@ try {
   ver('aparece el cartel para revisar', await hasta(b, () => !document.querySelector('#accion').hidden)); await b.keyboard.down('KeyE'); ver('se abre lo que hay adentro', await hasta(b, () => juego.foto().yo.abierto)); await b.keyboard.up('KeyE'); await b.waitForTimeout(300); await foto(b, 'saqueo');
   const n0 = await b.evaluate(() => juego.foto().yo.mochila.length); await b.click('#todo'); ver('y pasa a la mochila', await hasta(b, (n) => juego.foto().yo.mochila.length !== n || !juego.foto().yo.abierto, n0));
   await b.keyboard.press('KeyI'); await b.waitForTimeout(300); const h = await b.evaluate(() => juego.foto().yo.hambre); await b.click('#mochila button:has-text("Chipa")'); ver('comer chipa saca el hambre', await hasta(b, (h) => juego.foto().yo.hambre > h + 10, h));
+  // comer con una tecla, empujar con otra y que la flecha diga adónde ir
+  await b.keyboard.press('KeyI'); await a.evaluate(() => { const j = juego.partida().mundo.jugadores.get('invitado-1'); j.sed = 20; j.mochila.push({ o: 'agua', n: 1 }); }); await b.waitForTimeout(400); await b.keyboard.press('Digit2'); ver('la tecla 2 toma agua', await hasta(b, () => juego.foto().yo.sed > 50));
+  await a.evaluate(() => { const m = juego.partida().mundo; Object.assign(m.misiones[0], { paso: 0, cuenta: 0 }); for (const j of m.jugadores.values()) j.mochila = j.mochila.filter((c) => c.o === 'palo'); });
+  ver('la flecha del objetivo dice adónde ir', await hasta(b, () => /\d+ m|acá/.test(document.querySelector('#misiones #guia:not([hidden])')?.textContent ?? '')));
   // misión compartida
   await a.evaluate(() => { const m = juego.partida().mundo; m.jugadores.get('invitado-2').mochila.push({ o: 'lata', n: 3 }, { o: 'agua', n: 2 }); }); ver('lo que junta uno suma para todos', await hasta(a, () => juego.foto().misiones[0].paso === 2));
   await a.evaluate(() => { const m = juego.partida().mundo; m.misiones[0].cuenta = 3; }); ver('la misión cumplida les llega a los tres', (await Promise.all([a, b, c].map((p) => hasta(p, () => juego.foto().misiones[0].hecha)))).every(Boolean)); await foto(c, 'mision');
