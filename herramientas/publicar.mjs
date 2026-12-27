@@ -6,6 +6,9 @@ import { join } from 'node:path';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 if (git('status', '--porcelain')) { console.error('Hay cambios sin guardar. Hacé el commit primero.'); process.exit(1); }
+// Publicar reemplaza la página entera: desde una copia atrasada se borraría lo que ya publicó el otro
+git('fetch', 'origin', 'main');
+if (git('rev-parse', 'HEAD') !== git('rev-parse', 'FETCH_HEAD')) { console.error('Solo se publica el último main de GitHub. Juntá tu cambio y después: git switch main, git pull, npm run publicar.'); process.exit(1); }
 if (!existsSync('dist/index.html')) { console.error('Falta armar el juego: npm run construir'); process.exit(1); }
 
 const version = git('rev-parse', '--short', 'HEAD'), copia = mkdtempSync(join(tmpdir(), 'publicar-'));
