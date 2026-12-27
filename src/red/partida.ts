@@ -1,6 +1,6 @@
 /** Una partida vista desde una pantalla. Da igual si el mundo corre acá (solo o anfitrión) o en la computadora de otro. */
 import { Ciudad } from '../reglas/ciudad';
-import { Mundo, PASOS_POR_SEGUNDO, type Foto, type Orden, type Suceso } from '../reglas/mundo';
+import { Mundo, PASOS_POR_SEGUNDO, type Foto, type Orden, type Punto, type Suceso } from '../reglas/mundo';
 
 export interface Partida {
   readonly yo: string; readonly codigo: string | null;
@@ -19,8 +19,8 @@ export class PartidaLocal implements Partida {
   /** Lo usa la sala en línea para mandarles la foto a los demás. */
   alPaso: (sucesos: Suceso[]) => void = () => {}; alCerrar: () => void = () => {};
   private parar: () => void; private antes = performance.now(); private resto = 0;
-  constructor(ciudad: Ciudad, nombre: string, modelo: number, semilla = Math.floor(Math.random() * 1e9)) {
-    this.mundo = new Mundo(ciudad, semilla); this.mundo.sumar(this.yo, nombre, modelo); this.parar = reloj(1000 / PASOS_POR_SEGUNDO, () => this.paso());
+  constructor(ciudad: Ciudad, nombre: string, modelo: number, salida: Punto | null = null, semilla = Math.floor(Math.random() * 1e9)) {
+    this.mundo = new Mundo(ciudad, semilla); this.mundo.sumar(this.yo, nombre, modelo, salida); this.parar = reloj(1000 / PASOS_POR_SEGUNDO, () => this.paso());
   }
   private paso() {
     const t = performance.now(); this.resto = Math.min(0.5, this.resto + (t - this.antes) / 1000); this.antes = t; const dt = 1 / PASOS_POR_SEGUNDO; let hubo = false;

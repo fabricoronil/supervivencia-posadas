@@ -3,14 +3,14 @@
  * El servicio gratuito de PeerJS solo los presenta; la partida corre en la computadora del anfitrión.
  */
 import { Peer, type DataConnection } from 'peerjs';
-import { MAX_JUGADORES, type Foto, type Orden, type Suceso } from '../reglas/mundo';
+import { MAX_JUGADORES, type Foto, type Orden, type Presente, type Punto, type Suceso } from '../reglas/mundo';
 import { reloj, type Partida, type PartidaLocal } from './partida';
 
-export const VERSION = 1;   // subila si cambian los mensajes o el mapa: evita mezclar versiones distintas del juego
+export const VERSION = 2;   // subila si cambian los mensajes o el mapa: evita mezclar versiones distintas del juego
 const SILENCIO = 9000;    // si alguien no da señales por este rato (en milésimas), se fue
 const PREFIJO = 'supervivencia-posadas-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-type AlAnfitrion = { t: 'hola'; v: number; n: string; m: number } | { t: 'yo'; x: number; z: number; r: number; a: string; l: boolean } | { t: 'orden'; o: Orden } | { t: 'aca' };
-type DelAnfitrion = { t: 'bienvenida'; id: string } | { t: 'foto'; f: Foto } | { t: 'no'; motivo: string };
+type AlAnfitrion = { t: 'mirar'; v: number } | { t: 'hola'; v: number; n: string; m: number; s?: Punto | null } | { t: 'yo'; x: number; z: number; r: number; a: string; l: boolean } | { t: 'orden'; o: Orden } | { t: 'aca' };
+type DelAnfitrion = { t: 'presentes'; js: Presente[] } | { t: 'bienvenida'; id: string } | { t: 'foto'; f: Foto } | { t: 'no'; motivo: string };
 
 export const codigoValido = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 export const enlaceDe = (codigo: string) => `${location.origin}${location.pathname}?sala=${codigo}`;
@@ -28,10 +28,11 @@ export function abrirSala(p: PartidaLocal): Promise<string> {
       let id = ''; const irse = () => { if (id) { p.mundo.sacar(id); con.delete(id); id = ''; } };
       c.on('data', (d) => {
         const q = d as AlAnfitrion; if (!q || typeof q !== 'object') return; const quien = con.get(id); if (quien) quien.senal = performance.now();
-        if (q.t === 'hola' && !id) {
+        if ((q.t === 'hola' || q.t === 'mirar') && !id) {
           const motivo = q.v !== VERSION ? 'Tienen versiones distintas del juego. Recarguen la página los dos.' : p.mundo.jugadores.size >= MAX_JUGADORES ? `La partida está llena (${MAX_JUGADORES} jugadores).` : '';
           if (motivo) { c.send({ t: 'no', motivo } satisfies DelAnfitrion); setTimeout(() => c.close(), 500); return; }
-          id = `invitado-${sig++}`; p.mundo.sumar(id, q.n, q.m); con.set(id, { c, s: [], ultimo: performance.now(), senal: performance.now(), irse: () => { irse(); c.close(); } }); c.send({ t: 'bienvenida', id } satisfies DelAnfitrion);
+          if (q.t === 'mirar') { c.send({ t: 'presentes', js: p.mundo.presentes() } satisfies DelAnfitrion); return; }
+          id = `invitado-${sig++}`; p.mundo.sumar(id, q.n, q.m, q.s); con.set(id, { c, s: [], ultimo: performance.now(), senal: performance.now(), irse: () => { irse(); c.close(); } }); c.send({ t: 'bienvenida', id } satisfies DelAnfitrion);
         } else if (id && q.t === 'yo') { const k = con.get(id)!, t = performance.now(); p.mundo.mover(id, q.x, q.z, q.r, q.a, q.l, (t - k.ultimo) / 1000); k.ultimo = t; }
         else if (id && q.t === 'orden') p.mundo.orden(id, q.o);
         else if (quien && q.t === 'aca' && performance.now() - quien.ultimo > 1500) { const j = p.mundo.jugadores.get(id); if (j) j.anim = 'quieto'; }   // está en otra pestaña
@@ -42,17 +43,33 @@ export function abrirSala(p: PartidaLocal): Promise<string> {
     const salir = () => peer.destroy(); addEventListener('pagehide', salir); p.alCerrar = () => { removeEventListener('pagehide', salir); peer.destroy(); };
   });
 }
-/** Entra a la partida de otro con el código. */
-export function entrarASala(codigo: string, nombre: string, modelo: number): Promise<Partida> {
+/** Muestra el mapa con los que ya están y devuelve el lugar elegido (null: la plaza) o "cancelar". */
+export type Elegir = (presentes: () => Presente[]) => Promise<Punto | null | 'cancelar'>;
+/** Entra a la partida de otro con el código. Antes de entrar deja ver dónde están los demás y elegir el lugar. */
+export function entrarASala(codigo: string, nombre: string, modelo: number, elegir: Elegir): Promise<Partida> {
   return new Promise((ok, mal) => {
-    const peer = new Peer(); let p: PartidaRemota | null = null;
-    const fallar = (m: string) => { clearTimeout(limite); if (p) p.cortar(m); else mal(new Error(m)); peer.destroy(); };
-    const limite = setTimeout(() => fallar('No se pudo conectar. Revisá el código y que el anfitrión siga con el juego abierto. Algunas redes (de trabajo o de celular) no dejan conectar directo.'), 25000);
+    const peer = new Peer(); let p: PartidaRemota | null = null, presentes: Presente[] | null = null, mirando = 0;
+    const fallar = (m: string) => { clearTimeout(limite); clearInterval(mirando); if (p) p.cortar(m); else mal(new Error(m)); peer.destroy(); };
+    const esperar = () => setTimeout(() => fallar('No se pudo conectar. Revisá el código y que el anfitrión siga con el juego abierto. Algunas redes (de trabajo o de celular) no dejan conectar directo.'), 25000);
+    let limite = esperar();
     peer.on('error', (e) => { if (p) return; fallar(e.type === 'peer-unavailable' ? 'No hay ninguna partida con ese código. Pedile uno nuevo al anfitrión.' : 'No se pudo conectar. Fijate si hay internet y probá de nuevo.'); });
     peer.on('open', () => {
       const c = peer.connect(PREFIJO + codigo, { reliable: true, serialization: 'json' });
-      c.on('open', () => c.send({ t: 'hola', v: VERSION, n: nombre, m: modelo } satisfies AlAnfitrion));
-      c.on('data', (d) => { const q = d as DelAnfitrion; if (q.t === 'bienvenida') { clearTimeout(limite); p = new PartidaRemota(q.id, codigo, c, peer); ok(p); } else if (q.t === 'foto') p?.recibir(q.f); else if (q.t === 'no') fallar(q.motivo); });
+      const mirar = () => { if (c.open) c.send({ t: 'mirar', v: VERSION } satisfies AlAnfitrion); };
+      const alVerlos = async (js: Presente[]) => {
+        const primera = !presentes;
+        presentes = js;
+        if (!primera) return;
+        clearTimeout(limite);
+        mirando = window.setInterval(mirar, 1000);
+        const s = await elegir(() => presentes ?? []);
+        clearInterval(mirando);
+        if (s === 'cancelar') { fallar(''); return; }
+        limite = esperar();
+        if (c.open) c.send({ t: 'hola', v: VERSION, n: nombre, m: modelo, s } satisfies AlAnfitrion);
+      };
+      c.on('open', mirar);
+      c.on('data', (d) => { const q = d as DelAnfitrion; if (q.t === 'presentes') void alVerlos(q.js); else if (q.t === 'bienvenida') { clearTimeout(limite); p = new PartidaRemota(q.id, codigo, c, peer); ok(p); } else if (q.t === 'foto') p?.recibir(q.f); else if (q.t === 'no') fallar(q.motivo); });
       const cortada = () => fallar('Se cortó la conexión con el anfitrión.'); c.on('close', cortada); c.on('iceStateChanged', (s) => { if (s === 'failed') cortada(); });
     });
   });

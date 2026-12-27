@@ -4,6 +4,7 @@ import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
 import { MISIONES } from '../src/reglas/misiones';
 import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, PESO_MAXIMO, pesoDe } from '../src/reglas/objetos';
+import { enVision } from '../src/reglas/vision';
 
 const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
 let m: Mundo;
@@ -24,6 +25,17 @@ describe('la ciudad', () => {
   });
   it('sale igual en todas las computadoras', () => {
     const otra = new Ciudad(ciudad.mapa); expect(otra.adornos).toEqual(ciudad.adornos); expect(otra.saqueables).toEqual(ciudad.saqueables);
+  });
+});
+
+describe('elegir dónde aparecer', () => {
+  it('se aparece en el lugar elegido, también al revivir', () => {
+    const l = m.lugares.mensu, j = m.sumar('a', 'Ana', 0, l)!; expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
+    sinZombis(); j.muerto = true; m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
+    const c = m.lugares.bosetti; j.muerto = true; m.orden('a', { o: 'revivir', salida: c }); expect(Math.hypot(j.x - c.x, j.z - c.z)).toBeLessThan(2);
+  });
+  it('un lugar imposible o roto termina en la plaza', () => {
+    for (const [i, q] of [{ x: 900, z: 900 }, { x: NaN, z: 0 }, { x: 'a', z: 1 }, null].entries()) { const j = m.sumar(`j${i}`, 'Ana', 0, q as never)!; expect(Math.hypot(j.x, j.z)).toBeLessThan(30); }
   });
 });
 
@@ -94,5 +106,12 @@ describe('en línea', () => {
     m.mover('a', x + 300, z, 0, 'correr', false); expect(j.x).toBe(x); m.mover('a', NaN, z, 0, 'correr', false); expect(j.x).toBe(x);
     m.orden('a', { o: 'usar', i: 99 }); m.orden('a', { o: 'dejar', i: -1 }); m.orden('a', null as never);
     for (let i = 0; i < 12; i++) m.sumar('j' + i, 'X', i); expect(m.jugadores.size).toBe(MAX_JUGADORES);
+  });
+});
+
+describe('la vista', () => {
+  it('lo de adelante se ve, lo de la espalda no, salvo que esté pegado', () => {
+    expect(enVision(0, 0, 0, 0, 8)).toBe(true); expect(enVision(0, 0, 0, 0, -8)).toBe(false); expect(enVision(0, 0, 0, 0, -1.5)).toBe(true);
+    expect(enVision(0, 0, Math.PI, 0, -8)).toBe(true);   // se dio vuelta a mirar
   });
 });

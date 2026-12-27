@@ -7,11 +7,18 @@ const listo = (p) => p.waitForFunction(() => window.juego, null, { timeout: 4000
 const hasta = async (p, f, x, ms = 8000) => { try { await p.waitForFunction(f, x, { timeout: ms }); return true; } catch { return false; } };
 // el anfitrión puede mover gente y poner zombis para la prueba
 const llevar = (id, x, z) => a.evaluate(([id, x, z]) => { const j = juego.partida().mundo.jugadores.get(id), q = juego.ciudad.libreCerca(x, z); j.x = q.x; j.z = q.z; j.vida = 100; }, [id, x, z]);
+// toca el Paseo del Mensú en el mapa de aparición
+const elegirMensu = async (p) => {
+  await p.waitForTimeout(700); await foto(p, 'elegir-antes');
+  const q = await p.evaluate(() => { const c = document.querySelector('#donde-mapa'), r = c.getBoundingClientRect(), l = juego.lugares.mensu, [x, y] = juego.hud.aMapa(l.x, l.z); return { x: r.left + (x / c.width) * r.width, y: r.top + (y / c.height) * r.height }; });
+  await p.mouse.click(q.x, q.y); await p.waitForTimeout(200); ver('el mapa dice qué lugar es', /Mensú/.test(await p.textContent('#donde-aviso'))); await foto(p, 'elegir'); await p.click('#donde-aca');
+};
 try {
   await a.goto(URL_); await listo(a); await a.fill('#nombre', 'Fabri'); await a.click('#hospedar');
   ver('se abre la partida con código y enlace', await hasta(a, () => juego.partida()?.codigo && !document.querySelector('#invitacion').hidden, null, 20000));
   const enlace = await a.inputValue('#enlace'); await a.click('#seguir'); await a.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; });
-  for (const [p, n, i] of [[b, 'Primo', 1], [c, 'Prima', 3]]) { await p.goto(enlace); await listo(p); await p.fill('#nombre', n); await p.click(`#personajes button:nth-child(${i + 1})`); await p.click('#entrar button'); ver(`${n} entra con el enlace`, await hasta(p, () => juego.foto()?.yo, null, 25000), await p.textContent('#menu-aviso')); }
+  for (const [p, n, i] of [[b, 'Primo', 1], [c, 'Prima', 3]]) { await p.goto(enlace); await listo(p); await p.fill('#nombre', n); await p.click(`#personajes button:nth-child(${i + 1})`); await p.click('#entrar button'); ver(`${n} ve en el mapa dónde están los demás antes de entrar`, await hasta(p, () => !document.querySelector('#donde').hidden && /Fabri/.test(document.querySelector('#donde-otros').textContent), null, 25000)); if (n === 'Prima') await elegirMensu(p); else await p.click('#donde-plaza'); ver(`${n} entra con el enlace`, await hasta(p, () => juego.foto()?.yo, null, 25000), await p.textContent('#menu-aviso')); }
+  ver('la prima aparece donde eligió', await hasta(c, () => { const l = juego.lugares.mensu; return Math.hypot(juego.yo.x - l.x, juego.yo.z - l.z) < 12; }));
   ver('los tres se ven entre sí', (await Promise.all([a, b, c].map((p) => hasta(p, () => juego.gente.vivos.size === 3)))).every(Boolean));
   await a.evaluate(() => { const m = juego.partida().mundo; for (const [i, j] of [...m.jugadores.values()].entries()) { const q = juego.ciudad.libreCerca(-4 + i * 2, 3); j.x = q.x; j.z = q.z; j.vida = 100; } }); await a.waitForTimeout(900);
   // moverse con el teclado y que los demás lo vean
@@ -19,6 +26,18 @@ try {
   const [yo, visto] = [await b.evaluate(() => ({ ...juego.yo })), await a.evaluate(() => { const p = juego.gente.vivos.get('invitado-1'); return { x: p.x, z: p.z }; })];
   ver('el primo corre', Math.hypot(yo.x - antes.x, yo.z - antes.z) > 1.5); ver('y el anfitrión lo ve en el mismo lugar', Math.hypot(yo.x - visto.x, yo.z - visto.z) < 0.4);
   await llevar('invitado-1', -2, 3); await a.waitForTimeout(400); await foto(a, 'tres-juntos');
+  // lo que queda a la espalda no se ve, hasta que se da vuelta a mirar (cada pantalla con lo suyo)
+  // (el anfitrión queda donde está y los otros van uno a cada lado de su pantalla)
+  const aca = await a.evaluate(() => ({ x: juego.yo.x, z: juego.yo.z })); await llevar('invitado-1', aca.x + 4, aca.z - 4); await llevar('invitado-2', aca.x - 4, aca.z + 4); await a.waitForTimeout(900);
+  const zid = await a.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get(juego.partida().yo), z = m.crearZombi(j.x - 3.5, j.z + 3); z.pausa = 60; m.pasoZombi = () => {}; return z.id; });
+  const mirar = async (lado) => { await a.mouse.move(500 + lado * 300, 281); await a.waitForTimeout(900); };
+  const ven = () => a.evaluate((zid) => { const yo = juego.yo, r = yo.r, adelante = (o) => (o.x - yo.x) * Math.sin(r) + (o.z - yo.z) * Math.cos(r) > 0; return ['invitado-1', 'invitado-2'].map((i) => { const p = juego.gente.vivos.get(i); return [adelante(p), p.nodo.isEnabled()]; }).concat([[adelante(juego.horda.vivos.get(zid)), juego.horda.vivos.get(zid).malla.isEnabled()]]); }, zid);
+  await mirar(1); const v1 = await ven(); await foto(a, 'mira-a-un-lado'); await mirar(-1); const v2 = await ven(); await foto(a, 'mira-al-otro');
+  ver('se ve a quien está adelante y no a quien está a la espalda', [...v1, ...v2].every(([adelante, visto]) => adelante === visto), JSON.stringify([v1, v2]));
+  ver('al darse vuelta cambia lo que se ve', v1.every(([, visto], i) => visto !== v2[i][1]));
+  await a.keyboard.press('KeyF'); ver('la linterna se prende', await hasta(a, () => juego.yo.luz && /prendida/.test(document.querySelector('#linterna').textContent))); ver('y los demás la ven prendida', await hasta(b, () => juego.foto().jugadores.some((j) => j.id !== juego.partida().yo && j.l)));
+  await a.evaluate(() => { juego.partida().mundo.hora = 23; }); await a.waitForTimeout(900); await foto(a, 'linterna-en-partida');
+  await a.click('#linterna'); ver('y se apaga con el botón', await hasta(a, () => !juego.yo.luz)); await a.evaluate(() => { const m = juego.partida().mundo; m.hora = 16; m.zombis.length = 0; delete m.pasoZombi; });
   // el invitado mata un zombi con el mouse
   await a.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get('invitado-1'), z = m.crearZombi(j.x + 1.2, j.z + 1.2); z.vida = 20; z.pausa = 5; }); await b.waitForTimeout(500);
   await b.mouse.move(500, 200); await b.mouse.down(); await b.waitForTimeout(400); await b.mouse.up(); ver('el invitado baja un zombi', await hasta(a, () => juego.partida().mundo.jugadores.get('invitado-1').matados === 1)); 
@@ -32,7 +51,7 @@ try {
   await a.evaluate(() => { const m = juego.partida().mundo; m.misiones[0].cuenta = 3; }); ver('la misión cumplida les llega a los tres', (await Promise.all([a, b, c].map((p) => hasta(p, () => juego.foto().misiones[0].hecha)))).every(Boolean)); await foto(c, 'mision');
   await a.keyboard.press('KeyM'); await a.waitForTimeout(400); await foto(a, 'mapa'); await a.keyboard.press('KeyM');
   // morir y volver
-  await a.evaluate(() => { const j = juego.partida().mundo.jugadores.get('invitado-2'); j.vida = 0.01; j.sangra = true; }); ver('al morir sale el cartel', await hasta(c, () => !document.querySelector('#muerte').hidden)); await c.waitForTimeout(900); await foto(c, 'muerte'); await c.click('#revivir'); ver('y puede volver a empezar', await hasta(c, () => document.querySelector('#muerte').hidden));
+  await a.evaluate(() => { const j = juego.partida().mundo.jugadores.get('invitado-2'); j.vida = 0.01; j.sangra = true; }); ver('al morir sale el cartel', await hasta(c, () => !document.querySelector('#muerte').hidden)); await c.waitForTimeout(900); await foto(c, 'muerte'); await c.click('#revivir-otro'); ver('al morir también se ve a los demás en el mapa', await hasta(c, () => /Primo/.test(document.querySelector('#donde-otros').textContent))); await foto(c, 'elegir-al-morir'); await c.keyboard.press('Escape'); ver('Escape cierra solo el mapa', await c.evaluate(() => document.querySelector('#donde').hidden && document.querySelector('#pausa').hidden)); await c.click('#revivir-otro'); await c.click('#donde-plaza'); ver('y puede volver a empezar', await hasta(c, () => document.querySelector('#muerte').hidden));
   await c.close(); ver('si uno se va, los demás siguen', await hasta(a, () => juego.gente.vivos.size === 2, null, 15000));
   await a.keyboard.press('Escape'); await a.click('#salir'); ver('si se va el anfitrión, avisa', await hasta(b, () => !document.querySelector('#menu').hidden && /anfitri/.test(document.querySelector('#menu-aviso').textContent), null, 15000));
   await b.fill('#sala-codigo', 'ZZZZZZ'); await b.click('#entrar button'); ver('un código equivocado se explica', await hasta(b, () => /No hay ninguna partida/.test(document.querySelector('#menu-aviso').textContent), null, 20000));

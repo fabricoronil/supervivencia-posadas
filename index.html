@@ -20,6 +20,7 @@
     <div id="accion" hidden></div>
     <canvas id="minimapa" width="360" height="360"></canvas>
     <div id="arma"></div>
+    <button id="linterna" type="button"></button>
     <div id="bolsillos" class="caja" hidden>
       <div id="suelo" hidden><header><b id="suelo-nombre"></b><button id="todo">Agarrar todo</button></header><div id="suelo-cosas" class="cosas"></div></div>
       <div><header><b>Mochila</b><span id="peso"></span></header><div id="mochila" class="cosas"></div><p class="ayuda">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
@@ -27,7 +28,7 @@
     <div id="mapa" hidden><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><p>Rojo: vos · Celeste: los demás · Amarillo: misiones — <b>M</b> para cerrar</p></div>
   </section>
 
-  <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar en la plaza</button></section>
+  <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar</button><button id="revivir-otro">Elegir otro lugar en el mapa</button></section>
 
   <section id="pausa" hidden><div class="caja panel">
     <h2>Pausa</h2><p>La partida sigue corriendo: los zombis no esperan.</p>
@@ -37,11 +38,24 @@
     <div class="teclas"></div>
   </div></section>
 
+  <section id="donde" role="dialog" aria-label="Elegir dónde aparecer" hidden>
+    <h2>¿Dónde querés aparecer?</h2>
+    <canvas id="donde-mapa" width="1400" height="1340"></canvas>
+    <p id="donde-aviso" role="status"></p>
+    <p id="donde-otros"></p>
+    <div class="fila">
+      <button id="donde-aca" class="grande">Aparecer acá</button>
+      <button id="donde-plaza">En la plaza</button>
+      <button id="donde-cerrar">Volver</button>
+    </div>
+  </section>
+
   <main id="menu">
     <div class="panel">
       <h1>Tierra Colorada: <small style="display: block; margin-top: .3rem; font-size: 2rem; font-weight: 700">Posadas, Misiones</small></h1><p class="bajada">Posadas quedó vacía. Bueno, casi.</p>
       <label>Tu nombre<input id="nombre" maxlength="16" autocomplete="off" /></label>
       <div class="rotulo">Tu personaje</div><div id="personajes" role="radiogroup"></div>
+      <button id="donde-boton" type="button" disabled><span>Aparecés en: <b id="donde-nombre">Plaza 9 de Julio</b></span><u>Cambiar</u></button>
       <button id="solo" class="grande">Jugar solo</button>
       <button id="hospedar">Crear partida para jugar con otros</button>
       <form id="entrar" class="fila"><input id="sala-codigo" placeholder="Código de la partida" maxlength="8" autocomplete="off" aria-label="Código de la partida" /><button>Entrar</button></form>

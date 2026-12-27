@@ -38,7 +38,7 @@ export class Escena {
     this.sombras.bias = 0.004; this.sombras.normalBias = 0.02; this.sombras.transparencyShadow = false;
     const mapa = this.sombras.getShadowMap()!; mapa.getCustomRenderList = (_c, lista) => (lista ? this.cerca.concat(lista as AbstractMesh[]) : this.cerca);
     for (let i = 0; i < LINTERNAS; i++) {
-      const l = new SpotLight('linterna' + i, Vector3.Zero(), Vector3.Forward(), 1.6, 15, e); l.range = 30; l.diffuse = new Color3(1, 0.93, 0.76); l.specular = l.diffuse.scale(0.3); l.intensity = 0; this.linternas.push(l);
+      const l = new SpotLight('linterna' + i, Vector3.Zero(), Vector3.Forward(), 1.3, 20, e); l.range = 32; l.diffuse = new Color3(1, 0.93, 0.76); l.specular = l.diffuse.scale(0.3); l.intensity = 0; this.linternas.push(l);
     }
     e.fogMode = Scene.FOGMODE_EXP2;
     const f = (this.filtro = new DefaultRenderingPipeline('filtro', true, e, [this.camara])); f.fxaaEnabled = true; f.samples = 1;

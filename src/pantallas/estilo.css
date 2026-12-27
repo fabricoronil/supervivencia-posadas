@@ -25,3 +25,14 @@ input { background: rgba(0, 0, 0, .35); border: 1px solid var(--linea); border-r
 #mapa { position: absolute; inset: 0; background: rgba(10, 8, 7, .88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; pointer-events: auto; } #mapa canvas { max-width: 92vw; max-height: 84vh; border: 1px solid var(--linea); }
 #mapa p { margin: 0; } #nombres { position: fixed; inset: 0; pointer-events: none; overflow: hidden; } #nombres div { position: absolute; left: 0; top: 0; font-size: .85rem; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; } #nombres .marca { color: var(--oro); }
 #muerte, #pausa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; background: rgba(30, 4, 2, .72); } #muerte h2 { font-size: 3rem; margin: 0; } #muerte p { margin: 0 0 .5rem; } #pausa { background: rgba(10, 8, 7, .7); } #pausa .panel { padding: 1.4rem; margin: 0; max-height: 96vh; overflow: auto; } #pausa h2, #pausa p { margin: 0; }
+#linterna { position: absolute; left: 17.5rem; bottom: 2.8rem; pointer-events: auto; font: inherit; font-size: .9rem; color: inherit; background: var(--caja); border: 1px solid transparent; border-radius: 4px; padding: .3rem .7rem; cursor: pointer; }
+#linterna.prendida { border-color: var(--oro); color: var(--oro); }
+#nombres div.atras { opacity: .4; }
+#donde { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; background: rgba(10, 8, 7, .94); }
+#donde h2 { margin: 0; font-size: 1.5rem; }
+#donde-mapa { max-width: 94vw; max-height: calc(100vh - 13rem); cursor: crosshair; }
+#donde-aviso { margin: 0; min-height: 1.4em; color: var(--oro); font-weight: 600; }
+#donde-otros { margin: 0; color: #6cc3e8; }
+#donde-otros:empty { display: none; }
+#donde-boton { display: flex; justify-content: space-between; gap: .6rem; text-align: left; }
+#donde-boton u { color: var(--oro); }

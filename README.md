@@ -39,14 +39,19 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 |---|---|
 | W A S D | moverse |
 | Shift | correr (hace ruido y cansa) |
+| Mouse | mirar: lo que queda a la espalda está oscuro y no se ve quién se mueve |
 | Clic (o espacio) | golpear hacia donde apunta el mouse |
 | E (mantener) | revisar |
 | I | mochila: clic para usar, clic derecho para dejar en el piso |
-| F | linterna |
+| F | prender y apagar la linterna |
 | M | mapa grande |
 | Q / C | girar la vista |
 | Rueda | acercar o alejar |
 | Esc | pausa e invitar |
+
+## Elegir dónde aparecer
+
+En el menú, tocá **Aparecés en…** y marcá un punto del mapa. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. También se puede elegir otro lugar al morir. Cada jugador elige el suyo y queda guardado en su computadora.
 
 ## Cómo jugar con otros
 
