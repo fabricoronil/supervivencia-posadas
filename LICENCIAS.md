@@ -7,6 +7,7 @@
 | `public/mapa/posadas.json`, alturas de los edificios | Google Open Buildings 2.5D Temporal (2023), procesado para el juego | CC BY 4.0: hay que nombrarlo |
 | `public/mapa/posadas.json`, árboles | High Resolution Canopy Height, Meta y World Resources Institute, procesado para el juego | CC BY 4.0: hay que nombrarlos |
 | `public/modelos/gente-*.glb`, `zombi-*.glb`, `public/caras/` | Microsoft Rocketbox Avatar Library | MIT (texto abajo) |
+| `public/texturas/` de pasto, tierra, asfalto, hormigón, adoquín y cemento | Propias, pintadas con `herramientas/pintar-suelo.py` | Del juego |
 | El resto de `public/modelos/` y `public/texturas/` | Poly Haven | CC0 |
 | Babylon.js | babylonjs.com | Apache 2.0 |
 | PeerJS | peerjs.com | MIT |
