@@ -4,7 +4,7 @@ import { CONTROLES, masCercano, palanca, RADIO } from '../src/pantallas/controle
 
 describe('jugar en el celular', () => {
   it('todo lo que se hace con una tecla se puede hacer también con los dedos', () => {
-    const codigo = readFileSync('src/principal.ts', 'utf8');
+    const codigo = ['principal', 'pantallas/rapido'].map((f) => readFileSync(`src/${f}.ts`, 'utf8')).join('\n').replace(/(Digit\d)(?=:)/g, "'$1'");
     const usadas = new Set([...codigo.matchAll(/'((?:Key|Digit|Arrow|Shift|Control|Alt|Numpad)\w+|F\d+|Space|Tab|Escape|Enter)'/g)].map((q) => q[1]));
     expect(usadas.size).toBeGreaterThan(10);
     const anotadas = new Set(CONTROLES.flatMap((c) => c.teclas));
