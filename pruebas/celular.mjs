@@ -161,8 +161,8 @@ try {
   await revisarBotones('frente a una puerta'); await foto(cel, '9b-puerta');
   await tocar('#accion');
   ver('un toque abre la puerta', await hasta(cel, (i) => juego.ciudad.estadoPuerta(i) === 1, casa.puerta));
-  await apoyar(1, 150, 280); await llevar(1, 150, 240); await cel.waitForTimeout(1300); await soltar(1);
-  ver('entra a la casa con el pulgar', await cel.evaluate((id) => juego.ciudad.interiorEn(juego.yo.x, juego.yo.z)?.id === id, casa.id));
+  await apoyar(1, 150, 280); await llevar(1, 150, 240); const entro = await hasta(cel, (id) => juego.ciudad.interiorEn(juego.yo.x, juego.yo.z)?.id === id, casa.id); await soltar(1);
+  ver('entra a la casa con el pulgar', entro);
   await cel.waitForTimeout(700); await foto(cel, '9c-adentro');
 
   // misiones, pausa y botón atrás
