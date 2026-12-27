@@ -1,6 +1,6 @@
 /* Todo lo que cambia con los dedos. Cuelga de body.tactil: sin esa clase (computadora) nada de esto se aplica. */
 body { --izq: env(safe-area-inset-left, 0px); --der: env(safe-area-inset-right, 0px); --arr: env(safe-area-inset-top, 0px); --aba: env(safe-area-inset-bottom, 0px); }
-body:not(.tactil) :is(#tactil, #t-cerrar, #t-completa, #t-compartir, .toques, .solo-tactil, .dejar) { display: none !important; }
+body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-completa, #t-compartir, .toques, .solo-tactil, .dejar) { display: none !important; }
 .tactil :is(.teclas, .solo-pc, #linterna) { display: none !important; }
 .toques { display: grid; grid-template-columns: auto 1fr; gap: .35rem .7rem; font-size: .85rem; align-items: center; }
 .toques b { border: 1px solid var(--linea); border-radius: 3px; padding: .1rem .45rem; font-weight: 600; background: rgba(0, 0, 0, .3); }
@@ -41,7 +41,9 @@ body:not(.tactil) :is(#tactil, #t-cerrar, #t-completa, #t-compartir, .toques, .s
 .tactil #misiones:not(.abiertas) :is(.cuento, article:not(.sigo)) { display: none; }
 .tactil #misiones.abiertas { z-index: 2; }
 .tactil #misiones.abiertas article { padding: .35rem 0; }
-.tactil #minimapa { right: calc(var(--der) + .6rem); top: calc(var(--arr) + .5rem); bottom: auto; width: 88px; height: 88px; pointer-events: auto; }
+.tactil #mini { right: calc(var(--der) + .6rem); top: calc(var(--arr) + .5rem); bottom: auto; width: 88px; height: 88px; }
+.tactil #mini button { display: none; }
+.tactil #mini-lejos { top: 100%; left: auto; white-space: nowrap; font-size: .74rem; }
 .tactil #reloj { right: calc(var(--der) + 6.8rem); top: calc(var(--arr) + .5rem); }
 .tactil #hora { font-size: 1.25rem; }
 .tactil #reloj span { font-size: .74rem; }
@@ -63,7 +65,9 @@ body:not(.tactil) :is(#tactil, #t-cerrar, #t-completa, #t-compartir, .toques, .s
 .tactil #mochila { grid-template-columns: 1fr auto; }
 .tactil #mochila .dejar { display: block; opacity: .85; font-size: .82rem; }
 .tactil #mapa p { font-size: .85rem; }
-.tactil #mapa canvas { max-height: calc(100dvh - 3rem); }
+.tactil #mapa { z-index: 3; gap: .25rem; padding: var(--arr) var(--der) var(--aba) var(--izq); }
+.tactil #mapa .cuadro { width: calc(100% - 1rem); height: calc(100% - 4rem); }
+.tactil #mapa .botones button { width: 46px; height: 46px; min-height: 0; font-size: 1.3rem; }
 
 /* parado */
 @media (orientation: portrait) {

@@ -29,7 +29,7 @@ const poner = (x, z) => cel.evaluate(([x, z]) => { const m = juego.partida().mun
 
 /** Nada que se toque puede quedar tapado, afuera de la pantalla ni más chico que un dedo. */
 const revisarBotones = async (cuando) => {
-  const malos = await cel.evaluate(() => ['t-golpe', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'minimapa', 'accion'].flatMap((id) => {
+  const malos = await cel.evaluate(() => ['t-golpe', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion'].flatMap((id) => {
     const e = document.getElementById(id), r = e.getBoundingClientRect();
     if (e.hidden) return [];
     const arriba = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -37,8 +37,8 @@ const revisarBotones = async (cuando) => {
     return bien ? [] : [`${id} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} tapa:${arriba?.id}`];
   }));
   const carteles = await cel.evaluate(() => {
-    const cs = ['estado', 'misiones', 'reloj', 'minimapa', 't-pausa', 't-golpe', 't-mochila', 't-linterna', 't-girar', 'accion', 'arma'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width);
-    return cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).filter(([b, q]) => { const red = (i, r) => /^t-|minimapa/.test(i) && Math.abs(r.width - r.height) < 2; return !(red(a, p) && red(b, q)) || Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 4; }).map(([b]) => `${a}/${b}`));
+    const cs = ['estado', 'misiones', 'reloj', 'mini', 't-pausa', 't-golpe', 't-mochila', 't-linterna', 't-girar', 'accion', 'arma'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width);
+    return cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).filter(([b, q]) => { const red = (i, r) => /^t-|mini/.test(i) && Math.abs(r.width - r.height) < 2; return !(red(a, p) && red(b, q)) || Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 4; }).map(([b]) => `${a}/${b}`));
   });
   ver(`${cuando}: los botones entran, no se tapan y son del tamaño de un dedo`, !malos.length && !carteles.length, [...malos, ...carteles].join(' · '));
 };
@@ -129,8 +129,19 @@ try {
   ver('gira la vista', await cel.evaluate((g) => juego.escena.giroMeta > g, g0));
   await tocar('#minimapa'); await cel.waitForTimeout(400); await foto(cel, '7-mapa');
   ver('tocar el mapita abre el mapa', await cel.evaluate(() => !document.querySelector('#mapa').hidden));
-  await tocar('#mapa');
-  ver('y otro toque lo cierra', await hasta(cel, () => document.querySelector('#mapa').hidden));
+  const mapa = () => cel.evaluate(() => ({ escala: juego.hud.grande.escala, fija: juego.hud.grande.fija, marca: juego.hud.marca }));
+  const m0 = await mapa();
+  await apoyar(1, 300, 180); await apoyar(2, 360, 180); await llevar(2, 400, 180); await llevar(2, 440, 180); await soltar(2); await soltar(1);
+  const m1 = await mapa();
+  ver('pellizcar acerca el mapa, sin moverlo de golpe ni marcar', m1.escala > m0.escala * 1.4 && !m1.marca, JSON.stringify(m1));
+  await apoyar(1, 300, 180); await llevar(1, 340, 200); await llevar(1, 380, 220); await soltar(1);
+  const m2 = await mapa();
+  ver('arrastrar mueve el mapa', !!m2.fija && !m2.marca);
+  await cel.tap('#mapa-lienzo', { position: { x: 200, y: 120 } });
+  ver('un toque marca un lugar', !!(await mapa()).marca);
+  await foto(cel, '7-mapa-marcado');
+  await tocar('#t-cerrar-mapa');
+  ver('la ✕ lo cierra', await hasta(cel, () => document.querySelector('#mapa').hidden));
 
   // revisar con un solo toque
   const s = await cel.evaluate(() => juego.ciudad.saqueables.filter((s) => s.tipo === 'almacen').sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0]);

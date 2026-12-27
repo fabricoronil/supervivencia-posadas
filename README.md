@@ -45,8 +45,9 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | I | mochila: clic para usar, clic derecho para dejar en el piso |
 | F | prender y apagar la linterna |
 | M | mapa grande |
+| Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
 | Q / C | girar la vista |
-| Rueda | acercar o alejar |
+| Rueda | acercar o alejar (de cerca, la cámara baja a la calle) |
 | Esc | pausa e invitar |
 
 ### En el celular
@@ -61,7 +62,7 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | ✊ arrastrar | golpear hacia ese lado |
 | Cartel ✋ | revisar, con un solo toque |
 | 🎒 · 🔦 · ↻ · ⏸ | mochila · linterna · girar la vista · pausa e invitar |
-| Tocar el mapita | mapa grande |
+| Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
 | Pellizcar a la derecha | acercar o alejar |
 
 En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone, tocá *Compartir → Agregar a inicio* y abrilo desde ahí. Si creaste la partida desde el celular, no cambies de aplicación mientras juegan: el celular la frena.
@@ -106,13 +107,35 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
-| Cómo se ve la ciudad, las luces y la sangre | `src/dibujo/` |
+| Cómo se ven las casas, calles, árboles, semáforos y autos | `src/dibujo/ciudad/` (ver abajo) |
+| Las luces, la sangre y los personajes | `src/dibujo/` |
+| Minimapa y mapa grande | `src/pantallas/mapas.ts` |
 | Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
 | Modelos, texturas y mapa ya listos | `public/` |
 
 Las **reglas** no saben nada del **dibujo**. Por eso se puede cambiar cómo se ve (por ejemplo, pasar a primera persona) sin tocar cómo se juega.
+
+### Mejorar la ciudad
+
+Está hecho por piezas, para mejorar una sin rehacer el resto:
+
+| Quiero cambiar… | Está en |
+|---|---|
+| Colores de paredes, techos, veredas y autos, y cuántos hay de cada uno | `src/dibujo/ciudad/ajustes.ts` (es el primer lugar para tocar) |
+| Ventanas, puertas, rejas, persianas, vidrieras y carteles | `src/dibujo/ciudad/atlas.ts`: cada uno es un dibujito `poner(...)` |
+| Cómo es cada tipo de casa o edificio | `src/dibujo/ciudad/edificios.ts`: una función por tipo |
+| La Catedral, la Casa de Gobierno y otros edificios únicos | `src/dibujo/ciudad/hitos.ts` |
+| Asfalto, empedrado, cordones, sendas y pintura | `src/dibujo/ciudad/calles.ts` |
+| Semáforos, postes, cables, bolardos, autos y nombres de calles | `src/dibujo/ciudad/mobiliario.ts` |
+| Árboles, lapachos y pindós | `src/dibujo/ciudad/arboles.ts` |
+
+**Un edificio no es como en la realidad.** Anotalo en `herramientas/correcciones.json` (dónde está, cuántos pisos, de qué tipo y color) y corré `npm run mapa`. Las correcciones valen siempre, aunque después se rearme el mapa. La primera vez baja solo los datos de OpenStreetMap.
+
+**Actualizar los datos del satélite.** `herramientas/bajar-satelite.py`, después `herramientas/sumar-satelite.py` y después `npm run mapa`. Casi nunca hace falta: el resultado ya está en `datos/satelite.json`.
+
+**No se copian** fotos ni mapas de Google Maps, Street View ni otros satélites con derechos: el juego es público y no lo permiten. Se pueden mirar para comparar.
 
 ### Agregar una misión
 
@@ -146,8 +169,11 @@ La lista está en [PENDIENTES.md](PENDIENTES.md).
 ## De dónde salen el mapa y los modelos
 
 - **Mapa:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL. La mención tiene que quedar siempre visible en el juego.
+- **Edificios que faltaban en el mapa:** [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL.
+- **Alturas:** [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), CC BY 4.0.
+- **Árboles:** mapa de copas de Meta y World Resources Institute, CC BY 4.0.
 - **Personas y zombis:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT. La versión zombi, los golpes y las caídas se hicieron para este juego.
 - **Texturas y objetos:** [Poly Haven](https://polyhaven.com), licencia CC0.
 - Los frentes, los árboles, la sangre y los sonidos se generan por código.
 
-Los comercios aparecen sin su nombre real ("Farmacia", "Almacén"). Las alturas de los edificios sin dato en el mapa son inventadas, y las torres están achicadas para que no tapen la vista.
+Los comercios aparecen sin su nombre real ("Farmacia", "Almacén"). **Es real:** el trazado de las calles, el contorno, el lugar y la altura aproximada de los edificios, dónde hay árboles, semáforos, sendas y calles de una mano. **Es inventado:** el color, las ventanas y el estilo de casi todos los frentes, que se sortean según el tipo de edificio. Solo la Catedral, la Casa de Gobierno y lo que figura en `correcciones.json` se hicieron mirando fotos.

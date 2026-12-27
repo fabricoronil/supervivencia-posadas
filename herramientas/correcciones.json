@@ -1,0 +1,13 @@
+{
+  "ayuda": "Para corregir un edificio puntual: x y z son metros desde la Plaza 9 de Julio (este y norte), un punto cualquiera adentro del edificio. Se puede poner pisos, alto (metros), tipo (antigua, casa, local, edificio, publico, galpon, rosadita, catedral) y color (#rrggbb). Después: npm run mapa.",
+  "edificios": [
+    {"x": 11, "z": 80, "tipo": "catedral", "alto": 11, "nota": "Catedral San José"},
+    {"x": -22, "z": 74, "pisos": 4, "tipo": "edificio", "color": "#dcccae", "nota": "Banco al lado de la Catedral"},
+    {"x": 270, "z": -66, "alto": 8, "tipo": "publico", "color": "#efe6b8", "nota": "Concejo Deliberante, Bolívar y Rivadavia"},
+    {"x": 64, "z": 0, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
+    {"x": 107, "z": -5, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
+    {"x": 84.5, "z": -25, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
+    {"x": 84, "z": 30, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
+    {"x": 84.2, "z": 5, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""}
+  ]
+}

@@ -4,13 +4,22 @@ import { crearAzar, entre } from './azar';
 export interface MapaCrudo {
   limites: [number, number, number, number];
   rio: number[];
-  calles: { n: string; t: string; a: number; p: number[] }[];
-  edificios: { p: number[]; h: number; e: number }[];
+  calles: Calle[];
+  edificios: Edificio[];
   verdes: { t: string; p: number[]; n?: string }[];
   lugares: { n: string; t: string; x: number; z: number }[];
+  /** s: tiene semáforo · c: tiene sendas · b: calles que salen (rumbo x, rumbo z, ancho, nombre) */
+  esquinas: { x: number; z: number; s: number; c: number; n: number; b: [number, number, number, string][] }[];
+  /** x, z, alto en metros */
+  arboles: [number, number, number][];
+  paradas: [number, number][];
 }
+/** n nombre · t tipo · a ancho · p puntos · s pavimento · m mano única · k carriles */
+export interface Calle { n: string; t: string; a: number; p: number[]; s: 'asfalto' | 'hormigon' | 'adoquin' | 'tierra'; m: number; k: number }
+/** p contorno · h alto · n pisos · t tipo · e número para sortear detalles · s comercio · c color */
+export interface Edificio { p: number[]; h: number; n: number; e: number; s?: string; c?: string; t: 'antigua' | 'casa' | 'local' | 'edificio' | 'publico' | 'galpon' | 'rosadita' | 'catedral' }
 export interface Saqueable { id: number; tipo: string; x: number; z: number }
-export interface Adorno { t: 'auto' | 'arbol' | 'lapacho' | 'farol' | 'tacho' | 'banco' | 'barrera' | 'bolsa' | 'goma' | 'estatua'; x: number; z: number; r: number; e: number }
+export interface Adorno { t: 'auto' | 'arbol' | 'lapacho' | 'farol' | 'tacho' | 'banco' | 'barrera' | 'bolsa' | 'goma' | 'estatua' | 'palma' | 'semaforo' | 'poste' | 'bolardo' | 'cartel'; x: number; z: number; r: number; e: number }
 
 const PASO = 0.5;   // cada casillero mide medio metro
 export const SOLIDO = 1, TAPA = 2, CALLE = 4, VERDE = 8, LLEGA = 16;   // LLEGA: se puede ir caminando desde la plaza
@@ -22,6 +31,8 @@ export class Ciudad {
   readonly celdas: Uint8Array;
   readonly saqueables: Saqueable[] = [];
   readonly adornos: Adorno[] = [];
+  /** Tendidos entre postes: x, z de una punta y de la otra. */
+  readonly cables: [number, number, number, number][] = [];
 
   constructor(readonly mapa: MapaCrudo) {
     [this.x0, this.z0, this.x1, this.z1] = mapa.limites;
@@ -144,6 +155,7 @@ export class Ciudad {
       }
       return true;
     };
+    this.equipar(poner);
     for (const c of this.mapa.calles) {
       if (!DE_AUTOS.has(c.t)) continue;
       let resto = entre(r, 5, 20);
@@ -155,12 +167,12 @@ export class Ciudad {
           const al = (d: number): [number, number] => [px - uz * d * lado, pz + ux * d * lado];
           const cordon = c.a / 2 + 1.1;
           if (q < 0.2) poner('auto', ...al(c.a / 2 - entre(r, 1.2, 2.6)), rumbo + entre(r, -0.35, 0.35) + (r() < 0.12 ? 1.2 : 0) + (r() < 0.5 ? Math.PI : 0), 1.2);
-          else if (q < 0.47) { const [x, z] = al(cordon); if (!(this.en(x, z) & CALLE)) poner(r() < 0.35 ? 'lapacho' : 'arbol', x, z, r() * 6.28, 0.4); }
-          else if (q < 0.66) { const [x, z] = al(cordon); if (!(this.en(x, z) & CALLE)) poner('farol', x, z, Math.atan2(uz * lado, -ux * lado), 0.25); }
-          else if (q < 0.73) { const [x, z] = al(cordon + 0.4); if (!(this.en(x, z) & CALLE)) poner('tacho', x, z, r() * 6.28, 0.4); }
-          else if (q < 0.79) poner('bolsa', ...al(cordon), r() * 6.28, 0);
-          else if (q < 0.81) poner('barrera', ...al(entre(r, 0, 2)), rumbo + entre(r, -0.4, 0.4), 0.6);
-          else if (q < 0.84) poner('goma', ...al(entre(r, 1, 4)), r() * 6.28, 0);
+          else if (q < 0.27) { const [x, z] = al(cordon); if (!(this.en(x, z) & CALLE)) poner(r() < 0.3 ? 'lapacho' : 'arbol', x, z, r() * 6.28, 0.4, r() * 0.4); }
+          else if (q < 0.4) { const [x, z] = al(cordon); if (!(this.en(x, z) & CALLE)) poner('farol', x, z, Math.atan2(uz * lado, -ux * lado), 0.25); }
+          else if (q < 0.47) { const [x, z] = al(cordon + 0.4); if (!(this.en(x, z) & CALLE)) poner('tacho', x, z, r() * 6.28, 0.4); }
+          else if (q < 0.53) poner('bolsa', ...al(cordon), r() * 6.28, 0);
+          else if (q < 0.55) poner('barrera', ...al(entre(r, 0, 2)), rumbo + entre(r, -0.4, 0.4), 0.6);
+          else if (q < 0.58) poner('goma', ...al(entre(r, 1, 4)), r() * 6.28, 0);
         }
         resto -= l;
       }
@@ -173,10 +185,52 @@ export class Ciudad {
       for (let i = 0; i < n; i++) {
         const x = entre(r, xa, xb), z = entre(r, za, zb), q = r();
         if (!(this.en(x, z) & VERDE) || this.en(x, z) & CALLE) continue;
-        if (q < 0.7) poner(r() < 0.4 ? 'lapacho' : 'arbol', x, z, r() * 6.28, 0.4);
+        if (q < 0.22) poner(r() < 0.4 ? 'lapacho' : 'arbol', x, z, r() * 6.28, 0.4);
+        else if (q < 0.3) poner('palma', x, z, r() * 6.28, 0.35);
+        else if (q < 0.7) continue;
         else if (q < 0.92) poner('banco', x, z, r() * 6.28, 0.5);
         else poner('farol', x, z, r() * 6.28, 0.25);
       }
+    }
+  }
+  /** Lo que está donde está en la ciudad de verdad: semáforos, carteles, árboles, postes y bolardos. */
+  private equipar(poner: (t: Adorno['t'], x: number, z: number, rumbo: number, radio: number, e?: number) => boolean) {
+    const G = 32, grilla = new Map<string, [number, number][]>(), puestos = { push: ([x, z, t]: [number, number, string]) => { const k = `${t} ${Math.floor(x / G)} ${Math.floor(z / G)}`; (grilla.get(k) ?? grilla.set(k, []).get(k)!).push([x, z]); } };
+    const lejosDe = (t: string, x: number, z: number, d: number) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (grilla.get(`${t} ${Math.floor(x / G) + i} ${Math.floor(z / G) + j}`)?.some((q) => Math.hypot(q[0] - x, q[1] - z) < d)) return false; return true; };
+    const vereda = (x: number, z: number) => !(this.en(x, z) & CALLE);
+    this.mapa.esquinas.forEach((q, i) => {
+      const medio = Math.max(...q.b.map((b) => b[2])) / 2;
+      for (const [ux, uz, ancho] of q.b) for (const lado of [1, -1]) {
+        const d = medio + 0.9, l = ancho / 2 + 0.8, x = q.x + ux * d + uz * l * lado, z = q.z + uz * d - ux * l * lado;
+        if (!vereda(x, z)) continue;
+        // el semáforo mira a los que llegan por esa calle; el cartel va en la esquina de enfrente
+        if (q.s && lado === 1 && lejosDe('semaforo', x, z, 6) && poner('semaforo', x, z, Math.atan2(ux, uz), 0.15)) puestos.push([x, z, 'semaforo']);
+        else if (q.n > 1 && lado === -1 && lejosDe('cartel', x, z, 26) && poner('cartel', x, z, 0, 0.1, i)) puestos.push([x, z, 'cartel']);
+      }
+    });
+    for (const [n, c] of this.mapa.calles.entries()) {
+      if (!DE_AUTOS.has(c.t) || c.t === 'service') continue;
+      let resto = 9, sigue = 6; const lado = n % 2 ? 1 : -1; let antes: [number, number] | null = null;
+      for (let k = 0; k + 3 < c.p.length; k += 2) {
+        const [ax, az, bx, bz] = c.p.slice(k, k + 4), l = Math.hypot(bx - ax, bz - az); if (l < 0.5) continue;
+        const ux = (bx - ax) / l, uz = (bz - az) / l, o = c.a / 2 + 0.75;
+        if (c.s !== 'adoquin') for (; resto < l; resto += 31) {
+          for (const corre of [0, 2, -2, 4]) { const s = resto + corre, x = ax + ux * s - uz * o * lado, z = az + uz * s + ux * o * lado; if (!vereda(x, z) || !lejosDe('poste', x, z, 14) || !poner('poste', x, z, Math.atan2(ux, uz), 0.2)) continue; puestos.push([x, z, 'poste']); if (antes && Math.hypot(antes[0] - x, antes[1] - z) < 48) this.cables.push([antes[0], antes[1], x, z]); antes = [x, z]; break; }
+        } else for (; sigue < l - 5; sigue += 2.4) for (const h of [1, -1]) { const x = ax + ux * sigue - uz * (c.a / 2 + 0.4) * h, z = az + uz * sigue + ux * (c.a / 2 + 0.4) * h; if (vereda(x, z)) poner('bolardo', x, z, 0, 0.1); }
+        resto -= l; sigue = 6;
+      }
+    }
+    const bolivar = this.mapa.calles.filter((c) => c.s === 'adoquin');
+    const cercaDe = (x: number, z: number) => bolivar.some((c) => { for (let k = 0; k + 3 < c.p.length; k += 2) { const [ax, az, bx, bz] = c.p.slice(k, k + 4), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 11) return true; } return false; });
+    const azar = crearAzar(3300);   // el código postal
+    for (const c of bolivar) for (let k = 0; k + 3 < c.p.length; k += 2) { const [ax, az, bx, bz] = c.p.slice(k, k + 4), l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l; for (let s = 9; s < l - 7; s += 13) for (const h of [1, -1]) { const x = ax + ux * s - uz * (c.a / 2 + 1.6) * h, z = az + uz * s + ux * (c.a / 2 + 1.6) * h; if (vereda(x, z)) poner('palma', x, z, azar() * 6.28, 0.35); } }
+    for (const [x0, z0, alto] of this.mapa.arboles) {
+      // el satélite ve la copa: si cae sobre la calle, el tronco está en la vereda más cercana
+      let x = x0, z = z0, va = vereda(x, z) && this.entra(x, z, 0.7);
+      for (let d = 1; d < 6 && !va; d++) for (let k = 0; k < 8 && !va; k++) { x = x0 + Math.cos(k * 0.785) * d; z = z0 + Math.sin(k * 0.785) * d; va = vereda(x, z) && this.entra(x, z, 0.7); }
+      if (!va || !lejosDe('arbol', x, z, 3.4)) continue;
+      const q = azar(), t = cercaDe(x, z) && q < 0.6 ? 'palma' : q < 0.1 ? 'palma' : q < 0.24 ? 'lapacho' : 'arbol';
+      if (poner(t, x, z, azar() * 6.28, t === 'palma' ? 0.35 : 0.4, Math.min(1, (alto - 3) / 13))) puestos.push([x, z, 'arbol']);
     }
   }
   private ubicarSaqueables() {

@@ -113,8 +113,7 @@ export class Tactil {
     for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, (e) => this.levantar(e));
 
     this.alTocar($('accion'), () => tecla('KeyE'));
-    this.alTocar($('minimapa'), () => tecla('KeyM'));
-    this.alTocar($('mapa'), () => tecla('KeyM'));
+    this.mapas();
     const cerrar = boton('t-cerrar', '✕', 'Cerrar la mochila');
     $('bolsillos').prepend(cerrar);
     cerrar.onclick = () => this.cerrarBolsillos();
@@ -136,6 +135,40 @@ export class Tactil {
       ev.preventDefault();
       f();
     });
+  }
+  /** El mapita es muy chico para el dedo: un toque abre el grande, que se arrastra, se pellizca y se marca. */
+  private mapas() {
+    $('mini').addEventListener('pointerdown', (e) => {
+      if (!this.activo) return;
+      e.preventDefault();
+      e.stopPropagation();
+      tecla('KeyM');
+    }, { capture: true });
+    const cerrar = boton('t-cerrar-mapa', '✕', 'Cerrar el mapa');
+    this.alTocar(cerrar, () => tecla('KeyM'));
+    $('mapa').querySelector('.botones')!.prepend(cerrar);
+
+    // dos dedos valen como la rueda del mouse, así el mapa no necesita saber de dedos
+    const lienzo = $('mapa-lienzo'), dedos = new Map<number, { x: number; y: number }>();
+    const separados = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    $('mapa').addEventListener('pointerdown', (e) => {
+      if (e.target !== lienzo || e.pointerType !== 'touch') return;
+      if (e.isPrimary) dedos.clear();
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dedos.size < 2) return;
+      e.stopPropagation();
+      lienzo.dispatchEvent(new PointerEvent('pointercancel'));
+    }, { capture: true });
+    $('mapa').addEventListener('pointermove', (e) => {
+      const d = dedos.get(e.pointerId);
+      if (!d || dedos.size !== 2) { if (d) { d.x = e.clientX; d.y = e.clientY; } return; }
+      const antes = separados();
+      d.x = e.clientX;
+      d.y = e.clientY;
+      const [a, b] = [...dedos.values()];
+      if (antes > 20) lienzo.dispatchEvent(new WheelEvent('wheel', { deltaY: -Math.log(separados() / antes) / 0.006, clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }));
+    }, { capture: true });
+    for (const t of ['pointerup', 'pointercancel'] as const) addEventListener(t, (e) => { if (e.isTrusted) dedos.delete(e.pointerId); });
   }
   /** Los navegadores no avisan "clic" si ya hay otro dedo apoyado (por ejemplo, caminando). Acá se lo hace a mano. */
   private segundoDedo() {

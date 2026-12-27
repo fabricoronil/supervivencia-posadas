@@ -17,7 +17,8 @@ import { oscuridad } from '../reglas/mundo';
 import { corte } from './corte';
 
 const mezcla = (a: Color3, b: Color3, t: number) => Color3.Lerp(a, b, t);
-const LINTERNAS = 3, INCLINA = 0.75, SOMBRA = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;   // en el celular, sombras más livianas
+const LINTERNAS = 3, INCLINA = 0.72, INCLINA_CERCA = 0.4;   // de lejos se mira más desde arriba; de cerca, más a la altura de la calle
+const SOMBRA = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;   // en el celular, sombras más livianas
 
 /** Pantalla, cámara, luces y el paso del día a la noche. */
 export class Escena {
@@ -34,7 +35,7 @@ export class Escena {
     this.camara = new TargetCamera('camara', new Vector3(0, 30, -30), e); this.camara.fov = 0.55; this.camara.minZ = 3; this.camara.maxZ = 170;
     this.cielo = new HemisphericLight('cielo', new Vector3(0.2, 1, 0.1), e);
     this.sol = new DirectionalLight('sol', new Vector3(-0.6, -1, 0.35), e); this.sol.autoUpdateExtends = false; this.sol.autoCalcShadowZBounds = false;
-    Object.assign(this.sol, { orthoLeft: -42, orthoRight: 42, orthoTop: 42, orthoBottom: -42, shadowMinZ: 1, shadowMaxZ: 130 });
+    Object.assign(this.sol, { orthoLeft: -42, orthoRight: 42, orthoTop: 42, orthoBottom: -42, shadowMinZ: 1, shadowMaxZ: 210 });
     this.sombras = new ShadowGenerator(SOMBRA, this.sol); this.sombras.usePercentageCloserFiltering = true; this.sombras.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
     this.sombras.bias = 0.004; this.sombras.normalBias = 0.02; this.sombras.transparencyShadow = false;
     const mapa = this.sombras.getShadowMap()!; mapa.getCustomRenderList = (_c, lista) => (lista ? this.cerca.concat(lista as AbstractMesh[]) : this.cerca);
@@ -52,6 +53,8 @@ export class Escena {
   /** Partes de la ciudad que no se mueven: solo se prenden (y dan sombra) las que están cerca. */
   private fijas: { m: AbstractMesh; x: number; z: number; r: number; sombra: boolean }[] = []; private cerca: AbstractMesh[] = []; private vistaX = 1e9; private vistaZ = 1e9;
   fija(m: AbstractMesh, sombra: boolean) { const e = m.getBoundingInfo().boundingSphere; this.fijas.push({ m, x: e.centerWorld.x, z: e.centerWorld.z, r: e.radiusWorld, sombra }); }
+  /** Saca una pieza que solo sirvió de molde. */
+  olvidar(m: AbstractMesh) { this.fijas = this.fijas.filter((f) => f.m !== m); }
   private revisarCercanas(x: number, z: number) {
     if (Math.hypot(x - this.vistaX, z - this.vistaZ) < 4) return; this.vistaX = x; this.vistaZ = z; this.cerca = [];
     for (const f of this.fijas) { const d = Math.hypot(f.x - x, f.z - z) - f.r; if (!f.m.isDisposed()) f.m.setEnabled(d < 85); if (f.sombra && d < 34) this.cerca.push(f.m); }
@@ -61,13 +64,13 @@ export class Escena {
   seguir(x: number, z: number, dt: number, y = 1) {
     this.giro += (this.giroMeta - this.giro) * Math.min(1, dt * 8); this.distancia += (this.distanciaMeta - this.distancia) * Math.min(1, dt * 8);
     this.temblor *= Math.max(0, 1 - dt * 7); const t = () => (Math.random() - 0.5) * this.temblor;
-    const alto = Math.sin(INCLINA) * this.distancia, lejos = Math.cos(INCLINA) * this.distancia;
+    const c = Math.min(1, Math.max(0, (this.distancia - 8) / 15)), incl = INCLINA_CERCA + (INCLINA - INCLINA_CERCA) * c, alto = Math.sin(incl) * this.distancia + 1 - c, lejos = Math.cos(incl) * this.distancia;
     this.camara.position.set(x - Math.sin(this.giro) * lejos + t(), alto + t(), z - Math.cos(this.giro) * lejos + t());
-    this.camara.setTarget(new Vector3(x, y, z));
+    this.camara.setTarget(new Vector3(x, y + (1 - c) * 0.9, z));
     corte.jugador.set(x, 0, z); corte.camara.copyFrom(this.camara.position); corte.radio = 5 + this.distancia * 0.09;
     this.revisarCercanas(x, z);
     // la sombra acompaña, a saltitos, para que no tiemble
-    const q = 2, sx = Math.round(x / q) * q, sz = Math.round(z / q) * q; this.sol.position.set(sx - this.sol.direction.x * 60, -this.sol.direction.y * 60, sz - this.sol.direction.z * 60);
+    const q = 2, sx = Math.round(x / q) * q, sz = Math.round(z / q) * q; this.sol.position.set(sx - this.sol.direction.x * 110, -this.sol.direction.y * 110, sz - this.sol.direction.z * 110);
   }
   ponerHora(hora: number, herida: number) {
     const n = oscuridad(hora), e = this.escena, tarde = Math.max(0, 1 - Math.abs(hora - 18.6) / 1.9), alba = Math.max(0, 1 - Math.abs(hora - 6.6) / 1.4), calido = Math.max(tarde, alba);
@@ -76,10 +79,10 @@ export class Escena {
     this.sol.diffuse = mezcla(mezcla(new Color3(1, 0.96, 0.88), new Color3(1, 0.62, 0.34), calido), new Color3(0.5, 0.58, 0.76), n);
     this.sol.intensity = 2.5 * (1 - n) + 0.95 * n; this.sol.specular = this.sol.diffuse.scale(0.25);
     this.cielo.diffuse = mezcla(mezcla(new Color3(0.72, 0.8, 0.9), new Color3(0.85, 0.68, 0.62), calido), new Color3(0.25, 0.3, 0.42), n);
-    this.cielo.groundColor = mezcla(new Color3(0.4, 0.32, 0.27), new Color3(0.05, 0.06, 0.1), n); this.cielo.intensity = 0.95 * (1 - n) + 0.62 * n;
+    this.cielo.groundColor = mezcla(new Color3(0.56, 0.47, 0.4), new Color3(0.05, 0.06, 0.1), n); this.cielo.intensity = 1.25 * (1 - n) + 0.62 * n;
     const c = mezcla(mezcla(new Color3(0.66, 0.7, 0.72), new Color3(0.72, 0.5, 0.38), calido), new Color3(0.015, 0.022, 0.045), n);
-    e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1); e.fogDensity = 0.0045 + 0.006 * n; this.sombras.setDarkness(0.1 + 0.25 * n);
-    const p = this.filtro.imageProcessing; p.exposure = 1.75 + 0.1 * n; p.contrast = 1.2; p.vignetteWeight = 2.4 + n * 1.6 + herida * 5; p.vignetteColor = new Color4(0.35 * herida, 0, 0, 1);
+    e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1); e.fogDensity = 0.0045 + 0.006 * n; this.sombras.setDarkness(0.2 + 0.15 * n);
+    const p = this.filtro.imageProcessing; p.exposure = 2.05 - 0.2 * n; p.contrast = 1.12 + 0.08 * n; p.vignetteWeight = 1.3 + n * 2.7 + herida * 5; p.vignetteColor = new Color4(0.35 * herida, 0, 0, 1);
     return n;
   }
   /**
