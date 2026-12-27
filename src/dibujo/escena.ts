@@ -3,6 +3,7 @@ import '@babylonjs/core/Culling/ray';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
+import { Camera } from '@babylonjs/core/Cameras/camera';
 import { TargetCamera } from '@babylonjs/core/Cameras/targetCamera';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -17,6 +18,7 @@ import { corte } from './corte';
 
 const mezcla = (a: Color3, b: Color3, t: number) => Color3.Lerp(a, b, t);
 const LINTERNAS = 3, INCLINA = 0.72, INCLINA_CERCA = 0.4;   // de lejos se mira más desde arriba; de cerca, más a la altura de la calle
+const SOMBRA = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;   // en el celular, sombras más livianas
 
 /** Pantalla, cámara, luces y el paso del día a la noche. */
 export class Escena {
@@ -34,7 +36,7 @@ export class Escena {
     this.cielo = new HemisphericLight('cielo', new Vector3(0.2, 1, 0.1), e);
     this.sol = new DirectionalLight('sol', new Vector3(-0.6, -1, 0.35), e); this.sol.autoUpdateExtends = false; this.sol.autoCalcShadowZBounds = false;
     Object.assign(this.sol, { orthoLeft: -42, orthoRight: 42, orthoTop: 42, orthoBottom: -42, shadowMinZ: 1, shadowMaxZ: 210 });
-    this.sombras = new ShadowGenerator(2048, this.sol); this.sombras.usePercentageCloserFiltering = true; this.sombras.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+    this.sombras = new ShadowGenerator(SOMBRA, this.sol); this.sombras.usePercentageCloserFiltering = true; this.sombras.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
     this.sombras.bias = 0.004; this.sombras.normalBias = 0.02; this.sombras.transparencyShadow = false;
     const mapa = this.sombras.getShadowMap()!; mapa.getCustomRenderList = (_c, lista) => (lista ? this.cerca.concat(lista as AbstractMesh[]) : this.cerca);
     for (let i = 0; i < LINTERNAS; i++) {
@@ -44,7 +46,9 @@ export class Escena {
     const f = (this.filtro = new DefaultRenderingPipeline('filtro', true, e, [this.camara])); f.fxaaEnabled = true; f.samples = 1;
     const i = f.imageProcessing; i.toneMappingEnabled = true; i.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES; i.vignetteEnabled = true; i.vignetteWeight = 2.6; i.vignetteColor = new Color4(0, 0, 0, 1); i.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
     f.grainEnabled = true; f.grain.intensity = 7; f.grain.animated = true;
-    window.addEventListener('resize', () => this.motor.resize());
+    // con el celular parado, el ángulo de la cámara vale para lo ancho: si no, a los costados no se ve nada
+    const encuadrar = () => { this.motor.resize(); this.camara.fovMode = innerHeight > innerWidth ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED; };
+    window.addEventListener('resize', encuadrar); encuadrar();
   }
   /** Partes de la ciudad que no se mueven: solo se prenden (y dan sombra) las que están cerca. */
   private fijas: { m: AbstractMesh; x: number; z: number; r: number; sombra: boolean }[] = []; private cerca: AbstractMesh[] = []; private vistaX = 1e9; private vistaZ = 1e9;

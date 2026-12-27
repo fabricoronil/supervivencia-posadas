@@ -8,6 +8,8 @@ export class Sonido {
     const o = c.createOscillator(), m = c.createGain(); o.frequency.value = 17; m.gain.value = 0.012; o.connect(m); o.start(); this.grilloMod = m;
   }
   private grilloMod!: GainNode;
+  /** Los celulares cortan el sonido al recibir una llamada o cambiar de aplicación: con el próximo toque vuelve. */
+  despertar() { if (this.c && this.c.state !== 'running') void this.c.resume(); }
   private fondo(t: BiquadFilterType, f: number, v: number, q = 1) { const c = this.c!, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; s.loop = true; b.type = t; b.frequency.value = f; b.Q.value = q; g.gain.value = v; s.connect(b).connect(g).connect(this.g); s.start(); return g; }
   alternar() { this.si = !this.si; localStorage.setItem('sonido', this.si ? 'si' : 'no'); if (this.c) this.g.gain.value = this.si ? 0.5 : 0; return this.si; }
   noche(n: number) { if (this.c) { this.grillos.gain.value = 0.12 * n; this.viento.gain.value = 0.05 + 0.04 * n; } }

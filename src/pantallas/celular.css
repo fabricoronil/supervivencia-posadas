@@ -1,0 +1,117 @@
+/* Todo lo que cambia con los dedos. Cuelga de body.tactil: sin esa clase (computadora) nada de esto se aplica. */
+body { --izq: env(safe-area-inset-left, 0px); --der: env(safe-area-inset-right, 0px); --arr: env(safe-area-inset-top, 0px); --aba: env(safe-area-inset-bottom, 0px); }
+body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-completa, #t-compartir, .toques, .solo-tactil, .dejar) { display: none !important; }
+.tactil :is(.teclas, .solo-pc, #linterna) { display: none !important; }
+.toques { display: grid; grid-template-columns: auto 1fr; gap: .35rem .7rem; font-size: .85rem; align-items: center; }
+.toques b { border: 1px solid var(--linea); border-radius: 3px; padding: .1rem .45rem; font-weight: 600; background: rgba(0, 0, 0, .3); }
+.toques span { opacity: .85; }
+.consejo { margin: 0; font-size: .85rem; opacity: .85; }
+
+.tactil { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+.tactil :is(#hud, #lienzo, #pausa, #muerte) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.tactil :is(button, a) { touch-action: manipulation; }
+.tactil #pausa .panel { touch-action: pan-y; }
+
+/* palancas y botones */
+#tactil { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+#t-palanca { position: absolute; left: calc(var(--izq) + 6.2rem); top: calc(100% - var(--aba) - 5.6rem); width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(233, 223, 205, .4); background: rgba(20, 16, 14, .25); pointer-events: none; opacity: .5; }
+#t-palanca i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(233, 223, 205, .55); transform: translate(var(--px, 0), var(--py, 0)); }
+#t-palanca.usando { opacity: 1; }
+#t-palanca.corre { border-color: var(--oro); }
+#t-palanca.corre i { background: var(--oro); }
+#tactil button { position: absolute; width: 54px; height: 54px; padding: 0; border-radius: 50%; font-size: 1.45rem; line-height: 1; background: rgba(20, 16, 14, .62); border: 1px solid rgba(233, 223, 205, .35); touch-action: none; }
+#tactil button:active { background: rgba(233, 223, 205, .3); }
+#tactil #t-golpe { right: calc(var(--der) + 1.1rem); bottom: calc(var(--aba) + 1.1rem); width: 92px; height: 92px; font-size: 2.3rem; background: rgba(179, 71, 42, .72); }
+#tactil #t-golpe:active { background: #c65433; }
+#t-mochila { right: calc(var(--der) + 1.4rem); bottom: calc(var(--aba) + 7.7rem); }
+#t-linterna { right: calc(var(--der) + 6.7rem); bottom: calc(var(--aba) + 6.5rem); }
+#t-girar { right: calc(var(--der) + 7.9rem); bottom: calc(var(--aba) + 1.6rem); }
+#hud:has(#linterna.prendida) #t-linterna { border: 2px solid var(--oro); background: rgba(230, 182, 85, .35); }
+#tactil #t-pausa { right: calc(var(--der) + 11.8rem); top: calc(var(--arr) + .5rem); width: 44px; height: 44px; font-size: 1.1rem; }
+
+/* lo que informa, más chico y arriba, donde no van los pulgares */
+.tactil #estado { left: calc(var(--izq) + .6rem); top: calc(var(--arr) + .5rem); bottom: auto; width: 8.2rem; grid-template-columns: 3.3rem 1fr; gap: .16rem .4rem; font-size: .74rem; }
+.tactil #estado i { height: 7px; }
+.tactil #estado .sangra { font-size: .68rem; white-space: nowrap; }
+.tactil #arma { left: calc(var(--izq) + .6rem); top: calc(var(--arr) + 5.2rem); bottom: auto; font-size: .76rem; }
+.tactil #estado:has(.sangra) ~ #arma { top: calc(var(--arr) + 6.4rem); }
+.tactil #misiones { left: calc(var(--izq) + 9.5rem); top: calc(var(--arr) + .5rem); width: min(15rem, 33vw); padding: .4rem .6rem; gap: .4rem; max-height: calc(100dvh - 1rem); overflow: auto; touch-action: pan-y; }
+.tactil #misiones h3 { font-size: .82rem; }
+.tactil #misiones p { font-size: .76rem; line-height: 1.25; }
+.tactil #misiones:not(.abiertas) :is(.cuento, article:not(.sigo)) { display: none; }
+.tactil #misiones.abiertas { z-index: 2; }
+.tactil #misiones.abiertas article { padding: .35rem 0; }
+.tactil #mini { right: calc(var(--der) + .6rem); top: calc(var(--arr) + .5rem); bottom: auto; width: 88px; height: 88px; }
+.tactil #mini button { display: none; }
+.tactil #mini-lejos { top: 100%; left: auto; white-space: nowrap; font-size: .74rem; }
+.tactil #reloj { right: calc(var(--der) + 6.8rem); top: calc(var(--arr) + .5rem); }
+.tactil #hora { font-size: 1.25rem; }
+.tactil #reloj span { font-size: .74rem; }
+.tactil #avisos { top: calc(var(--arr) + 6.6rem); font-size: .88rem; width: max-content; max-width: 60vw; text-align: center; }
+.tactil #avisos .mision { font-size: 1.05rem; }
+.tactil #accion { left: auto; right: calc(var(--der) + 12.2rem); bottom: calc(var(--aba) + 1.5rem); transform: none; padding: .85rem 1.1rem; font-size: 1rem; border: 1px solid var(--oro); border-radius: 8px; pointer-events: auto; touch-action: none; }
+.tactil #atribucion { right: auto; left: calc(var(--izq) + .6rem); bottom: calc(var(--aba) + .1rem); font-size: .62rem; }
+.tactil #menu:not([hidden]) ~ #atribucion { display: none; }   /* en el menú ya está en los créditos */
+
+/* mochila y lo que se revisa: renglones para el dedo */
+.tactil #bolsillos { right: calc(var(--der) + .5rem); top: calc(var(--arr) + .5rem); width: min(22rem, 52vw); max-height: calc(100dvh - var(--arr) - var(--aba) - 1rem); padding: .7rem; background: rgba(20, 16, 14, .94); z-index: 2; touch-action: pan-y; }
+.tactil #bolsillos > div { flex: 1; min-width: 0; }
+.tactil #bolsillos:has(#suelo:not([hidden])) { width: min(40rem, 74vw); flex-direction: row; }
+.tactil #bolsillos header { min-height: 2.6rem; }
+.tactil #bolsillos header button { min-height: 2.6rem; padding: .3rem .8rem; }
+.tactil #bolsillos > div:last-child header { padding-right: 3.2rem; }
+.tactil #t-cerrar { position: absolute; right: .6rem; top: .6rem; width: 44px; height: 44px; padding: 0; z-index: 1; }
+.tactil .cosas button { min-height: 44px; font-size: .92rem; touch-action: pan-y; }
+.tactil #mochila { grid-template-columns: 1fr auto; }
+.tactil #mochila .dejar { display: block; opacity: .85; font-size: .82rem; }
+.tactil #mapa p { font-size: .85rem; }
+.tactil #mapa { z-index: 3; gap: .25rem; padding: var(--arr) var(--der) var(--aba) var(--izq); }
+.tactil #mapa .cuadro { width: calc(100% - 1rem); height: calc(100% - 4rem); }
+.tactil #mapa .botones button { width: 46px; height: 46px; min-height: 0; font-size: 1.3rem; }
+
+/* parado */
+@media (orientation: portrait) {
+  .tactil #misiones { left: calc(var(--izq) + .6rem); top: calc(var(--arr) + 7.6rem); width: min(15rem, 58vw); }
+  .tactil #t-pausa { right: calc(var(--der) + 1.4rem); top: calc(var(--arr) + 6.6rem); }
+  .tactil #avisos { top: calc(var(--arr) + 13rem); max-width: 88vw; }
+  .tactil #accion { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--aba) + 13rem); width: max-content; max-width: 92vw; }
+  .tactil #bolsillos, .tactil #bolsillos:has(#suelo:not([hidden])) { left: .5rem; right: .5rem; top: auto; bottom: calc(var(--aba) + .5rem); width: auto; max-height: 62dvh; flex-direction: column; }
+  .tactil #bolsillos:has(#suelo:not([hidden])) #suelo header { padding-right: 3.2rem; }
+  .tactil #bolsillos > div { flex: none; }
+}
+
+/* menú y carteles en pantallas chicas (también una ventana angosta en la computadora) */
+@media (max-width: 34rem) {
+  #menu { background: rgba(20, 16, 14, .84); }
+  #menu h1 { font-size: clamp(2rem, 10.5vw, 3.2rem); }
+  #menu h1 small { font-size: clamp(1.3rem, 7vw, 2rem) !important; }
+}
+.tactil #menu { padding: calc(1rem + var(--arr)) calc(1rem + var(--der)) calc(1.4rem + var(--aba)) calc(clamp(1rem, 5vw, 4rem) + var(--izq)); touch-action: pan-y; }
+.tactil button { min-height: 44px; }
+.tactil #pausa .panel { max-height: 100dvh; padding: 1rem; }
+.tactil #muerte { padding: 1rem; text-align: center; }
+.tactil #donde { padding: calc(.5rem + var(--arr)) calc(.5rem + var(--der)) calc(.5rem + var(--aba)) calc(.5rem + var(--izq)); }
+.tactil #donde-mapa { touch-action: manipulation; }
+.tactil #donde .fila { flex-wrap: wrap; justify-content: center; }
+@media (max-height: 30rem) and (orientation: landscape) {
+  /* el menú en dos columnas: así "Jugar" se ve sin bajar */
+  .tactil #menu { background: rgba(20, 16, 14, .74); padding-top: calc(.6rem + var(--arr)); }
+  .tactil #menu .panel { width: min(46rem, 100%); margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1.4rem; align-items: end; }
+  .tactil #menu .panel > * { grid-column: 1 / -1; min-width: 0; }
+  .tactil #menu h1 { font-size: 1.7rem; }
+  .tactil #menu h1 small { display: inline !important; font-size: 1.1rem !important; }
+  .tactil #menu :is(.bajada, .rotulo) { display: none; }
+  .tactil #menu .panel > label { grid-area: 2 / 1; }
+  .tactil #menu #solo { grid-area: 2 / 2; }
+  .tactil #menu #personajes { grid-area: 3 / 1 / 5 / 2; align-self: center; }
+  .tactil #menu #hospedar { grid-area: 3 / 2; }
+  .tactil #menu #entrar { grid-area: 4 / 2; }
+  .tactil #menu #donde-boton { grid-area: 5 / 1; }
+  .tactil #menu #menu-aviso { grid-area: 5 / 2; align-self: center; }
+  .tactil #muerte h2 { font-size: 2rem; }
+  .tactil #donde { display: grid; grid-template-columns: auto minmax(11rem, 17rem); grid-template-rows: 1fr auto auto auto 1fr; justify-content: center; align-items: center; column-gap: 1rem; }
+  .tactil #donde-mapa { grid-column: 1; grid-row: 1 / -1; max-height: calc(100dvh - 1rem); max-width: 58vw; }
+  .tactil #donde > :not(#donde-mapa) { grid-column: 2; }
+  .tactil #donde h2 { align-self: end; font-size: 1.2rem; }
+  .tactil #donde .fila { flex-direction: column; align-self: start; }
+}
