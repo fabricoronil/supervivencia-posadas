@@ -214,8 +214,10 @@ while sueltos:   # une los tramos por la punta que coincide
 if costa[0][1] < costa[-1][1]: costa.reverse()          # de norte a sur
 rio = recortar(costa + [(4000, costa[-1][1]), (4000, 4000), (costa[0][0], 4000)], 150)
 if area(rio) < 0: rio.reverse()
+# El satélite confunde muelles, barcos y plataformas con casas: en el agua no va ninguna
+antes = len(edificios); edificios = [e for e in edificios if not dentro(*centro([(e['p'][i], e['p'][i+1]) for i in range(0, len(e['p']), 2)]), rio)]; print('en el agua', antes - len(edificios))
 
 json.dump({'limites': [round(v, 1) for v in (X0, Z0, X1, Z1)], 'rio': red(rio),
            'calles': calles, 'edificios': edificios, 'verdes': verdes, 'lugares': lugares, 'esquinas': esquinas,
-           'arboles': [q for q in sat['arboles'] if en_mapa(q[0], q[1], 3)] + [q + [6] for q in sat['plantados'] if en_mapa(*q, 3)], 'paradas': [q for q in sat['paradas'] if en_mapa(*q, 5)]}, open(SALIDA, 'w'), ensure_ascii=False, separators=(',', ':'))
+           'arboles': [q for q in sat['arboles'] if en_mapa(q[0], q[1], 3) and not dentro(q[0], q[1], rio)] + [q + [6] for q in sat['plantados'] if en_mapa(*q, 3)], 'paradas': [q for q in sat['paradas'] if en_mapa(*q, 5)]}, open(SALIDA, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('calles', len(calles), '· edificios', len(edificios), '· verdes', len(verdes), '· lugares', len(lugares), '· esquinas', len(esquinas), 'con semáforo', sum(q['s'] for q in esquinas), '· río', len(rio), 'puntos', round(area(rio)), 'm2')

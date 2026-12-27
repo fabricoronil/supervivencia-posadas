@@ -23,7 +23,7 @@ export const TORRES: readonly Opcion<{ ladrillo: boolean; pared: RGB; losa: RGB 
 /** Techos bajos vistos desde el satélite: mucha chapa gris, bastante óxido, algo de color. */
 export const CHAPAS: readonly Opcion<{ vieja: boolean; color: RGB }>[] = [
   [40, { vieja: false, color: [0.77, 0.78, 0.79] }], [16, { vieja: true, color: [0.82, 0.8, 0.78] }], [18, { vieja: true, color: [0.72, 0.44, 0.3] }],
-  [7, { vieja: false, color: [0.62, 0.2, 0.15] }], [6, { vieja: false, color: [0.24, 0.42, 0.33] }], [3, { vieja: false, color: [0.24, 0.32, 0.62] }], [6, { vieja: false, color: [1.02, 1.02, 1] }],
+  [7, { vieja: false, color: [0.58, 0.3, 0.25] }], [6, { vieja: false, color: [0.24, 0.42, 0.33] }], [3, { vieja: false, color: [0.24, 0.32, 0.62] }], [6, { vieja: false, color: [0.86, 0.86, 0.84] }],
 ];
 /** De cada 100 techos bajos, cuántos son de teja y cuántos son terraza. El resto, chapa. */
 export const TEJA = { casa: 30, antigua: 8, local: 2 }, TERRAZA = { casa: 14, antigua: 22, local: 34 };

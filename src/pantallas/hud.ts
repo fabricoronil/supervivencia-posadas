@@ -27,6 +27,7 @@ export class Hud {
     g.fillStyle = '#3a2b23'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#4b5a37'; for (const v of m.verdes) { via(v.p, true); g.fill(); }
     g.fillStyle = '#28455a'; via(m.rio, true); g.fill(); g.lineJoin = g.lineCap = 'round'; for (const q of m.calles) { g.strokeStyle = { asfalto: '#8a8178', hormigon: '#9a9184', adoquin: '#a08a68', tierra: '#94634a' }[q.s]; g.lineWidth = Math.max(1, q.a * s * (q.a > 6 ? 1 : 0.6)); via(q.p); g.stroke(); }
     g.lineWidth = 1; g.strokeStyle = '#2a1f19'; for (const e of m.edificios) { g.fillStyle = e.t === 'rosadita' || e.t === 'catedral' ? '#c98472' : e.n > 4 ? '#8a7060' : '#66503f'; via(e.p, true); g.fill(); g.stroke(); }
+    const k = this.ciudad.muelle; g.strokeStyle = g.fillStyle = '#b09a78'; g.lineWidth = 4 * s; via([k.x, k.z, k.ox, k.oz]); g.stroke(); g.beginPath(); g.arc((k.x - this.ciudad.x0) * s, (this.ciudad.z1 - k.z) * s, k.r * s, 0, 6.29); g.fill();
     return c;
   }
   deMapa(px: number, py: number): [number, number] { return [px / this.esc + this.ciudad.x0, this.ciudad.z1 - py / this.esc]; }

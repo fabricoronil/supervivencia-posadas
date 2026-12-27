@@ -127,6 +127,8 @@ Está hecho por piezas, para mejorar una sin rehacer el resto:
 | Ventanas, puertas, rejas, persianas, vidrieras y carteles | `src/dibujo/ciudad/atlas.ts`: cada uno es un dibujito `poner(...)` |
 | Cómo es cada tipo de casa o edificio | `src/dibujo/ciudad/edificios.ts`: una función por tipo |
 | La Catedral, la Casa de Gobierno y otros edificios únicos | `src/dibujo/ciudad/hitos.ts` |
+| El monumento a Andresito, su plataforma y el puente | `src/dibujo/ciudad/andresito.ts` |
+| Cómo bajan los edificios que tapan la vista | `src/dibujo/corte.ts` |
 | Asfalto, empedrado, cordones, sendas y pintura | `src/dibujo/ciudad/calles.ts` |
 | Semáforos, postes, cables, bolardos, autos y nombres de calles | `src/dibujo/ciudad/mobiliario.ts` |
 | Árboles, lapachos y pindós | `src/dibujo/ciudad/arboles.ts` |

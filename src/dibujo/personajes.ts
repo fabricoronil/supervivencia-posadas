@@ -106,13 +106,6 @@ export class Gente {
     return p;
   }
   animar(dt: number) { for (const p of this.vivos.values()) p.animar(dt); }
-  /** Estatua grande de Andresito en la Costanera. */
-  estatua(x: number, z: number, rumbo: number) {
-    const i = this.instancia(2), e = this.e.escena, m = new StandardMaterial('bronce', e); m.diffuseColor = new Color3(0.2, 0.22, 0.21); m.specularColor = new Color3(0.55, 0.55, 0.5); m.maxSimultaneousLights = 5;
-    const p = new TransformNode('andresito', e); p.position.set(x, 2.6, z); p.rotation.y = rumbo; p.scaling.setAll(4.2); const g = i.animationGroups.find((q) => q.name === 'golpear')!; g.start(false); g.goToFrame(g.from + (g.to - g.from) * 0.3); g.pause();
-    for (const r of i.rootNodes) r.parent = p; for (const q of p.getChildMeshes()) { q.material = m; this.e.sombras.addShadowCaster(q); q.alwaysSelectAsActiveMesh = false; }
-    const b = CreateCylinder('base', { height: 2.6, diameterTop: 4.4, diameterBottom: 5.4, tessellation: 8 }, e), mb = new StandardMaterial('basalto', e); mb.diffuseColor = new Color3(0.2, 0.17, 0.16); mb.maxSimultaneousLights = 5; b.material = mb; b.position.set(x, 1.3, z); b.receiveShadows = true; this.e.sombras.addShadowCaster(b);
-  }
 }
 export class Persona3D {
   readonly nodo: TransformNode; mx = 0; mz = 0; mr = 0; x = 0; z = 0; private r = 0; private grupos = new Map<string, AnimationGroup>(); private actual = ''; private hastaGolpe = 0; private reloj = 0;
