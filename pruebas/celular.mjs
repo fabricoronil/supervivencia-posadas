@@ -10,6 +10,7 @@ const { nav, ps: [pc] } = await abrir(1, 1000, 562);
 const contexto = await nav.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const cel = await contexto.newPage();
 cel.setDefaultTimeout(8000);
+for (const p of [cel, pc]) p.setDefaultNavigationTimeout(60000);   // con la computadora ocupada la página tarda en abrir
 cel.errores = [];
 cel.on('pageerror', (e) => cel.errores.push(String(e.stack || e)));
 const foto = (p, n) => D && p.screenshot({ path: `${D}/${n}.png` });
