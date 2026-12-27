@@ -17,7 +17,7 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] Más personajes y zombis distintos (Rocketbox trae más de 100).
 - [ ] Heridas que se vean en el cuerpo según dónde pegaste.
 - [ ] Cámara en primera o tercera persona como opción.
-- [ ] Lluvia, faroles que titilan y fuego.
+- [ ] Faroles que titilan y fuego. (La lluvia ya está.)
 - [ ] Más edificios hechos mirando fotos, como la Catedral y la Casa de Gobierno: la Municipalidad, el Savoy, el Mercado (se agregan en `src/dibujo/ciudad/hitos.ts`).
 - [ ] Corregir color y pisos de los edificios que conozcan (`herramientas/correcciones.json`).
 
