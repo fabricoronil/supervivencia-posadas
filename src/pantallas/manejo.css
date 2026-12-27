@@ -1,0 +1,9 @@
+/* Manejar: el cartel para subir y, en el celular, los pedales. */
+#auto-cartel { position: absolute; left: 50%; bottom: calc(22% + 3.4rem); transform: translateX(-50%); padding: .45rem .9rem; border-radius: 4px; background: var(--caja); white-space: nowrap; }
+#auto-cartel b { border: 1px solid var(--linea); border-radius: 3px; padding: 0 .4rem; margin-right: .5rem; }
+.tactil #auto-cartel { display: none; }
+#tactil #t-auto { right: calc(var(--der) + 5.6rem); bottom: calc(var(--aba) + 10.7rem); border: 2px solid var(--oro); }
+#tactil :is(#t-acelera, #t-frena) { display: none; }
+.manejando #tactil #t-acelera { display: block; right: calc(var(--der) + 1.1rem); bottom: calc(var(--aba) + 1.1rem); width: 92px; height: 92px; font-size: 2.3rem; background: rgba(62, 122, 74, .8); }
+.manejando #tactil #t-frena { display: block; right: calc(var(--der) + 7.5rem); bottom: calc(var(--aba) + 1.1rem); width: 72px; height: 72px; background: rgba(179, 71, 42, .8); }
+.manejando #tactil :is(#t-golpe, #t-girar) { display: none; }
