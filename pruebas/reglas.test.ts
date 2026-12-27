@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AUTOS, conducir, toca } from '../src/reglas/autos';
 import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
 import { ABIERTA, CERRADA, ROTA } from '../src/reglas/interiores';
+import { guiar } from '../src/reglas/guia';
 import { MISIONES } from '../src/reglas/misiones';
 import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, PESO_MAXIMO, pesoDe } from '../src/reglas/objetos';
@@ -73,7 +74,8 @@ describe('entrar a las casas', () => {
     const c = casa(); sinZombis(); for (const p of c.puertas) ciudad.ponerPuerta(p, ABIERTA);
     const lejos = [...c.escondites].sort((a, b) => Math.hypot(b.x - ciudad.puertas[c.puertas[0]].x, b.z - ciudad.puertas[c.puertas[0]].z) - Math.hypot(a.x - ciudad.puertas[c.puertas[0]].x, a.z - ciudad.puertas[c.puertas[0]].z))[0];
     const j = m.sumar('a', 'Ana', 0)!; ir('a', lejos); const f = frente(c.puertas[0], 3), z = m.crearZombi(f.x, f.z); z.blanco = 'a'; z.pausa = 0; z.vel = 1.4;
-    correr(30); expect(j.vida).toBeLessThan(100);
+    for (let i = 0; i < 30; i++) { z.alerta = 6; correr(1); }   // sin olvidarse: acá se prueba que encuentra el camino
+    expect(j.vida).toBeLessThan(100);
   });
   it('adentro hay cosas para juntar y no se agarran a través de una pared', () => {
     m.sumar('a', 'Ana', 0); sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'heladera')!; ir('a', s); m.orden('a', { o: 'saquear', id: s.id }); expect(m.jugadores.get('a')!.saqueo).toBeTruthy();
@@ -171,6 +173,51 @@ describe('la vista', () => {
   it('lo de adelante se ve, lo de la espalda no, salvo que esté pegado', () => {
     expect(enVision(0, 0, 0, 0, 8)).toBe(true); expect(enVision(0, 0, 0, 0, -8)).toBe(false); expect(enVision(0, 0, 0, 0, -1.5)).toBe(true);
     expect(enVision(0, 0, Math.PI, 0, -8)).toBe(true);   // se dio vuelta a mirar
+  });
+});
+
+describe('pelear y sobrevivir mejor', () => {
+  const solo = () => { const j = m.sumar('a', 'Ana', 0)!; sinZombis(); return j; };
+  const enfrente = (d: number) => { const j = m.jugadores.get('a')!, p = ciudad.libreCerca(j.x, j.z + d), z = m.crearZombi(p.x, p.z); z.pausa = 0; z.corre = false; z.vel = 1.2; z.r = Math.atan2(j.x - z.x, j.z - z.z); return z; };
+  it('empujar aleja sin lastimar y corta el mordisco', () => {
+    const j = solo(), z = enfrente(1.1), vida = z.vida; z.blanco = 'a'; z.estado = 'morder'; z.t = 0;
+    m.orden('a', { o: 'empujar', r: Math.atan2(z.x - j.x, z.z - j.z) }); correr(0.6);
+    expect(Math.hypot(z.x - j.x, z.z - j.z)).toBeGreaterThan(1.8); expect(z.vida).toBe(vida); expect(j.vida).toBe(100);
+  });
+  it('por sorpresa pega más fuerte', () => {
+    const j = solo(), pegar = (blanco: string | null) => { const z = enfrente(1.2); z.vida = 1000; z.blanco = blanco; j.pausaGolpe = 0; j.aguante = 100; m.orden('a', { o: 'golpe', r: Math.atan2(z.x - j.x, z.z - j.z) }); const saco = 1000 - z.vida; m.zombis.length = 0; return saco; };
+    let sorpresa = 0, avisado = 0; for (let i = 0; i < 20; i++) { sorpresa += pegar(null); avisado += pegar('a'); }
+    expect(sorpresa).toBeGreaterThan(avisado * 1.3);
+  });
+  it('varios zombis juntos no bajan de golpe', () => {
+    const j = solo(); for (let i = 0; i < 8; i++) { const z = enfrente(1); z.blanco = 'a'; z.estado = 'morder'; z.t = 0.4; }
+    correr(0.5); expect(j.vida).toBeGreaterThan(85); expect(j.vida).toBeLessThan(100);
+  });
+  it('al perderte te sigue un rato, busca y se rinde', () => {
+    const j = solo(), z = enfrente(8); z.blanco = 'a'; z.alerta = 6; Object.assign(j, ciudad.libreCerca(j.x + 200, j.z));
+    correr(1); expect(z.blanco).toBeNull(); expect(z.busca).toBeGreaterThan(0); correr(60); expect(z.busca).toBe(0);
+  });
+  it('un botón elige qué comer, y avisa si falta o sobra', () => {
+    const j = solo(); j.mochila = [{ o: 'chipa', n: 1 }, { o: 'reviro', n: 1 }]; j.arma = -1; j.hambre = 40;
+    m.orden('a', { o: 'rapido', que: 'come' }); expect(j.hambre).toBe(75); expect(j.mochila.map((c) => c.o)).toEqual(['chipa']);
+    m.sacarSucesos(); m.orden('a', { o: 'rapido', que: 'toma' }); j.hambre = 100; m.orden('a', { o: 'rapido', que: 'come' });
+    expect(j.mochila.length).toBe(1); expect(m.sacarSucesos().filter((s) => s.s === 'aviso').length).toBe(2);
+    m.orden('a', { o: 'rapido', que: 'x' as never });
+  });
+  it('avisa una sola vez cuando empieza el hambre', () => {
+    const j = solo(); j.hambre = 30.5; m.sacarSucesos(); correr(20);
+    expect(m.sacarSucesos().filter((s) => s.s === 'aviso' && /hambre/.test(s.texto)).length).toBe(1);
+  });
+  it('agarrar un arma mejor la empuña', () => {
+    const j = solo(); m.sueltos.set(100500, { id: 100500, x: j.x, z: j.z, cosas: [{ o: 'machete', n: 1, uso: 50 }] });
+    m.orden('a', { o: 'saquear', id: 100500 }); correr(1); m.orden('a', { o: 'tomarTodo', id: 100500 }); expect(j.mochila[j.arma].o).toBe('machete');
+    m.orden('a', { o: 'cambiarArma' }); expect(j.mochila[j.arma].o).toBe('palo');
+  });
+  it('la guía lleva a donde puede haber lo que falta, sin repetir lo revisado', () => {
+    const q = { x: 0, z: 0, saqueables: ciudad.saqueables, lugares: m.lugares, mochila: [], revisado: () => false }, paso = MISIONES.find((k) => k.id === 'catedral')!.pasos[0];
+    const uno = guiar(paso, 0, q)!; expect(uno.id).toBeGreaterThanOrEqual(0);
+    expect(guiar(paso, 0, { ...q, revisado: (id) => id === uno.id })!.id).not.toBe(uno.id);
+    expect(guiar(paso, 0, { ...q, mochila: [{ o: 'venda', n: 3 }] })!.nombre).toMatch(/Catedral/);
   });
 });
 
