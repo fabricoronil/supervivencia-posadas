@@ -1,1 +1,0 @@
-import{nt as e}from"./index-Ce2T2IPV.js";var t=class extends e{constructor(e,t){super(e,t,3)}};export{t};
