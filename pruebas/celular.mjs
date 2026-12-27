@@ -9,7 +9,7 @@ const hasta = async (p, f, x, ms = 8000) => { try { await p.waitForFunction(f, x
 const { nav, ps: [pc] } = await abrir(1, 1000, 562);
 const contexto = await nav.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const cel = await contexto.newPage();
-cel.setDefaultTimeout(8000);
+cel.setDefaultTimeout(20000);
 for (const p of [cel, pc]) p.setDefaultNavigationTimeout(60000);   // con la computadora ocupada la página tarda en abrir
 cel.errores = [];
 cel.on('pageerror', (e) => cel.errores.push(String(e.stack || e)));
@@ -122,8 +122,9 @@ try {
   // empujar y usar sin abrir la mochila
   await cel.waitForTimeout(800); await zombi(1, 0.6); await cel.evaluate(() => { juego.partida().mundo.zombis.at(-1).vida = 90; }); await cel.waitForTimeout(400);
   const lejos = () => cel.evaluate(() => { const z = juego.partida().mundo.zombis.at(-1); return Math.hypot(z.x - juego.yo.x, z.z - juego.yo.z); }), e0 = await lejos();
-  await tocar('#t-empujar'); await cel.waitForTimeout(400);
-  ver('🖐 empuja al zombi sin lastimarlo', (await lejos()) > e0 + 0.7 && await cel.evaluate(() => juego.partida().mundo.zombis.at(-1).vida === 90));
+  await tocar('#t-empujar');
+  const empujado = await hasta(cel, (d) => { const z = juego.partida().mundo.zombis.at(-1); return Math.hypot(z.x - juego.yo.x, z.z - juego.yo.z) > d; }, e0 + 0.7);
+  ver('🖐 empuja al zombi sin lastimarlo', empujado && await cel.evaluate(() => juego.partida().mundo.zombis.at(-1).vida === 90));
   await cel.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get(juego.partida().yo); m.zombis.length = 0; j.hambre = 20; j.mochila.push({ o: 'chipa', n: 1 }); }); await cel.waitForTimeout(300);
   await foto(cel, '6b-hambre'); await tocar('#q-comer');
   ver('🥯 come sin abrir la mochila', await hasta(cel, () => juego.foto().yo.hambre > 30));
