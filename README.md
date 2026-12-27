@@ -63,13 +63,17 @@ En algunas redes muy cerradas (trabajo, facultad, algunos celulares) la conexió
 
 ## Cómo sumar cambios entre dos
 
-La regla: nadie cambia `main` directo. `main` es siempre la versión que anda.
+La regla: nadie cambia `main` directo. `main` es siempre la versión que anda, y GitHub no deja subirle nada directo: todo entra por un pedido (*pull request*).
+
+**Si trabajás con una IA** (Claude, Codex, Cursor), abrila en la carpeta del proyecto y decile qué querés cambiar. Las reglas para no chocarse están en [AGENTS.md](AGENTS.md). Claude y Codex lo leen solos; a otra pedile: "Leé AGENTS.md antes de empezar". Para que haga todo sola conviene instalar también [GitHub CLI](https://cli.github.com) y entrar una vez con `gh auth login`.
+
+A mano, se hace así:
 
 1. En GitHub Desktop, tocá **Fetch origin** para traer lo último.
 2. *Branch → New branch* y ponele un nombre de lo que vas a hacer: `mas-armas`, `mision-del-puente`.
 3. Hacé los cambios y probá el juego. Después corré `npm run probar` (tarda segundos y avisa si se rompió algo).
 4. Escribí abajo a la izquierda qué hiciste, tocá **Commit** y después **Publish branch**.
-5. Tocá **Create Pull Request**. El otro lo mira, lo prueba y toca **Merge**.
+5. Tocá **Create Pull Request**. Si no choca con nada y `npm run probar` dio bien, tocá **Squash and merge**.
 
 Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de arrancar algo grande, avisale al otro.
 
