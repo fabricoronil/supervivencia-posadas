@@ -7,7 +7,8 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] Entrar a los edificios (hoy se revisan desde la puerta).
 - [ ] Trabar puertas y armar un refugio.
 - [ ] Caminar agachado para pasar sin que te escuchen.
-- [ ] Bicicleta o auto para cruzar la ciudad.
+- [x] Auto para cruzar la ciudad.
+- [ ] Bicicleta, y llevar acompañantes en el auto.
 - [ ] Más misiones: el puente a Encarnación, el Anfiteatro, el Mercado La Placita.
 - [ ] Levantar a un compañero caído en lugar de que muera enseguida.
 - [ ] Escribirse o hablar dentro de la partida.

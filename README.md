@@ -11,6 +11,7 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 
 - Caminar por el centro y la Costanera, con las calles, manzanas y edificios reales del mapa.
 - Revisar farmacias, almacenes, ferreterías, autos y tachos, y llevar cosas en la mochila (con límite de peso).
+- Manejar los autos estacionados: Gol Trend, Corolla, Cronos y Fiat Uno. Gastan nafta (se carga con un bidón), chocan, atropellan zombis y hacen ruido.
 - Pelear con palo, bate, llave o machete. Las armas se gastan.
 - Cuidar el hambre, la sed, el aire y las heridas.
 - Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
@@ -44,7 +45,9 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | Clic (o espacio) | golpear hacia donde apunta el mouse |
 | E (mantener) | revisar |
 | I | mochila: clic para usar, clic derecho para dejar en el piso |
-| F | prender y apagar la linterna |
+| V | subir o bajar del auto que está al lado |
+| En auto | W acelerar · S frenar y marcha atrás · A y D doblar · espacio: freno |
+| F | prender y apagar la linterna (en auto, los faros) |
 | M | mapa grande |
 | N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
@@ -63,6 +66,9 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | ✊ tocar | golpear al zombi más cercano de los que ves |
 | ✊ arrastrar | golpear hacia ese lado |
 | Cartel ✋ | revisar, con un solo toque |
+| 🚗 / 🚪 | subir o bajar del auto |
+| En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
+| En auto: pulgar izquierdo a los costados | doblar |
 | 🎒 · 🔦 · ↻ · ⏸ | mochila · linterna · girar la vista · pausa e invitar |
 | 🔊 | silenciar |
 | Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
@@ -110,6 +116,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
+| Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Cómo se ven las casas, calles, árboles, semáforos y autos | `src/dibujo/ciudad/` (ver abajo) |
 | Las luces, la sangre y los personajes | `src/dibujo/` |
 | Minimapa y mapa grande | `src/pantallas/mapas.ts` |
@@ -126,14 +133,15 @@ Está hecho por piezas, para mejorar una sin rehacer el resto:
 
 | Quiero cambiar… | Está en |
 |---|---|
-| Colores de paredes, techos, veredas y autos, y cuántos hay de cada uno | `src/dibujo/ciudad/ajustes.ts` (es el primer lugar para tocar) |
+| Forma, colores y detalles de cada auto | `src/dibujo/ciudad/modelos-autos.ts` |
+| Colores de paredes, techos y veredas, y cuántos hay de cada uno | `src/dibujo/ciudad/ajustes.ts` (es el primer lugar para tocar) |
 | Ventanas, puertas, rejas, persianas, vidrieras y carteles | `src/dibujo/ciudad/atlas.ts`: cada uno es un dibujito `poner(...)` |
 | Cómo es cada tipo de casa o edificio | `src/dibujo/ciudad/edificios.ts`: una función por tipo |
 | La Catedral, la Casa de Gobierno y otros edificios únicos | `src/dibujo/ciudad/hitos.ts` |
 | El monumento a Andresito, su plataforma y el puente | `src/dibujo/ciudad/andresito.ts` |
 | Cómo bajan los edificios que tapan la vista | `src/dibujo/corte.ts` |
 | Asfalto, empedrado, cordones, sendas y pintura | `src/dibujo/ciudad/calles.ts` |
-| Semáforos, postes, cables, bolardos, autos y nombres de calles | `src/dibujo/ciudad/mobiliario.ts` |
+| Semáforos, postes, cables, bolardos y nombres de calles | `src/dibujo/ciudad/mobiliario.ts` |
 | Árboles, lapachos y pindós | `src/dibujo/ciudad/arboles.ts` |
 
 **Un edificio no es como en la realidad.** Anotalo en `herramientas/correcciones.json` (dónde está, cuántos pisos, de qué tipo y color) y corré `npm run mapa`. Las correcciones valen siempre, aunque después se rearme el mapa. La primera vez baja solo los datos de OpenStreetMap.

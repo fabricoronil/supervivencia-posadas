@@ -1,4 +1,5 @@
 /** La ciudad para las reglas: qué se puede pisar, qué tapa la vista y dónde hay algo para saquear. No dibuja nada. */
+import { AUTOS, PINTURAS_POR_MODELO, type AutoEstacionado } from './autos';
 import { crearAzar, entre } from './azar';
 
 export interface MapaCrudo {
@@ -31,6 +32,10 @@ export class Ciudad {
   readonly celdas: Uint8Array;
   readonly saqueables: Saqueable[] = [];
   readonly adornos: Adorno[] = [];
+  /** Autos que se pueden manejar. Los que tienen lona encima no están acá. */
+  readonly autos: AutoEstacionado[] = [];
+  /** Lo que ocupa cada auto en el piso, y dónde se revisa. */
+  private lugarDeAuto: { celdas: number[]; saqueable: Saqueable | null; inicio: { x: number; z: number } | null; movido: boolean }[] = [];
   /** Tendidos entre postes: x, z de una punta y de la otra. */
   /** Plataforma redonda del monumento: centro, radio y punto de la orilla donde nace el puente. */
   readonly muelle = { x: 0, z: 0, r: 0, ox: 0, oz: 0 };
@@ -109,10 +114,50 @@ export class Ciudad {
     }
   }
 
-  private marcarCirculo(x: number, z: number, r: number, v: number) {
+  // ---------- autos que se mueven
+  private ocuparConAuto(x: number, z: number, r: number) {
+    const nuevas: number[] = [];
+    for (const k of [-1.2, 0, 1.2]) this.marcarCirculo(x + Math.sin(r) * k, z + Math.cos(r) * k, 0.95, SOLIDO, nuevas);
+    return nuevas;
+  }
+  private sumarAuto(x: number, z: number, r: number, e: number, celdas: number[]) {
+    const n = Math.floor(e * 100000), id = this.autos.length;
+    this.autos.push({ id, modelo: n % AUTOS.length, color: Math.floor(n / 7) % PINTURAS_POR_MODELO, x, z, r, nafta: 20 + (Math.floor(n / 31) % 56) });
+    this.lugarDeAuto.push({ celdas, saqueable: null, inicio: null, movido: false });
+  }
+  /** Saca del piso un auto que arranca: donde estaba ya se puede pasar. */
+  sacarAuto(id: number) {
+    const l = this.lugarDeAuto[id];
+    if (!l) return;
+    for (const k of l.celdas) this.celdas[k] = (this.celdas[k] & ~SOLIDO) | LLEGA;
+    l.celdas = [];
+    l.movido = true;
+    if (l.saqueable) l.saqueable.x = l.saqueable.z = 1e9;   // andando no se revisa
+  }
+  /** Lo deja estacionado: vuelve a tapar el paso y se puede revisar ahí. */
+  dejarAuto(id: number, x: number, z: number, r: number) {
+    const l = this.lugarDeAuto[id];
+    if (!l) return;
+    this.sacarAuto(id);
+    l.celdas = this.ocuparConAuto(x, z, r);
+    if (l.saqueable) Object.assign(l.saqueable, this.libreCerca(x, z));
+  }
+  /** Todos los autos a su lugar del principio, para empezar otra partida. */
+  reponerAutos() {
+    this.lugarDeAuto.forEach((l, id) => { if (l.movido) this.sacarAuto(id); });
+    this.lugarDeAuto.forEach((l, id) => {
+      if (!l.movido) return;
+      const a = this.autos[id];
+      l.celdas = this.ocuparConAuto(a.x, a.z, a.r);
+      l.movido = false;
+      if (l.saqueable && l.inicio) Object.assign(l.saqueable, l.inicio);
+    });
+  }
+
+  private marcarCirculo(x: number, z: number, r: number, v: number, nuevas?: number[]) {
     for (let j = Math.floor((z - r - this.z0) / PASO); j <= (z + r - this.z0) / PASO; j++)
       for (let i = Math.floor((x - r - this.x0) / PASO); i <= (x + r - this.x0) / PASO; i++)
-        if (i >= 0 && j >= 0 && i < this.ancho && j < this.alto && Math.hypot((i + 0.5) * PASO + this.x0 - x, (j + 0.5) * PASO + this.z0 - z) <= r) { const c = j * this.ancho + i; if (v) this.celdas[c] |= v; else this.celdas[c] &= ~SOLIDO; }   // v = 0: despeja
+        if (i >= 0 && j >= 0 && i < this.ancho && j < this.alto && Math.hypot((i + 0.5) * PASO + this.x0 - x, (j + 0.5) * PASO + this.z0 - z) <= r) { const c = j * this.ancho + i; if (nuevas && !(this.celdas[c] & v)) nuevas.push(c); if (v) this.celdas[c] |= v; else this.celdas[c] &= ~SOLIDO; }   // v = 0: despeja
   }
   private pintarCalle(p: number[], medio: number, v: number) {
     for (let k = 0; k + 3 < p.length; k += 2) {
@@ -157,7 +202,10 @@ export class Ciudad {
       if (!this.entra(x, z, radio + 0.3)) return false;
       this.adornos.push({ t, x, z, r: rumbo, e });
       if (radio > 0) {
-        if (t === 'auto') for (const k of [-1.2, 0, 1.2]) this.marcarCirculo(x + Math.sin(rumbo) * k, z + Math.cos(rumbo) * k, 0.95, SOLIDO);
+        if (t === 'auto') {
+          const celdas = this.ocuparConAuto(x, z, rumbo);
+          if (e >= 0.18) this.sumarAuto(x, z, rumbo, e, celdas);
+        }
         else if (t === 'barrera') for (const k of [-0.5, 0, 0.5]) this.marcarCirculo(x + Math.cos(rumbo) * k, z - Math.sin(rumbo) * k, 0.4, SOLIDO);
         else this.marcarCirculo(x, z, radio, SOLIDO);
       }
@@ -245,10 +293,18 @@ export class Ciudad {
     const usados = new Set<string>();
     const sumar = (tipo: string, x: number, z: number) => {
       const p = this.libreCerca(x, z), c = `${Math.round(p.x / 3)},${Math.round(p.z / 3)}`;
-      if (usados.has(c)) return; usados.add(c);
-      this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z });
+      if (usados.has(c)) return null; usados.add(c);
+      const s: Saqueable = { id: this.saqueables.length, tipo, x: p.x, z: p.z };
+      this.saqueables.push(s); return s;
     };
     for (const l of this.mapa.lugares) if (l.t !== 'referencia') sumar(l.t, l.x, l.z);
-    for (const a of this.adornos) if (a.t === 'auto' || a.t === 'tacho') sumar(a.t, a.x, a.z);
+    let auto = 0;
+    for (const a of this.adornos) if (a.t === 'auto' || a.t === 'tacho') {
+      const s = sumar(a.t, a.x, a.z);
+      if (a.t !== 'auto' || a.e < 0.18) continue;
+      const l = this.lugarDeAuto[auto++];
+      l.saqueable = s;
+      l.inicio = s && { x: s.x, z: s.z };
+    }
   }
 }

@@ -35,6 +35,7 @@ export class Tactil {
   private pega: Dedo | null = null;
   private miraPega: number | null = null;
   private toque = -Infinity;
+  private pisados = new Map<number, string>();
   private pellizco = 0;
   private cerro = -Infinity;
   private vigilia: WakeLockSentinel | null = null;
@@ -77,6 +78,7 @@ export class Tactil {
   }
   private soltar() {
     this.mover = this.pega = null;
+    for (const id of [...this.pisados.keys()]) this.soltarPedal(id);
     this.ver = [];
     this.miraVer = this.miraPega = null;
     this.toque = -Infinity;
@@ -94,9 +96,20 @@ export class Tactil {
     this.base.append(document.createElement('i'));
     const golpe = boton('t-golpe', '✊', 'Golpear');
     zona.append(this.base, golpe);
-    for (const [id, dibujo, nombre, code] of [['t-mochila', '🎒', 'Mochila', 'KeyI'], ['t-linterna', '🔦', 'Linterna', 'KeyF'], ['t-girar', '↻', 'Girar la vista', 'KeyC'], ['t-pausa', '⏸', 'Pausa', 'Escape']]) {
+    for (const [id, dibujo, nombre, code] of [['t-mochila', '🎒', 'Mochila', 'KeyI'], ['t-linterna', '🔦', 'Linterna', 'KeyF'], ['t-girar', '↻', 'Girar la vista', 'KeyC'], ['t-pausa', '⏸', 'Pausa', 'Escape'], ['t-auto', '🚗', 'Subir al auto', 'KeyV']]) {
       const b = boton(id, dibujo, nombre);
       this.alTocar(b, () => tecla(code));
+      zona.append(b);
+    }
+    // los pedales se mantienen apretados, como la W y la S
+    for (const [id, dibujo, nombre, code] of [['t-acelera', '⬆', 'Acelerar', 'KeyW'], ['t-frena', '⬇', 'Frenar o marcha atrás', 'KeyS']]) {
+      const b = boton(id, dibujo, nombre);
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (this.pisados.size && [...this.pisados.values()].includes(code)) return;
+        this.pisados.set(e.pointerId, code);
+        dispatchEvent(new KeyboardEvent('keydown', { code }));
+      });
       zona.append(b);
     }
     $('hud').prepend(zona);
@@ -231,7 +244,14 @@ export class Tactil {
   private angulo(d: Dedo, x: number, y: number, minimo: number) {
     return Math.hypot(x - d.x, y - d.y) < minimo ? null : Math.atan2(x - d.x, d.y - y);
   }
+  private soltarPedal(id: number) {
+    const code = this.pisados.get(id);
+    if (!code) return;
+    this.pisados.delete(id);
+    dispatchEvent(new KeyboardEvent('keyup', { code }));
+  }
   private levantar(e: PointerEvent) {
+    this.soltarPedal(e.pointerId);
     if (this.mover?.id === e.pointerId) {
       this.mover = null;
       this.ad = this.la = 0;
