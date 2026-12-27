@@ -15,6 +15,7 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Pelear con palo, bate, llave o machete. Las armas se gastan.
 - Cuidar el hambre, la sed, el aire y las heridas.
 - Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
+- Ver cambiar el tiempo: nubes, lluvia con truenos y bruma al amanecer, con sus sonidos.
 - Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
 - Jugar en línea hasta 8 personas, cada una desde su computadora o su celular, mezclados.
 
@@ -51,6 +52,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | En auto | W acelerar · S frenar y marcha atrás · A y D doblar · espacio: freno |
 | F | prender y apagar la linterna (en auto, los faros) |
 | M | mapa grande |
+| N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
 | Q / C | girar la vista |
 | Rueda | acercar o alejar (de cerca, la cámara baja a la calle) |
@@ -71,6 +73,7 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
 | En auto: pulgar izquierdo a los costados | doblar |
 | 🎒 · 🔦 · ↻ · ⏸ | mochila · linterna · girar la vista · pausa e invitar |
+| 🔊 | silenciar |
 | Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
 | Pellizcar a la derecha | acercar o alejar |
 

@@ -1,24 +1,60 @@
+import type { Clima } from '../reglas/clima';
+import { Ambiente } from './ambiente';
 /** Sonidos armados por código (no hay archivos de audio). Arranca recién cuando el jugador toca "Jugar". */
 export class Sonido {
-  private c: AudioContext | null = null; private g!: GainNode; private ruidoB!: AudioBuffer; private grillos!: GainNode; private viento!: GainNode; si = localStorage.getItem('sonido') !== 'no';
-  arrancar() {
-    if (this.c) return; const c = (this.c = new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0; this.g.connect(c.destination);
+  private c: AudioContext | null = null; private g!: GainNode; private ruidoB!: AudioBuffer; private ambiente!: Ambiente; si = localStorage.getItem('sonido') !== 'no';
+  private mojado = 0; private pie = 1; private arrastrado = 0;
+  /** `otro` sirve para las pruebas: arma los sonidos en un archivo, sin parlantes. */
+  arrancar(otro?: AudioContext) {
+    if (this.c) return; const c = (this.c = otro ?? new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0;
+    const tope = c.createDynamicsCompressor(), final = c.createGain(); final.gain.value = 0.7; this.g.connect(tope).connect(final).connect(c.destination);   // para que muchos juntos no saturen
     this.ruidoB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    this.viento = this.fondo('lowpass', 320, 0.05); this.grillos = this.fondo('bandpass', 4300, 0, 22);
-    const o = c.createOscillator(), m = c.createGain(); o.frequency.value = 17; m.gain.value = 0.012; o.connect(m); o.start(); this.grilloMod = m;
+    this.ambiente = new Ambiente(c, this.g, this.ruidoB);
+    // con el juego tapado no suena
+    if (!otro) document.addEventListener('visibilitychange', () => void (document.hidden ? c.suspend() : c.resume()));
   }
-  private grilloMod!: GainNode;
   /** Los celulares cortan el sonido al recibir una llamada o cambiar de aplicación: con el próximo toque vuelve. */
   despertar() { if (this.c && this.c.state !== 'running') void this.c.resume(); }
-  private fondo(t: BiquadFilterType, f: number, v: number, q = 1) { const c = this.c!, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; s.loop = true; b.type = t; b.frequency.value = f; b.Q.value = q; g.gain.value = v; s.connect(b).connect(g).connect(this.g); s.start(); return g; }
   alternar() { this.si = !this.si; localStorage.setItem('sonido', this.si ? 'si' : 'no'); if (this.c) this.g.gain.value = this.si ? 0.5 : 0; return this.si; }
-  noche(n: number) { if (this.c) { this.grillos.gain.value = 0.12 * n; this.viento.gain.value = 0.05 + 0.04 * n; } }
-  private soplo(tipo: BiquadFilterType, f: number, v: number, dura: number, f2 = f) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; b.type = tipo; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(b).connect(g).connect(this.g); s.start(t, Math.random()); s.stop(t + dura); }
+  /** El fondo de cada cuadro: `n` es la oscuridad; sin clima, es el menú. */
+  cielo(n: number, k: Clima | null, dt: number) { if (!this.c) return; this.mojado = k?.lluvia ?? 0; this.ambiente.seguir(n, k, dt); }
+  trueno() { if (this.c && this.si) this.ambiente.trueno(); }
+  /** De qué lado y con cuánta fuerza llega lo que suena en el piso, mirado desde la cámara. */
+  private desde(lado: number) { if (!lado) return this.g; const p = this.c!.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, lado)); p.connect(this.g); return p; }
+  private soplo(tipo: BiquadFilterType, f: number, v: number, dura: number, f2 = f, lado = 0, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; b.type = tipo; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(b).connect(g).connect(this.desde(lado)); s.start(t, Math.random()); s.stop(t + dura); }
   private tono(tipo: OscillatorType, f: number, f2: number, v: number, dura: number, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 700; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dura * 0.2); g.gain.exponentialRampToValueAtTime(0.001, t + dura); o.connect(b).connect(g).connect(this.g); o.start(t); o.stop(t + dura); }
-  pisada(corre: boolean) { this.soplo('lowpass', 480, corre ? 0.14 : 0.06, 0.09); }
+  /** Voz de garganta: un zumbido áspero, temblón, pasado por dos resonancias como las de una boca. */
+  private garganta(f: number, f2: number, v: number, dura: number, boca: number, lado = 0, temblor = 24) {
+    const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), cuanto = c.createGain(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dura);
+    lfo.type = 'square'; lfo.frequency.value = temblor; cuanto.gain.value = f * 0.12; lfo.connect(cuanto).connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dura * 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + dura);
+    for (const [q, k] of [[boca, 1], [boca * 2.6, 0.5]]) { const b = c.createBiquadFilter(), n = c.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(q, t); b.frequency.linearRampToValueAtTime(q * 0.7, t + dura); b.Q.value = 5; n.gain.value = 5 * k; o.connect(b).connect(n).connect(g); }
+    g.connect(this.desde(lado)); o.start(t); lfo.start(t); o.stop(t + dura); lfo.stop(t + dura);
+  }
+  pisada(corre: boolean) {
+    this.pie = -this.pie; const v = (corre ? 0.9 : 0.5) * (0.8 + Math.random() * 0.4), f = 380 + Math.random() * 220 + (this.pie > 0 ? 90 : 0);
+    this.soplo('lowpass', f, v, 0.09); this.soplo('bandpass', 2400, v * 0.25, 0.04, 1500, 0, 0.025);   // talón y suela
+    if (this.mojado > 0.2) this.soplo('highpass', 2600, v * 0.9 * this.mojado, 0.13, 1200, 0, 0.02);   // chapoteo
+  }
+  /** Los zombis que caminan cerca arrastran los pies. */
+  arrastre(zombis: Iterable<{ x: number; z: number; mx: number; mz: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
+    if (!this.c || (this.arrastrado -= dt) > 0) return; let cerca = 13, lado = 0;
+    for (const q of zombis) { const d = Math.hypot(q.x - x, q.z - z); if (!q.muerto && d < cerca && Math.hypot(q.mx - q.x, q.mz - q.z) > 0.03) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 9; } }
+    if (cerca >= 13) { this.arrastrado = 0.3; return; }
+    this.arrastrado = 0.4 + Math.random() * 0.35; this.soplo('bandpass', 700, 0.7 * (1 - cerca / 13), 0.24, 320, lado);
+  }
   swing(v = 1) { this.soplo('bandpass', 500, 0.2 * v, 0.18, 1600); }
-  impacto(v: number, fuerte: boolean) { this.tono('sine', 150, 45, 0.7 * v, 0.16); this.soplo('lowpass', fuerte ? 1500 : 900, 0.55 * v, fuerte ? 0.26 : 0.14, 200); }
-  gemido(v: number) { const f = 70 + Math.random() * 50; this.tono('sawtooth', f, f * 0.7, 0.32 * v, 0.9 + Math.random() * 0.7); this.tono('sawtooth', f * 1.51, f * 0.98, 0.14 * v, 0.9); }
+  impacto(v: number, fuerte: boolean) { this.tono('sine', 150, 45, 0.7 * v, 0.16); this.soplo('lowpass', fuerte ? 1500 : 900, 0.55 * v, fuerte ? 0.26 : 0.14, 200); this.soplo('highpass', 3200, 0.22 * v, 0.035); if (fuerte) this.soplo('bandpass', 1900, 0.3 * v, 0.06, 900, 0, 0.05); }
+  gemido(v: number, lado = 0) {
+    const f = 68 + Math.random() * 55, q = Math.random();
+    if (q < 0.45) this.garganta(f, f * 0.72, 0.34 * v, 0.9 + Math.random() * 0.8, 420 + Math.random() * 200, lado, 7);        // quejido
+    else if (q < 0.8) this.garganta(f * 1.2, f * 0.9, 0.3 * v, 0.6 + Math.random() * 0.4, 700 + Math.random() * 300, lado, 29);  // gruñido
+    else this.soplo('bandpass', 1300, 1.1 * v, 0.7, 500, lado);                                                               // bufido
+  }
+  /** El zombi que alcanza a morder. */
+  mordida() { this.garganta(130, 75, 0.45, 0.45, 750, 0, 34); }
+  muerte(v: number, lado = 0) { this.garganta(95, 38, 0.36 * v, 0.8, 380, lado, 15); this.soplo('lowpass', 420, 0.5 * v, 0.2, 90, lado, 0.45); }
   dolor() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
   revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
   // ---------- autos
