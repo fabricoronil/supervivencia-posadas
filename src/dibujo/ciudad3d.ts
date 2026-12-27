@@ -11,11 +11,11 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import { crearAzar, elegir, entre } from '../reglas/azar';
 import type { Adorno, Ciudad } from '../reglas/ciudad';
 import { CorteDeVista } from './corte';
 import type { Escena } from './escena';
 import { olas, vainillas } from './pintura';
+import { armarSuelo } from './suelo';
 import { crearAtlas } from './ciudad/atlas';
 import { plantar } from './ciudad/arboles';
 import { nuevasCalles, trazar } from './ciudad/calles';
@@ -42,24 +42,17 @@ export class Ciudad3D {
   }
 
   async crear() {
-    const { mapa } = this.ciudad, e = this.e, [x0, z0, x1, z1] = mapa.limites, B = 60;
-    // --- suelo de las manzanas y plazas
-    const suelo = this.material('tierra', 'tierra', 5, true), pasto = this.material('pasto', 'pasto', 4), arena = this.material('arena', 'arena', 4), tT = new Trozos();
-    pasto.diffuseColor = new Color3(0.72, 0.86, 0.6); suelo.diffuseTexture!.level = 1.25; suelo.diffuseColor = new Color3(1, 0.78, 0.69);
-    for (let x = Math.floor((x0 - B) / TROZO) * TROZO; x < x1 + B; x += TROZO) for (let z = Math.floor((z0 - B) / TROZO) * TROZO; z < z1 + B; z += TROZO) this.plano(tT.en(x + 1, z + 1), [x, z, x + TROZO, z, x + TROZO, z + TROZO, x, z + TROZO], 0);
-    tT.crear('tierra', suelo, e);
-    this.manchones('terraza', new Color3(2.0, 1.85, 1.7), 0.01, 0.7, 31); this.manchones('pasto', new Color3(0.72, 0.95, 0.6), 0.02, 0.75, 77);
-    const tP = new Trozos(), tR = new Trozos();
-    for (const v of mapa.verdes) { let sx = 0, sz = 0; for (let i = 0; i < v.p.length; i += 2) { sx += v.p[i]; sz += v.p[i + 1]; } this.plano((v.t === 'arena' ? tR : tP).en((sx * 2) / v.p.length, (sz * 2) / v.p.length), v.p, 0.045); }
-    tP.crear('pasto', pasto, e); tR.crear('arena', arena, e);
+    const e = this.e;
+    // --- suelo de las manzanas, plazas y matas: en "suelo.ts"
+    armarSuelo(e, this.ciudad, (n, tex, metros, relieve) => this.material(n, tex, metros, relieve), (base, l, sombra) => this.sembrar(base, l, sombra));
     // --- calles y edificios: el detalle de cada cosa está en la carpeta "ciudad"
     const atlas = crearAtlas(e.escena), plano = (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => this.plano(m, p, y, c, uv);
     const calles = nuevasCalles(); trazar(this.ciudad, atlas, calles);
     const conAtlas = (n: string) => { const m = this.material(n, null, 1); m.diffuseTexture = atlas.textura; m.useAlphaFromDiffuseTexture = true; m.transparencyMode = 1; m.alphaCutOff = 0.4; m.backFaceCulling = false; return m; };
     const piso = (n: string, tex: string, k: number, brillo = 0.06) => { const m = this.material(n, tex, 1, true); m.diffuseTexture!.level = k; m.specularColor = new Color3(brillo, brillo, brillo); return m; };
-    calles.asfalto.crear('asfalto', piso('asfalto', 'asfalto', 0.92, 0.08), e); calles.hormigon.crear('hormigon', piso('hormigon', 'cemento', 1.15), e); calles.adoquin.crear('adoquin', piso('adoquin', 'adoquin', 1.25, 0.1), e); calles.tierra.crear('calle de tierra', piso('calle de tierra', 'tierra', 1.3), e);
-    calles.cemento.crear('cemento', piso('cemento', 'cemento', 1.45), e); const vai = this.material('vainilla', null, 1); vai.diffuseTexture = vainillas(e.escena); vai.diffuseTexture.wrapU = vai.diffuseTexture.wrapV = Texture.WRAP_ADDRESSMODE; calles.vainilla.crear('vainilla', vai, e); calles.pintura.crear('pintura', conAtlas('pintura'), e);
-    const polvo = this.material('polvo', 'tierra', 1); polvo.diffuseTexture!.level = 1; polvo.diffuseColor = new Color3(1, 0.74, 0.63); polvo.zOffset = -1; for (const q of calles.polvo.crear('polvo', polvo, e)) { q.hasVertexAlpha = true; q.alphaIndex = 2; }
+    calles.asfalto.crear('asfalto', piso('asfalto', 'asfalto', 1, 0.05), e); calles.hormigon.crear('hormigon', piso('hormigon', 'hormigon', 1), e); calles.adoquin.crear('adoquin', piso('adoquin', 'adoquin', 1.05, 0.08), e); calles.tierra.crear('calle de tierra', piso('calle de tierra', 'tierra', 1.08), e);
+    calles.cemento.crear('cemento', piso('cemento', 'cemento', 1.35), e); const vai = this.material('vainilla', null, 1); vai.diffuseTexture = vainillas(e.escena); vai.diffuseTexture.wrapU = vai.diffuseTexture.wrapV = Texture.WRAP_ADDRESSMODE; calles.vainilla.crear('vainilla', vai, e); calles.pintura.crear('pintura', conAtlas('pintura'), e);
+    const polvo = this.material('polvo', 'tierra', 1); polvo.diffuseTexture!.level = 1; polvo.zOffset = -1; for (const q of calles.polvo.crear('polvo', polvo, e)) { q.hasVertexAlpha = true; q.alphaIndex = 2; }
 
     const c = nuevasCapas(), tanques = levantar(this.ciudad, atlas, c, plano); levantarHitos(this.ciudad, atlas, c, plano);
     // cada textura se lleva a un gris parejo, así el color que se ve es el de ajustes.ts
@@ -76,16 +69,6 @@ export class Ciudad3D {
   }
   animar(t: number) { this.agua.uOffset = t * 0.012; this.agua.vOffset = t * 0.007; }
 
-  /** Cemento y yuyos que se mezclan de a manchones sobre la tierra colorada. "cuanto" más alto, más tapa. */
-  private manchones(tex: string, color: Color3, y: number, cuanto: number, semilla: number) {
-    const m = this.material('manchon ' + tex, tex, 4); m.diffuseColor = color; m.zOffset = -0.5; const [x0, z0, x1, z1] = this.ciudad.mapa.limites, P = 5, r = crearAzar(semilla), azar = Array.from({ length: 4096 }, () => r());
-    const ruido = (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g), v = (a: number, b: number) => azar[((a * 73 + b * 151) % 4096 + 4096) % 4096]; return (v(i, j) * (1 - s) + v(i + 1, j) * s) * (1 - t) + (v(i, j + 1) * (1 - s) + v(i + 1, j + 1) * s) * t; };
-    for (let X = x0 - 45; X < x1 + 45; X += TROZO) for (let Z = z0 - 45; Z < z1 + 45; Z += TROZO) {
-      const q = new Malla(), n = TROZO / P;
-      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = X + i * P, z = Z + j * P, a = ruido(x / 23, z / 23) * 0.65 + ruido(x / 7, z / 7) * 0.35 - 0.5 + (cuanto - 0.7) * 0.5; q.punto(x, y, z, 0, 1, 0, x, z); q.c[q.c.length - 1] = Math.max(0, Math.min(1, a * 5 + 0.5)); if (i < n && j < n) { const b = j * (n + 1) + i; q.i.push(b, b + 1, b + n + 2, b, b + n + 2, b + n + 1); } }
-      const k = q.crear('manchon', m, this.e); k.hasVertexAlpha = true; k.alphaIndex = 1;
-    }
-  }
   private plano(m: Malla, p: number[], y: number, c?: readonly number[], uv: (x: number, z: number) => [number, number] = (x, z) => [x, z]) {
     const b = m.p.length / 3; for (let i = 0; i < p.length; i += 2) m.punto(p[i], y, p[i + 1], 0, 1, 0, ...uv(p[i], p[i + 1]), c);
     const t = earcut(p); for (let i = 0; i < t.length; i += 3) {

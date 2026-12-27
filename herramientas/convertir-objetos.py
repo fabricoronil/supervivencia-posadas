@@ -5,7 +5,8 @@ import bpy, glob, os, sys
 from PIL import Image
 E_ = sys.argv[1]; RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PUB = os.path.join(RAIZ, 'public')
 os.makedirs(PUB + '/texturas', exist_ok=True)
-NOM = {'asphalt_02': 'asfalto', 'pavement_03': 'vereda', 'leafy_grass': 'pasto', 'red_dirt_mud_01': 'tierra', 'worn_plaster_wall': 'pared-gastada',
+# asfalto, pasto y tierra ya no salen de acá: los pinta pintar-suelo.py
+NOM = {'pavement_03': 'vereda', 'worn_plaster_wall': 'pared-gastada',
        'brick_wall_001': 'ladrillo', 'rusty_corrugated_iron': 'chapa', 'concrete_floor_worn_001': 'terraza', 'coast_sand_01': 'arena', 'painted_plaster_wall': 'pared'}
 for a, b in NOM.items():
     Image.open(f'{E_}/tex/{a}_Diffuse.jpg').convert('RGB').resize((768, 768), Image.LANCZOS).save(f'{PUB}/texturas/{b}.webp', quality=80)
