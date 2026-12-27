@@ -2,26 +2,35 @@
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { PLANTA } from '../corte';
 import type { Escena } from '../escena';
 import type { RGB } from './ajustes';
 
 export const TROZO = 90;   // la ciudad se corta en cuadrados para dibujar solo lo que se ve
 export type UV = readonly [u0: number, v0: number, u1: number, v1: number];
 
+/**
+ * El edificio que se está levantando. Mientras "id" no sea 0, cada pieza queda anotada para que pueda bajar entero
+ * a planta baja cuando tapa al personaje (ver ../corte.ts). Lo que nace cerca del borde de arriba baja con el techo.
+ */
+export const obra = { id: 0, alto: 0, muro: false };
+const clase = (abajo: number, arriba: number) => (abajo >= obra.alto - 0.95 ? 1 : !obra.muro && abajo > 3.15 && arriba > PLANTA ? 2 : 0);
+
 export class Malla {
-  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
-  punto(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c: readonly number[] = [1, 1, 1]) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c[0], c[1], c[2], c[3] ?? 1); return this.p.length / 3 - 1; }
+  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = []; k: number[] = [];
+  punto(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, c: readonly number[] = [1, 1, 1]) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c[0], c[1], c[2], c[3] ?? 1); if (obra.id) this.k.push(obra.id * 4 + clase(y, y)); return this.p.length / 3 - 1; }
   /** Cuatro puntos en ronda. La normal es la misma para todos. */
   cuadro(q: readonly (readonly number[])[], n: readonly number[], uv: UV, c: readonly number[], arriba: readonly number[] = c) {
     const [u0, v0, u1, v1] = uv;
     const a = this.punto(q[0][0], q[0][1], q[0][2], n[0], n[1], n[2], u0, v0, c), b = this.punto(q[1][0], q[1][1], q[1][2], n[0], n[1], n[2], u1, v0, c);
     const d = this.punto(q[2][0], q[2][1], q[2][2], n[0], n[1], n[2], u1, v1, arriba), e = this.punto(q[3][0], q[3][1], q[3][2], n[0], n[1], n[2], u0, v1, arriba);
+    if (obra.id) { const y = q.map((p) => p[1]), v = obra.id * 4 + clase(Math.min(...y), Math.max(...y)); this.k.splice(-4, 4, v, v, v, v); }
     this.i.push(a, d, b, a, e, d);
   }
   crear(nombre: string, m: StandardMaterial, e: Escena, sombra = false) {
     const q = new Mesh(nombre, e.escena), d = new VertexData(); 
     // números compactos: las listas comunes de JavaScript ocupan más del doble
-    d.positions = new Float32Array(this.p); d.normals = new Float32Array(this.n); d.uvs = new Float32Array(this.u); d.colors = new Float32Array(this.c); d.indices = new Uint32Array(this.i); d.applyToMesh(q); this.p = []; this.n = []; this.u = []; this.c = []; this.i = [];
+    d.positions = new Float32Array(this.p); d.normals = new Float32Array(this.n); d.uvs = new Float32Array(this.u); d.colors = new Float32Array(this.c); d.indices = new Uint32Array(this.i); d.applyToMesh(q); if (this.k.length) { q.setVerticesData('corteDato', new Float32Array(this.k), false, 1); this.k = []; } this.p = []; this.n = []; this.u = []; this.c = []; this.i = [];
     q.material = m; q.hasVertexAlpha = false; q.receiveShadows = true; q.freezeWorldMatrix(); q.isPickable = false; e.fija(q, sombra); return q;
   }
 }
@@ -44,7 +53,7 @@ export class Lado {
     m.cuadro([this.p(s0, y0, o), this.p(s1, y0, o), this.p(s1, y1, o), this.p(s0, y1, o)], [this.nx, 0, this.nz], uv, c, arriba);
   }
   /** Pared con textura en metros. */
-  pared(m: Malla, s0: number, s1: number, y0: number, y1: number, metros: number, c: RGB, arriba: RGB = c, o = 0) { this.plancha(m, s0, s1, y0, y1, o, [s0 / metros, y0 / metros, s1 / metros, y1 / metros], c, arriba); }
+  pared(m: Malla, s0: number, s1: number, y0: number, y1: number, metros: number, c: RGB, arriba: RGB = c, o = 0) { obra.muro = true; this.plancha(m, s0, s1, y0, y1, o, [s0 / metros, y0 / metros, s1 / metros, y1 / metros], c, arriba); obra.muro = false; }
   /** Caja que sobresale de la pared: losas, cornisas, marquesinas, marcos. */
   caja(m: Malla, s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, uv: UV, c: RGB) {
     this.plancha(m, s0, s1, y0, y1, o1, uv, c);

@@ -22,7 +22,7 @@ export interface Saqueable { id: number; tipo: string; x: number; z: number }
 export interface Adorno { t: 'auto' | 'arbol' | 'lapacho' | 'farol' | 'tacho' | 'banco' | 'barrera' | 'bolsa' | 'goma' | 'estatua' | 'palma' | 'semaforo' | 'poste' | 'bolardo' | 'cartel'; x: number; z: number; r: number; e: number }
 
 const PASO = 0.5;   // cada casillero mide medio metro
-export const SOLIDO = 1, TAPA = 2, CALLE = 4, VERDE = 8, LLEGA = 16;   // LLEGA: se puede ir caminando desde la plaza
+export const SOLIDO = 1, TAPA = 2, CALLE = 4, VERDE = 8, LLEGA = 16, PEATONAL = 32;   // LLEGA: se puede ir caminando desde la plaza
 const DE_AUTOS = new Set(['primary', 'secondary', 'tertiary', 'residential']);
 
 export class Ciudad {
@@ -32,6 +32,8 @@ export class Ciudad {
   readonly saqueables: Saqueable[] = [];
   readonly adornos: Adorno[] = [];
   /** Tendidos entre postes: x, z de una punta y de la otra. */
+  /** Plataforma redonda del monumento: centro, radio y punto de la orilla donde nace el puente. */
+  readonly muelle = { x: 0, z: 0, r: 0, ox: 0, oz: 0 };
   readonly cables: [number, number, number, number][] = [];
 
   constructor(readonly mapa: MapaCrudo) {
@@ -39,7 +41,7 @@ export class Ciudad {
     this.ancho = Math.ceil((this.x1 - this.x0) / PASO); this.alto = Math.ceil((this.z1 - this.z0) / PASO);
     this.celdas = new Uint8Array(this.ancho * this.alto);
     for (const v of mapa.verdes) this.pintar(v.p, VERDE);
-    for (const c of mapa.calles) if (DE_AUTOS.has(c.t)) this.pintarCalle(c.p, c.a / 2);
+    for (const c of mapa.calles) if (DE_AUTOS.has(c.t)) this.pintarCalle(c.p, c.a / 2, CALLE); else if (c.t === 'pedestrian') this.pintarCalle(c.p, c.a / 2, PEATONAL);
     this.pintar(mapa.rio, SOLIDO);
     for (const e of mapa.edificios) this.pintar(e.p, SOLIDO | TAPA);
     this.adornar();
@@ -110,13 +112,13 @@ export class Ciudad {
   private marcarCirculo(x: number, z: number, r: number, v: number) {
     for (let j = Math.floor((z - r - this.z0) / PASO); j <= (z + r - this.z0) / PASO; j++)
       for (let i = Math.floor((x - r - this.x0) / PASO); i <= (x + r - this.x0) / PASO; i++)
-        if (i >= 0 && j >= 0 && i < this.ancho && j < this.alto && Math.hypot((i + 0.5) * PASO + this.x0 - x, (j + 0.5) * PASO + this.z0 - z) <= r) this.celdas[j * this.ancho + i] |= v;
+        if (i >= 0 && j >= 0 && i < this.ancho && j < this.alto && Math.hypot((i + 0.5) * PASO + this.x0 - x, (j + 0.5) * PASO + this.z0 - z) <= r) { const c = j * this.ancho + i; if (v) this.celdas[c] |= v; else this.celdas[c] &= ~SOLIDO; }   // v = 0: despeja
   }
-  private pintarCalle(p: number[], medio: number) {
+  private pintarCalle(p: number[], medio: number, v: number) {
     for (let k = 0; k + 3 < p.length; k += 2) {
       const [ax, az, bx, bz] = p.slice(k, k + 4), l = Math.hypot(bx - ax, bz - az) || 1;
       const nx = (-(bz - az) / l) * medio, nz = ((bx - ax) / l) * medio;
-      this.pintar([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], CALLE);
+      this.pintar([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz], v);
     }
   }
   private pintar(p: number[], v: number) {
@@ -137,13 +139,19 @@ export class Ciudad {
     }
   }
 
-  private adornar() {
-    const a = this.mapa.lugares.find((l) => l.n === 'Monumento Andrés Guacurarí');
-    busca: if (a) for (let r = 0; r < 60; r++) for (let k = 0; k < 24; k++) {   // el pedestal, en tierra firme
-      const x = a.x + Math.cos(k / 3.82) * r, z = a.z + Math.sin(k / 3.82) * r;
-      if (!this.entra(x, z, 4) || this.en(x, z) & CALLE) continue;
-      this.adornos.push({ t: 'estatua', x, z, r: Math.PI * 1.15, e: 0 }); this.marcarCirculo(x, z, 2.7, SOLIDO); break busca;
+  /** La plataforma del monumento a Andresito está sobre el río: se abre el paso por un puente hasta la orilla. */
+  private hacerMuelle() {
+    const a = this.mapa.lugares.find((l) => l.n === 'Monumento Andrés Guacurarí'); if (!a) return;
+    const { x, z } = a, r = 13.5, m = this.muelle; Object.assign(m, { x, z, r });
+    busca: for (let d = r + 3; d < 90; d += 0.5) for (let k = 0; k < 120; k++) {
+      const px = x + Math.cos(k / 19.1) * d, pz = z + Math.sin(k / 19.1) * d; if (this.entra(px, pz, 2)) { m.ox = px; m.oz = pz; break busca; }
     }
+    const largo = Math.hypot(m.ox - x, m.oz - z); for (let d = 0; d <= largo; d += 0.4) this.marcarCirculo(x + ((m.ox - x) * d) / largo, z + ((m.oz - z) * d) / largo, 1.9, 0);
+    this.marcarCirculo(x, z, r - 0.2, 0); this.marcarCirculo(x, z, 5.7, SOLIDO);
+    this.adornos.push({ t: 'estatua', x, z, r: Math.atan2(m.ox - x, m.oz - z), e: 0 });
+  }
+  private adornar() {
+    this.hacerMuelle();
     const r = crearAzar(1870);   // año de la fundación de Posadas: la ciudad sale siempre igual
     const poner = (t: Adorno['t'], x: number, z: number, rumbo: number, radio: number, e = r()) => {
       if (!this.entra(x, z, radio + 0.3)) return false;

@@ -33,7 +33,7 @@ async function preparar() {
   const crudo = (await (await fetch(`${import.meta.env.BASE_URL}mapa/posadas.json`)).json()) as MapaCrudo, ciudad = new Ciudad(crudo); prepararVision(); const escena = new Escena($<HTMLCanvasElement>('lienzo'));
   const horda = new Horda(escena), gente = new Gente(escena), ciudad3d = new Ciudad3D(escena, ciudad); await Promise.all([ciudad3d.crear(), horda.cargar(), gente.cargar()]);
   const lugares = {} as Record<IdLugar, { x: number; z: number }>; for (const k of Object.keys(LUGARES) as IdLugar[]) lugares[k] = ciudad.lugar(LUGARES[k].osm);
-  const est = ciudad.adornos.find((a) => a.t === 'estatua')!; gente.estatua(est.x, est.z, est.r);
+  const est = ciudad.adornos.find((a) => a.t === 'estatua')!;
   return { estatua: est, ciudad, escena, horda, gente, ciudad3d, sangre: new Sangre(escena), lugares };
 }
 const listo = preparar();

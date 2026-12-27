@@ -14,7 +14,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
 import { oscuridad } from '../reglas/mundo';
-import { corte } from './corte';
+import { alturas, corte } from './corte';
 
 const mezcla = (a: Color3, b: Color3, t: number) => Color3.Lerp(a, b, t);
 const LINTERNAS = 3, INCLINA = 0.72, INCLINA_CERCA = 0.4;   // de lejos se mira más desde arriba; de cerca, más a la altura de la calle
@@ -25,6 +25,8 @@ export class Escena {
   readonly motor: Engine; readonly escena: Scene; readonly camara: TargetCamera; readonly sombras: ShadowGenerator;
   readonly linternas: SpotLight[] = [];
   private sol: DirectionalLight; private cielo: HemisphericLight; private filtro: DefaultRenderingPipeline;
+  /** Reflejos pintados: de noche se apagan. */
+  readonly brillos: { level: number }[] = [];
   giro = Math.PI / 4; giroMeta = Math.PI / 4; distancia = 20; distanciaMeta = 20; private temblor = 0;
   private lento = 0; private calidad = 1;
 
@@ -67,7 +69,7 @@ export class Escena {
     const c = Math.min(1, Math.max(0, (this.distancia - 8) / 15)), incl = INCLINA_CERCA + (INCLINA - INCLINA_CERCA) * c, alto = Math.sin(incl) * this.distancia + 1 - c, lejos = Math.cos(incl) * this.distancia;
     this.camara.position.set(x - Math.sin(this.giro) * lejos + t(), alto + t(), z - Math.cos(this.giro) * lejos + t());
     this.camara.setTarget(new Vector3(x, y + (1 - c) * 0.9, z));
-    corte.jugador.set(x, 0, z); corte.camara.copyFrom(this.camara.position); corte.radio = 5 + this.distancia * 0.09;
+    corte.jugador.set(x, 0, z); corte.camara.copyFrom(this.camara.position); corte.radio = 5 + this.distancia * 0.09; corte.ancho = 1 / this.camara.getProjectionMatrix().m[0]; alturas.avanzar(dt);
     this.revisarCercanas(x, z);
     // la sombra acompaña, a saltitos, para que no tiemble
     const q = 2, sx = Math.round(x / q) * q, sz = Math.round(z / q) * q; this.sol.position.set(sx - this.sol.direction.x * 110, -this.sol.direction.y * 110, sz - this.sol.direction.z * 110);
@@ -82,6 +84,7 @@ export class Escena {
     this.cielo.groundColor = mezcla(new Color3(0.56, 0.47, 0.4), new Color3(0.05, 0.06, 0.1), n); this.cielo.intensity = 1.25 * (1 - n) + 0.62 * n;
     const c = mezcla(mezcla(new Color3(0.66, 0.7, 0.72), new Color3(0.72, 0.5, 0.38), calido), new Color3(0.015, 0.022, 0.045), n);
     e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1); e.fogDensity = 0.0045 + 0.006 * n; this.sombras.setDarkness(0.2 + 0.15 * n);
+    for (const b of this.brillos) b.level = 0.06 + 0.4 * (1 - n);
     const p = this.filtro.imageProcessing; p.exposure = 2.05 - 0.2 * n; p.contrast = 1.12 + 0.08 * n; p.vignetteWeight = 1.3 + n * 2.7 + herida * 5; p.vignetteColor = new Color4(0.35 * herida, 0, 0, 1);
     return n;
   }
