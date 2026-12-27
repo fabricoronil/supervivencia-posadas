@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Tierra Colorada</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23231512'/><circle cx='16' cy='16' r='8' fill='%23b3472a'/></svg>" />
+  <script type="module" crossorigin src="./assets/index-CTWymYoA.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-xOud7ypa.css">
+</head>
+<body>
+  <canvas id="lienzo"></canvas>
+  <div id="nombres"></div>
+
+  <section id="hud" hidden>
+    <div id="misiones" class="caja"></div>
+    <div id="reloj"><b id="hora"></b><span id="dia"></span><span id="sala"></span></div>
+    <div id="avisos" aria-live="polite"></div>
+    <div id="estado"></div>
+    <div id="accion" hidden></div>
+    <canvas id="minimapa" width="360" height="360"></canvas>
+    <div id="arma"></div>
+    <div id="bolsillos" class="caja" hidden>
+      <div id="suelo" hidden><header><b id="suelo-nombre"></b><button id="todo">Agarrar todo</button></header><div id="suelo-cosas" class="cosas"></div></div>
+      <div><header><b>Mochila</b><span id="peso"></span></header><div id="mochila" class="cosas"></div><p class="ayuda">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
+    </div>
+    <div id="mapa" hidden><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><p>Rojo: vos · Celeste: los demás · Amarillo: misiones — <b>M</b> para cerrar</p></div>
+  </section>
+
+  <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar en la plaza</button></section>
+
+  <section id="pausa" hidden><div class="caja panel">
+    <h2>Pausa</h2><p>La partida sigue corriendo: los zombis no esperan.</p>
+    <button id="seguir" class="grande">Seguir jugando</button>
+    <button id="invitar">Invitar a otros</button><div id="invitacion" hidden><p>Pasales este enlace o el código <b id="codigo"></b>. Mientras juegan, no cierres esta pestaña.</p><div class="fila"><input id="enlace" readonly /><button id="copiar">Copiar</button></div></div>
+    <button id="sonido-boton">Sonido: sí</button><button id="salir">Salir de la partida</button>
+    <div class="teclas"></div>
+  </div></section>
+
+  <main id="menu">
+    <div class="panel">
+      <h1>Tierra Colorada</h1><p class="bajada">Posadas quedó vacía. Bueno, casi.</p>
+      <label>Tu nombre<input id="nombre" maxlength="16" autocomplete="off" /></label>
+      <div class="rotulo">Tu personaje</div><div id="personajes" role="radiogroup"></div>
+      <button id="solo" class="grande">Jugar solo</button>
+      <button id="hospedar">Crear partida para jugar con otros</button>
+      <form id="entrar" class="fila"><input id="sala-codigo" placeholder="Código de la partida" maxlength="8" autocomplete="off" aria-label="Código de la partida" /><button>Entrar</button></form>
+      <p id="menu-aviso" role="status"></p>
+      <div class="teclas"></div>
+      <p class="creditos">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Personajes: Microsoft Rocketbox (MIT) · Texturas y objetos: Poly Haven (CC0)</p>
+    </div>
+  </main>
+  <div id="atribucion">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+</body>
+</html>
