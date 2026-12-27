@@ -40,8 +40,11 @@ export class Tactil {
   private vigilia: WakeLockSentinel | null = null;
   private base = document.createElement('div');
 
-  /** `alPellizcar` recibe cuánto se alejan o acercan los dedos: más de 1 es alejar la cámara. */
-  constructor(private alPellizcar: (k: number) => void) {
+  /**
+   * `alPellizcar` recibe cuánto se alejan o acercan los dedos: más de 1 es alejar la cámara.
+   * `alEmpezar` avisa que arranca una partida en el celular, para mirar más de cerca.
+   */
+  constructor(private alPellizcar: (k: number) => void, alEmpezar: () => void) {
     this.armar();
     this.poner(matchMedia('(pointer: coarse)').matches);
     const segun = (e: PointerEvent) => {
@@ -50,7 +53,7 @@ export class Tactil {
     };
     addEventListener('pointerdown', segun, { capture: true });
     addEventListener('pointermove', segun, { capture: true });
-    new MutationObserver(() => this.alCambiarPartida()).observe($('hud'), { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => { this.alCambiarPartida(); if (this.jugando) alEmpezar(); }).observe($('hud'), { attributes: true, attributeFilter: ['hidden'] });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.soltar(); else void this.noDormir(); });
   }
 

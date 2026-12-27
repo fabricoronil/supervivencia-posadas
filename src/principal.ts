@@ -45,12 +45,12 @@ listo.then(({ estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }
   const teclas = new Set<string>(), raton = { x: 0, y: 0, abajo: false, movido: false }; const hud = new Hud(ciudad, lugares, (o) => { partida?.orden(o); sonido.revisar(); });
   const aparicion = new Aparicion(ciudad, hud, lugares); $<HTMLButtonElement>('donde-boton').disabled = false;
   const acercar = (k: number) => { escena.distanciaMeta = Math.max(9, Math.min(38, escena.distanciaMeta * k)); };
-  const tactil = new Tactil(acercar); addEventListener('pointerup', () => sonido.despertar());
+  const tactil = new Tactil(acercar, () => { escena.distanciaMeta = 14; }); addEventListener('pointerup', () => sonido.despertar());
   const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
 
   // ---------- entrar y salir de una partida
   const empezar = (p: Partida) => {
-    partida = p; foto = null; escena.giro = escena.giroMeta = Math.PI / 4; escena.distancia = escena.distanciaMeta = tactil.activo ? 14 : 20; situado = false; yo.luz = false; p.alFoto = recibir; p.alCortar = (m) => { terminar(); avisoMenu(m); }; sonido.arrancar();
+    partida = p; foto = null; escena.giro = escena.giroMeta = Math.PI / 4; escena.distancia = escena.distanciaMeta = 20; situado = false; yo.luz = false; p.alFoto = recibir; p.alCortar = (m) => { terminar(); avisoMenu(m); }; sonido.arrancar();
     $('menu').hidden = true; $('hud').hidden = false; $('pausa').hidden = true; $('invitacion').hidden = true; $('invitar').hidden = false; ponerSala(); $('lienzo').focus(); localStorage.setItem('modelo', String(modelo)); localStorage.setItem('nombre', $<HTMLInputElement>('nombre').value);
   };
   const terminar = () => {
