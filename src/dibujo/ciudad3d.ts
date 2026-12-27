@@ -19,7 +19,7 @@ import { armarSuelo } from './suelo';
 import { crearAtlas } from './ciudad/atlas';
 import { levantarAndresito } from './ciudad/andresito';
 import { plantar } from './ciudad/arboles';
-import { nuevasCalles, trazar } from './ciudad/calles';
+import { nuevasCalles, trazar, uvSuelo } from './ciudad/calles';
 import { levantar, nuevasCapas } from './ciudad/edificios';
 import { levantarHitos } from './ciudad/hitos';
 import { Malla, TROZO, Trozos } from './ciudad/malla';
@@ -57,8 +57,8 @@ export class Ciudad3D {
 
     const c = nuevasCapas(), { tanques, franjas } = levantar(this.ciudad, atlas, c, plano); levantarHitos(this.ciudad, atlas, c, plano, franjas);
     // vereda desde cada frente hasta la calle, así no queda tierra pelada contra las paredes
-    const pegada = new Trozos(); for (const [l, w] of franjas) { const q = [l.p(-0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, w), l.p(-0.3, 0.047, w)], m = pegada.en(q[0][0], q[0][2]), i = q.map((p, k) => m.punto(...p, 0, 1, 0, (k === 1 || k === 2 ? l.largo : 0) / 2.4, (k > 1 ? w : 0) / 2.4, [0.78, 0.75, 0.7])); m.i.push(i[0], i[2], i[1], i[0], i[3], i[2]); }
-    pegada.crear('vereda pegada', piso('vereda pegada', 'cemento', 1.45), e);
+    const pegada = new Trozos(); for (const [l, w] of franjas) { const q = [l.p(-0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, -0.2), l.p(l.largo + 0.3, 0.047, w), l.p(-0.3, 0.047, w)], m = pegada.en(q[0][0], q[0][2]), i = q.map((p, k) => m.punto(...p, 0, 1, 0, ...uvSuelo(p[0], p[2], 2.4), [0.82, 0.8, 0.76])); m.i.push(i[0], i[2], i[1], i[0], i[3], i[2]); }
+    pegada.crear('vereda pegada', piso('vereda pegada', 'cemento', 1.35), e);
     // cada textura se lleva a un gris parejo, así el color que se ve es el de ajustes.ts
     const obra = (n: string, tex: string, k: number, relieve: boolean) => { const m = this.material(n, tex, 1, relieve); m.diffuseTexture!.level = k; m.backFaceCulling = false; new CorteDeVista(m, 'edificio'); return m; };
     const detalleObra = conAtlas('detalle'); new CorteDeVista(detalleObra, 'edificio');

@@ -16,12 +16,13 @@ function* tramos(p: number[]) { let s0 = 0; for (let k = 0; k + 3 < p.length; k 
 type Tramo = { ax: number; az: number; ux: number; uz: number; l: number; s0: number };
 /** El piso se pinta según el lugar del mapa y no según cada calle: así dos calles que se cruzan no hacen costura. */
 const GIRO = (83 * Math.PI) / 180, COS = Math.cos(GIRO), SEN = Math.sin(GIRO);   // el rumbo de la cuadrícula del centro
+export const uvSuelo = (x: number, z: number, metros: number): [number, number] => [(x * COS + z * SEN) / metros, (z * COS - x * SEN) / metros];
 const desgaste = ruido(63);
 /** Una franja a lo largo de la calle, entre las distancias o0 y o1 del eje (positivo: a la izquierda). */
 function franja(m: Malla, t: Tramo, s0: number, s1: number, o0: number, o1: number, y: number, metros: number, c0: readonly number[], c1 = c0) {
   const punto = (s: number, o: number, c: readonly number[]) => {
     const x = t.ax + t.ux * s - t.uz * o, z = t.az + t.uz * s + t.ux * o, k = 0.9 + desgaste(x / 17, z / 17) * 0.2;
-    return m.punto(x, y, z, 0, 1, 0, (x * COS + z * SEN) / metros, (z * COS - x * SEN) / metros, [c[0] * k, c[1] * k, c[2] * k, c[3] ?? 1]);
+    return m.punto(x, y, z, 0, 1, 0, ...uvSuelo(x, z, metros), [c[0] * k, c[1] * k, c[2] * k, c[3] ?? 1]);
   };
   const a = punto(s0, o0, c0), b = punto(s1, o0, c0), c = punto(s1, o1, c1), d = punto(s0, o1, c1);
   if (o1 > o0) m.i.push(a, b, c, a, c, d); else m.i.push(a, c, b, a, d, c);
