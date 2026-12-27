@@ -1,11 +1,11 @@
-# Tierra Colorada
+# Tierra Colorada: Posadas, Misiones
 
 Un juego de supervivencia con zombis en Posadas, Misiones. Se juega en el navegador, solo o con otros.
 Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo entre varios.
 
 **Jugalo acá: https://fabricoronil.github.io/supervivencia-posadas/** (en una computadora, con teclado y mouse)
 
-*(El nombre es provisorio. Se cambia en `index.html`.)*
+*(El nombre se cambia en `index.html`.)*
 
 ## Qué se puede hacer hoy
 
