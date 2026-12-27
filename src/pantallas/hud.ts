@@ -3,16 +3,21 @@ import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from '../reglas/
 import type { Foto, Orden } from '../reglas/mundo';
 import { Mapa, type Base, type Marca } from './mapas';
 import { BOTIN, objeto, PESO_MAXIMO, pesoDe, type Cosa } from '../reglas/objetos';
+import { Guia } from './guia';
+import { GRUPOS, mejora, ordenada, sirve } from './mochila';
+import { Rapido } from './rapido';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
-export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['E', 'revisar'], ['V', 'subir o bajar del auto'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila'], ['F', 'linterna'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda', 'acercar'], ['Esc', 'pausa e invitar']];
+export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila'], ['F', 'linterna'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda', 'acercar'], ['Esc', 'pausa e invitar']];
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */
 export class Hud {
   sigo = ''; readonly fondo: HTMLCanvasElement; private firma = ''; private firmaM = ''; private esc: number; mochilaAbierta = false; mapaAbierto = false;
+  private rapido = new Rapido(); private guia: Guia;
   private base: Base; private mini: Mapa; private grande: Mapa;
   constructor(private ciudad: Ciudad, private lugares: Record<IdLugar, { x: number; z: number }>, private orden: (o: Orden) => void) {
+    this.guia = new Guia(ciudad, lugares);
     this.esc = 2800 / (ciudad.x1 - ciudad.x0); this.fondo = this.pintarMapa();
     const calles: Base['calles'] = []; for (const c of ciudad.mapa.calles) if (c.n) for (let i = 0; i + 3 < c.p.length; i += 2) { const [ax, az, bx, bz] = c.p.slice(i, i + 4), largo = Math.hypot(bx - ax, bz - az); if (largo > 25) calles.push({ x: (ax + bx) / 2, z: (az + bz) / 2, a: Math.atan2(bz - az, bx - ax), n: c.n, largo }); }
     this.base = { fondo: this.fondo, esc: this.esc, x0: ciudad.x0, z1: ciudad.z1, calles: calles.sort((a, b) => b.largo - a.largo), marca: null, alMarcar: () => {} };
@@ -34,26 +39,34 @@ export class Hud {
   aMapa(x: number, z: number): [number, number] { return [(x - this.ciudad.x0) * this.esc, (this.ciudad.z1 - z) * this.esc]; }
   /** Adónde hay que ir para la misión que se está siguiendo. */
   destino(ms: Avance[]): { x: number; z: number; nombre: string } | null {
-    const a = ms.find((m) => m.id === this.sigo && !m.hecha), p = a && MISIONES.find((m) => m.id === a.id)!.pasos[a.paso]; if (!p || !('lugar' in p) || !p.lugar) return null; return { ...this.lugares[p.lugar], nombre: LUGARES[p.lugar].nombre };
+    const a = ms.find((m) => m.id === this.sigo && !m.hecha); return this.guia.destino(a);
   }
   actualizar(f: Foto, yoId: string, x: number, z: number, giro: number, mira: number) {
     const h = Math.floor(f.hora), m = Math.floor((f.hora - h) * 60); $('hora').textContent = `${h}:${String(m - (m % 5)).padStart(2, '0')}`; $('dia').textContent = `Día ${f.dia}`;
-    if (f.yo) this.estado(f); this.misiones(f.misiones); this.mapas(f, yoId, { x, z, giro, mira });
+    if (f.yo) this.estado(f);
+    this.guia.mirar(f, x, z); this.misiones(f.misiones); this.guia.dibujar(this.destino(f.misiones), giro);
+    this.mapas(f, yoId, { x, z, giro, mira });
   }
   private estado(f: Foto) {
     const y = f.yo!, filas: [string, number, string][] = [['Vida', y.vida, '#c8452f'], ['Hambre', y.hambre, '#c98d3f'], ['Sed', y.sed, '#4f93b8'], ['Aire', y.aguante, '#9aa96b']], firma = JSON.stringify([filas.map((q) => Math.round(q[1])), y.sangra]);
     const c = $('estado'); if (c.dataset.f !== firma) { c.dataset.f = firma; c.replaceChildren(...(y.sangra ? [nuevo('div', 'sangra', 'Sangrando: usá una venda')] : []), ...filas.flatMap(([n, v, col]) => { const i = nuevo('i'), u = nuevo('u'); u.style.cssText = `width:${v}%;background:${col}`; i.append(u); i.title = String(Math.round(v)); return [nuevo('span', v < 25 ? 'bajo' : '', n), i]; })); }
+    this.rapido.actualizar(y);
     const a = y.mochila[y.arma]; $('arma').textContent = a ? `${objeto(a.o).icono} ${objeto(a.o).nombre} · ${Math.round(((a.uso ?? 0) / objeto(a.o).arma!.golpes) * 100)}%` : '✊ A mano limpia';
     this.abierto = y.abierto?.id ?? -1; $('bolsillos').hidden = !(this.mochilaAbierta || y.abierto); $('suelo').hidden = !y.abierto;
     const fi = JSON.stringify([y.mochila, y.arma, y.abierto]); if (fi === this.firma) return; this.firma = fi;
     const boton = (q: Cosa, extra = '') => { const b = nuevo('button'), o = objeto(q.o); b.append(nuevo('span', '', o.icono), nuevo('span', '', o.nombre + (q.n > 1 ? ` ×${q.n}` : '')), nuevo('small', '', extra)); return b; };
-    if (y.abierto) { const id = y.abierto.id; $('suelo-nombre').textContent = BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso'; $('suelo-cosas').replaceChildren(...y.abierto.cosas.map((q) => { const b = boton(q, `${objeto(q.o).peso * q.n} kg`); b.onclick = () => this.orden({ o: 'tomar', id, cosa: q.o }); return b; })); }
+    if (y.abierto) { const id = y.abierto.id; $('suelo-nombre').textContent = BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso'; $('suelo-cosas').replaceChildren(...y.abierto.cosas.map((q) => { const pide = this.pide.includes(q.o), mejor = !!objeto(q.o).arma && mejora(q.o, a), b = boton(q, mejor ? `mejor · daño ${objeto(q.o).arma!.dano}` : pide ? `★ ${sirve(q)}` : sirve(q)); b.classList.toggle('mejor', mejor); b.classList.toggle('pedida', pide); b.onclick = () => this.orden({ o: 'tomar', id, cosa: q.o }); return b; })); }
+    $('peso').classList.toggle('lleno', pesoDe(y.mochila) > PESO_MAXIMO * 0.85);
     $('peso').textContent = `${pesoDe(y.mochila).toFixed(1)} / ${PESO_MAXIMO} kg`;
-    $('mochila').replaceChildren(...y.mochila.flatMap((q, i) => { const o = objeto(q.o), b = boton(q, o.arma ? (y.arma === i ? 'en la mano' : 'empuñar') : [o.come && o.come > 0 && 'comer', o.toma && o.toma > 0 && 'tomar', (o.cura || o.venda) && 'curarse'].filter(Boolean)[0] || 'misión'); if (y.arma === i) b.classList.add('puesta'); b.onclick = () => this.orden({ o: 'usar', i }); b.oncontextmenu = (e) => { e.preventDefault(); if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i }); }; const d = nuevo('button', 'dejar', 'Dejar'); d.ariaLabel = `Dejar ${o.nombre}`; d.onclick = () => this.orden({ o: 'dejar', i }); return [b, d]; }));
+    $('mochila').replaceChildren(...ordenada(y.mochila).flatMap(({ c: q, i, g }, k, l) => { const o = objeto(q.o), b = boton(q, (y.arma === i ? 'en la mano · ' : '') + sirve(q)), titulo = k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]; if (y.arma === i) b.classList.add('puesta'); b.onclick = () => this.orden({ o: 'usar', i }); b.oncontextmenu = (e) => { e.preventDefault(); if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i }); }; const d = nuevo('button', 'dejar', 'Dejar'); d.ariaLabel = `Dejar ${o.nombre}`; d.onclick = () => this.orden({ o: 'dejar', i }); return [...titulo, b, d]; }));
   }
+  /** Lo que pide el paso de la misión que se sigue. */
+  private pide: string[] = [];
   private misiones(l: Avance[]) {
     const activas = l.filter((a) => !a.hecha && (() => { const r = MISIONES.find((m) => m.id === a.id)!.requiere; return !r || l.find((q) => q.id === r)!.hecha; })());
     if (!activas.some((a) => a.id === this.sigo)) this.sigo = activas[0]?.id ?? '';
+    const sigue = activas.find((a) => a.id === this.sigo), paso = sigue && MISIONES.find((m) => m.id === sigue.id)!.pasos[sigue.paso];
+    this.pide = paso && 'cosas' in paso ? paso.cosas : [];
     const firma = JSON.stringify([activas, this.sigo]); if (firma === this.firmaM) return; this.firmaM = firma; const c = $('misiones');
     if (!activas.length) { c.replaceChildren(nuevo('h3', '', 'Cumplieron todas las misiones')); return; }
     c.replaceChildren(...activas.map((a) => { const m = MISIONES.find((q) => q.id === a.id)!, p = m.pasos[a.paso], art = nuevo('article', a.id === this.sigo ? 'sigo' : ''), t = nuevo('p', '', p.texto), meta = metaDe(p); if (meta > 1) t.prepend(nuevo('span', 'cuanto', `${a.cuenta}/${meta}${p.tipo === 'aguantar' ? ' s' : ''}`)); art.append(nuevo('h3', '', m.nombre)); if (a.id === this.sigo) art.append(nuevo('p', 'cuento', m.cuento)); art.append(t); art.onclick = () => { this.sigo = a.id; this.firmaM = ''; }; return art; }));

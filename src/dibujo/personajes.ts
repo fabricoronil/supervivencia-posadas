@@ -82,7 +82,6 @@ export class Horda {
     const q = new Zombi3D(id, i, m, x, z); this.vivos.set(id, q); return q;
   }
   quitar(id: number) { const z = this.vivos.get(id); if (!z) return; this.e.sombras.removeShadowCaster(z.malla, false); z.malla.dispose(); this.vivos.delete(id); }
-  golpeado(x: number, z: number) { let cual: Zombi3D | undefined, d = 1.2; for (const q of this.vivos.values()) { const k = Math.hypot(q.x - x, q.z - z); if (k < d) { d = k; cual = q; } } cual?.sacudir(); }
   animar(dt: number) { this.t += dt; for (const m of this.modelos) m.manager.time = this.t; for (const z of this.vivos.values()) z.animar(dt, this.t); }
 }
 export class Zombi3D {
