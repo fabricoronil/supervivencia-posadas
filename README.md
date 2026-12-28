@@ -47,9 +47,9 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 |---|---|
 | W A S D | moverse |
 | Shift | correr (hace ruido y cansa) |
-| Mouse | mirar: lo que queda a la espalda está oscuro y no se ve quién se mueve |
+| Mouse | mirar: lo que queda a la espalda o detrás de una pared está oscuro y no se ve quién se mueve |
 | Clic (o espacio) | golpear hacia donde apunta el mouse |
-| R (o clic derecho) | empujar para hacer lugar |
+| R (o clic derecho corto) | empujar para hacer lugar |
 | E | revisar; otra vez, agarrar todo |
 | 1, 2, 3 | comer, tomar, curarse |
 | 4 | cambiar de arma |
@@ -61,8 +61,9 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | M | mapa grande |
 | N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
+| Clic derecho, mantener y arrastrar (touchpad: dos dedos) | girar la cámara en 360° e inclinarla; tiene un tope para que nunca se vea desde más arriba |
 | Q / C | girar la vista |
-| Rueda, + y −, o los botones de la izquierda | acercar o alejar la cámara; queda como la dejaste (de cerca, baja a la calle) |
+| Rueda (touchpad: pellizcar), + y −, o los botones de la izquierda | acercar o alejar la cámara; queda como la dejaste (de cerca, baja a la calle) |
 | Esc | pausa e invitar |
 
 ### En el celular
@@ -84,6 +85,7 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | 🔊 | silenciar |
 | Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
 | Pellizcar a la derecha | acercar o alejar |
+| Dos dedos juntos a la derecha | girar e inclinar la cámara |
 
 En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone, tocá *Compartir → Agregar a inicio* y abrilo desde ahí. Si creaste la partida desde el celular, no cambies de aplicación mientras juegan: el celular la frena.
 
@@ -184,6 +186,8 @@ Se puede entrar a unas 1.200 casas y a unos 380 edificios importantes: la Catedr
 | Cómo se ve cada mueble | `src/dibujo/ciudad/muebles.ts`: una función por mueble |
 | Paredes, pisos, puertas y marcos | `src/dibujo/ciudad/interiores.ts` |
 | Cómo se abre el techo y bajan las paredes | `src/dibujo/corte.ts` |
+| Hasta dónde ve el personaje, y qué tan oscuro queda lo que no ve | `src/reglas/campo.ts` y `src/dibujo/vision.ts` |
+| La cámara con mouse y touchpad | `src/pantallas/camara.ts` |
 
 Las puertas se abren y se cierran con la **E** (o tocando el cartel). Cerradas frenan a los zombis y no dejan ver; si te persiguen, las golpean hasta romperlas.
 

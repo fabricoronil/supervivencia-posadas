@@ -13,8 +13,8 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { crearAzar, elegir, entre } from '../../reglas/azar';
 import type { Ciudad } from '../../reglas/ciudad';
 import { ABIERTA, alBorde, CERRADA, ROTA, superficie, VANO, type Interior, type Puerta, type Uso } from '../../reglas/interiores';
-import { ALTA, alturas, casa, CorteDeVista, MuroQueBaja, topeDeMuro, VANOS } from '../corte';
-import type { Escena } from '../escena';
+import { ALTA, alturas, BAJA, casa, CorteDeVista, MuebleCortado, MuroCortado, MuroQueBaja, topeDeMuro, VANOS } from '../corte';
+import { BAJO_TECHO, type Escena } from '../escena';
 import type { RGB } from './ajustes';
 import type { Atlas } from './atlas';
 import { Lado, Malla, obra, Trozos } from './malla';
@@ -31,16 +31,22 @@ class Paredes extends Malla {
   dato: number[] = []; ahora: [number, number, number] = [0, 0, 0];
   override punto(...a: Parameters<Malla['punto']>) { this.dato.push(...this.ahora); return super.punto(...a); }
 }
-interface Armada { mallas: Mesh[]; dentro: boolean }
+interface Armada { mallas: Mesh[]; dentro: boolean; cortada: boolean }
 interface Hoja { nodo: TransformNode; malla: Mesh; giro: number; cae: number }
 
 export class Interiores3D {
   private armadas = new Map<number, Armada>(); private hojas = new Map<number, Hoja>(); private espera = 0; private ultima: Interior | null = null;
-  private muro: StandardMaterial; private mueble: StandardMaterial; private suelos: Record<Suelo, StandardMaterial>; private moldes: Mesh[];
+  private muro: StandardMaterial; private mueble: StandardMaterial; private puerta: StandardMaterial; private muroBajo: StandardMaterial; private muebleBajo: StandardMaterial;
+  /** Para el estreno: dibuja las casas cortadas aunque no tapen a nadie. */
+  todasCortadas = false;
+  private suelos: Record<Suelo, StandardMaterial>; private moldes: Mesh[];
   constructor(private e: Escena, private ciudad: Ciudad, atlas: Atlas) {
     const mat = (n: string) => { const m = new StandardMaterial(n, e.escena); m.diffuseColor = new Color3(0.76, 0.76, 0.76); m.specularColor = new Color3(0.05, 0.05, 0.05); m.maxSimultaneousLights = 5; m.backFaceCulling = false; return m; };
     this.muro = mat('muro de adentro'); new MuroQueBaja(this.muro);
     this.mueble = mat('mueble'); this.mueble.emissiveColor = new Color3(0.03, 0.03, 0.03); new CorteDeVista(this.mueble);
+    this.puerta = mat('puerta de adentro'); this.puerta.emissiveColor = new Color3(0.03, 0.03, 0.03); new CorteDeVista(this.puerta);
+    this.muroBajo = mat('muro de adentro cortado'); new MuroCortado(this.muroBajo);
+    this.muebleBajo = mat('mueble cortado'); new MuebleCortado(this.muebleBajo);
     const suelo = (n: Suelo, d: (g: CanvasRenderingContext2D) => void) => { const m = mat(`piso de ${n}`), t = new DynamicTexture(n, { width: 512, height: 512 }, e.escena, true); d(t.getContext() as unknown as CanvasRenderingContext2D); t.update(); t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; m.diffuseTexture = t; return m; };
     this.suelos = { madera: suelo('madera', pintarMadera), ceramica: suelo('ceramica', (g) => pintarBaldosas(g, 6, ['#d9d6cc', '#d2cec3', '#dedbd2'], '#a9a497')), mosaico: suelo('mosaico', (g) => pintarBaldosas(g, 8, ['#a9836a', '#c9b699'], '#8b7460')) };
     this.moldes = HOJAS.map((c, i) => this.hoja(c, i));
@@ -72,7 +78,7 @@ export class Interiores3D {
       for (const [y0, y1] of [[0.18, 0.92], [1.08, 1.94]]) for (const x of [0.12, w / 2 + 0.04]) m.cuadro([[x, y0, z * 0.034], [x + w / 2 - 0.16, y0, z * 0.034], [x + w / 2 - 0.16, y1, z * 0.034], [x, y1, z * 0.034]], [0, 0, z], NADA, claro);
       m.cuadro([[w - 0.14, 0.96, z * 0.06], [w - 0.05, 0.96, z * 0.06], [w - 0.05, 1.04, z * 0.06], [w - 0.14, 1.04, z * 0.06]], [0, 0, z], NADA, [0.85, 0.72, 0.35]);
     }
-    const q = this.malla(`hoja ${i}`, m, this.mueble); q.setEnabled(false); return q;
+    const q = this.malla(`hoja ${i}`, m, this.puerta); q.setEnabled(false); return q;
   }
 
   // ---------- cada cuadro
@@ -105,15 +111,17 @@ export class Interiores3D {
   }
   private mostrar(c: Interior, a: Armada, yo: { x: number; z: number }) {
     const mia = c === this.ultima, p = this.ciudad.puertas[c.puertas[0]];
-    // desde la calle solo se ve por la puerta, y nunca si el edificio está bajo (asomarían las paredes)
-    const ver = mia || (alturas.tope(alturas.de(c.p)) > ALTA + 0.4 && casa.vanos.some((v) => v[0] === p.x && v[1] === p.z) && Math.hypot(p.x - yo.x, p.z - yo.z) < 30);
+    // la que tapa al personaje se corta y muestra su planta; las demás, desde la calle, solo se ven por la puerta
+    const cortada = !mia && (this.todasCortadas || alturas.cortado(alturas.de(c.p)));
+    if (a.cortada !== cortada) { a.cortada = cortada; a.mallas[0].material = cortada ? this.muroBajo : this.muro; a.mallas[1].material = cortada ? this.muebleBajo : this.mueble; }
+    const ver = mia || cortada || (alturas.tope(alturas.de(c.p)) > ALTA + 0.4 && casa.vanos.some((v) => v[0] === p.x && v[1] === p.z) && Math.hypot(p.x - yo.x, p.z - yo.z) < 30);
     if (a.dentro !== ver) { a.dentro = ver; for (const m of a.mallas) m.setEnabled(ver); }
   }
 
   // ---------- puertas
   private colgar(p: Puerta) {
     const nodo = new TransformNode(`puerta ${p.id}`, this.e.escena), malla = this.moldes[p.calle ? p.id % HOJAS.length : 0].clone('hoja', nodo)!, e = this.ciudad.estadoPuerta(p.id);
-    malla.setEnabled(true);
+    malla.setEnabled(true); malla.layerMask |= BAJO_TECHO;
     nodo.position.set(p.x - (p.ux * VANO) / 2 + p.nx * (p.calle ? 0.02 : 0), PISO, p.z - (p.uz * VANO) / 2 + p.nz * (p.calle ? 0.02 : 0));
     nodo.rotation.y = Math.atan2(-p.uz, p.ux);
     this.hojas.set(p.id, { nodo, malla, giro: e === CERRADA ? 0 : 1, cae: e === ROTA ? 1 : 0 });
@@ -127,9 +135,9 @@ export class Interiores3D {
       const lado = Math.sign(p.ux * -p.nz + p.uz * p.nx) || 1;
       h.malla.rotation.y = lado * -h.giro * 1.5;
       h.malla.rotation.x = -lado * h.cae * 1.52; h.malla.position.y = h.cae * 0.05;
-      const tope = mia ? topeDeMuro(...this.medio(c, p), p.calle) : p.calle ? alturas.tope(alturas.de(c.p)) : ALTA;
+      const tope = mia ? topeDeMuro(...this.medio(c, p), p.calle) : a?.cortada ? BAJA : p.calle ? alturas.tope(alturas.de(c.p)) : ALTA;
       h.malla.scaling.y = h.cae > 0.5 ? 1 : Math.min(1, tope / ALTO_PUERTA);
-      h.nodo.setEnabled(p.calle ? tope > 2 || h.giro < 0.1 || mia : !!a?.dentro);   // en un edificio que bajó, una puerta abierta asomaría por el techo
+      h.nodo.setEnabled(p.calle ? tope > 2 || h.giro < 0.1 || mia || !!a?.cortada : !!a?.dentro);   // en un edificio que bajó, una puerta abierta asomaría por el techo
     }
   }
   /** Por dónde se mide la pared de una puerta: hacia dónde mira si es de calle, o su medio. */
@@ -155,8 +163,8 @@ export class Interiores3D {
     for (const m of c.muebles) dibujarMueble(cosas, m, PISO, c.rubro === 'farmacia' || c.clase === 'clinica');
     const dato = new Float32Array(muros.dato), mm = this.malla('paredes', muros, this.muro); mm.setVerticesData('muroDato', dato, false, 3);
     const mallas = [mm, this.malla('muebles', cosas, this.mueble), ...(Object.keys(pisos) as Suelo[]).filter((k) => pisos[k].i.length).map((k) => this.malla(`piso ${k}`, pisos[k], this.suelos[k]))];
-    for (const m of mallas) m.setEnabled(false);
-    this.armadas.set(c.id, { mallas, dentro: false });
+    for (const m of mallas) { m.setEnabled(false); m.layerMask |= BAJO_TECHO; }
+    this.armadas.set(c.id, { mallas, dentro: false, cortada: false });
   }
   private alfombra(c: Interior, m: Malla, q: Interior['cuartos'][number], r: () => number) {
     const a = q.u1 - q.u0, b = q.v1 - q.v0; if (Math.min(a, b) < 3) return;
@@ -172,7 +180,7 @@ export class Interiores3D {
     const g = calle ? 0.14 : 0.07, en = (s: number, y: number, o: number): [number, number, number] => [ax + ux * s + nx * o, y, az + uz * s + nz * o];
     const cara = (s0: number, s1: number, y0: number, y1: number, o: number, q: RGB, arriba = q) => { if (s1 - s0 > 0.01) m.cuadro([en(s0, y0, o), en(s1, y0, o), en(s1, y1, o), en(s0, y1, o)], [nx, 0, nz], NADA, q, arriba); };
     const oscuro: RGB = [color[0] * 0.72, color[1] * 0.68, color[2] * 0.62], canto: RGB = [0.83, 0.8, 0.74], tramo = (s0: number, s1: number) => {
-      m.ahora = dato(0); cara(s0, s1, PISO, 0.14, g + 0.015, [0.36, 0.27, 0.2]); cara(s0, s1, 0.14, 0.9, g, oscuro, color); cara(s0, s1, 0.9, ALTA, g, color);
+      m.ahora = dato(0); cara(s0, s1, PISO, 0.14, g + 0.015, [0.36, 0.27, 0.2]); cara(s0, s1, PISO, 0.9, g, oscuro, color); cara(s0, s1, 0.9, ALTA, g, color);
       m.cuadro([en(s0, ALTA, g), en(s1, ALTA, g), en(s1, ALTA, 0), en(s0, ALTA, 0)], [0, 1, 0], NADA, canto);
     };
     const vanos = c.puertas.map((id) => this.ciudad.puertas[id]).filter((p) => Math.abs((p.x - ax) * nx + (p.z - az) * nz) < 0.2 && Math.abs(p.ux * ux + p.uz * uz) > 0.9).map((p) => (p.x - ax) * ux + (p.z - az) * uz).filter((s) => s > 0.3 && s < largo - 0.3).sort((a, b) => a - b);

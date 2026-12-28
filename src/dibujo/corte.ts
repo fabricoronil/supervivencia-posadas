@@ -12,11 +12,12 @@ import type { Scene } from '@babylonjs/core/scene';
 
 /**
  * Para no perder de vista la calle, el edificio que la tapa baja ENTERO a planta baja, con su propio techo. El que
- * tapa justo al personaje baja hasta la cintura.
+ * tapa justo al personaje se corta a la cintura, como en un plano: se va el techo y quedan las paredes con su espesor
+ * y el piso (la "sección", que solo existe mientras está cortado).
  * Nunca se corta uno por la mitad. Los árboles que tapan se vuelven casi transparentes, también enteros.
  */
 export const PLANTA = 4.1;   // hasta dónde baja un edificio: la planta baja con sus carteles
-const CINTURA = 1.1;
+export const CINTURA = 1.1;
 export const corte = { jugador: new Vector3(), camara: new Vector3(0, 10, 0), radio: 7, ancho: 0.5 };
 
 /**
@@ -43,6 +44,8 @@ class Alturas {
   /** El número de un edificio según su contorno, y a qué altura está ahora (Infinity: entero). */
   de(p: number[]) { return this.lista.find((e) => e.p === p)?.id ?? 0; }
   tope(id: number) { const e = this.lista[id - 1]; return !e || e.tope >= e.alto ? Infinity : e.tope; }
+  /** ¿Está cortado a la cintura (o casi)? */
+  cortado(id: number) { return this.tope(id) < CINTURA + 0.4; }
   /** ¿Este edificio queda entre la cámara y lo que hay que ver? */
   private tapa(e: Alturas['lista'][number]) {
     const { jugador: j, camara: c } = corte, D = Math.hypot(c.x - j.x, c.z - j.z) || 1, ux = (c.x - j.x) / D, uz = (c.z - j.z) / D, baja = Math.max(0.2, c.y - PLANTA), m = e.meta < e.alto ? 1 : 0;   // m: margen, para que no suba y baje a cada paso
@@ -75,6 +78,7 @@ export const alturas = new Alturas();
 /**
  * Cada punto de un edificio lleva un número, "corteDato" = edificio × 4 + cómo se comporta al bajar:
  * 0 se corta a la altura de planta baja (paredes) · 1 baja con el techo · 2 desaparece (ventanas y balcones de arriba)
+ * 3 es la sección: solo se ve con el edificio cortado a la cintura
  */
 export class CorteDeVista extends MaterialPluginBase {
   constructor(m: Material, private modo: 'edificio' | 'arbol' | 'suelto' = 'suelto') { super(m, 'CorteDeVista', 200, { CORTEEDIFICIO: false, CORTEARBOL: false }, true, true); }
@@ -101,7 +105,7 @@ export class CorteDeVista extends MaterialPluginBase {
     if (tipo === 'vertex') return {
       CUSTOM_VERTEX_DEFINITIONS: `
       #ifdef CORTEEDIFICIO
-        attribute float corteDato; uniform highp sampler2D corteAlturas; varying vec3 vCorte; varying float vMia;
+        attribute float corteDato; uniform highp sampler2D corteAlturas; varying vec3 vCorte; varying float vMia; varying float vEntero;
       #endif
       #ifdef CORTEARBOL
         varying float vTapa;
@@ -109,12 +113,14 @@ export class CorteDeVista extends MaterialPluginBase {
       // se mueve al final, después de calcular la sombra: el techo que baja sigue iluminado como arriba
       CUSTOM_VERTEX_MAIN_END: `
       #ifdef CORTEEDIFICIO
-        { int id = int(corteDato + 0.5) / 4; float clase = corteDato - float(id * 4); if (clase > 1.5) clase = 1.6; vec4 q = texelFetch(corteAlturas, ivec2(id % ${LADO}, id / ${LADO}), 0);
+        { int id = int(corteDato + 0.5) / 4; float clase = corteDato - float(id * 4); bool seccion = clase > 2.5; if (seccion) clase = 0.5; else if (clase > 1.5) clase = 1.6; vec4 q = texelFetch(corteAlturas, ivec2(id % ${LADO}, id / ${LADO}), 0);
           vMia = id > 0 && id == int(corteMedidas.z + 0.5) ? corteMedidas.w : 0.0;
           float falta = id == 0 ? 0.0 : q.y - q.x;   // cuánto bajó
           vCorte = vec3(falta, clase > 1.5 && q.x < ${(PLANTA + 0.05).toFixed(2)} ? 2.0 : clase, vPositionW.y - q.x);
-          if (clase > 0.5 && clase < 1.5) {   // si baja hasta la cintura, el techo a dos aguas también se aplasta
-            float pico = max(0.0, vPositionW.y - q.y), k = clamp((q.x - 0.8) / (min(q.y, ${PLANTA.toFixed(2)}) - 0.8), 0.08, 1.0); vPositionW.y -= falta + (id == 0 ? 0.0 : pico * (1.0 - k)); gl_Position = viewProjection * vec4(vPositionW, 1.0); } }
+          float baja = min(q.y, ${PLANTA.toFixed(2)});
+          vEntero = id == 0 || q.x > baja - 0.01 ? 1.0 : clamp((q.x - ${CINTURA.toFixed(2)}) / max(0.1, baja - ${CINTURA.toFixed(2)}), 0.0, 1.0);   // 0: cortado a la cintura
+          if (seccion) { vCorte.z = -1.0; if (vEntero > 0.99) gl_Position = vec4(0.0, 0.0, -2.0, 1.0); else { if (vPositionW.y > 0.5) vPositionW.y = q.x; gl_Position = viewProjection * vec4(vPositionW, 1.0); } }
+          else if (clase > 0.5 && clase < 1.5) { vPositionW.y -= falta; gl_Position = viewProjection * vec4(vPositionW, 1.0); } }
       #endif
       #ifdef CORTEARBOL
         { vec2 h = corteCamara.xz - corteJugador.xz; float D = max(length(h), 0.01); h /= D; vec2 d = finalWorld[3].xz - corteJugador.xz; float s = dot(d, h), l = abs(d.x * h.y - d.y * h.x);
@@ -125,7 +131,7 @@ export class CorteDeVista extends MaterialPluginBase {
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
       #ifdef CORTEEDIFICIO
-        varying vec3 vCorte; varying float vMia;
+        varying vec3 vCorte; varying float vMia; varying float vEntero;
         bool enVano(vec4 v) { vec2 d = vPositionW.xz - v.xy; return abs(dot(d, v.zw)) < 0.63 && abs(dot(d, vec2(-v.w, v.z))) < 0.6; }
       #endif
       #ifdef CORTEARBOL
@@ -134,7 +140,8 @@ export class CorteDeVista extends MaterialPluginBase {
       CUSTOM_FRAGMENT_MAIN_BEGIN: `
       { float grano = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
         #ifdef CORTEEDIFICIO
-          if (vPositionW.y < 2.1 && vCorte.y < 0.5 && (${casa.vanos.map((_, i) => `enVano(corteVano${i})`).join(' || ')})) discard;
+          if (vEntero < 0.99 && vCorte.y > 0.75 && vCorte.y < 1.2 && grano >= vEntero) discard;   // el techo se deshace mientras baja
+          if (vPositionW.y < 2.1 && (vCorte.y < 0.45 || vCorte.y < 0.55 && vPositionW.y > 0.2) && (${casa.vanos.map((_, i) => `enVano(corteVano${i})`).join(' || ')})) discard;
           if (vMia > grano) {
             if (vCorte.y > 0.5) discard;   // el techo
             vec2 q = vPositionW.xz - corteCasa.xy, w = vec2(-corteCasa.w, corteCasa.z); float qa = dot(q, corteCasa.zw), qb = dot(q, w);
@@ -151,7 +158,8 @@ export class CorteDeVista extends MaterialPluginBase {
           #ifdef CORTEEDIFICIO
             if (vCorte.x > 0.001) a = 0.0;   // si ya bajó, no hace falta
           #endif
-          if (a > 0.6 && grano > smoothstep(0.7, 1.3, length(dq - a * eje))) discard;
+          // lo que no llega al pecho no esconde a nadie: queda entero
+          if (a > 0.6 && vPositionW.y > 1.15 && grano > smoothstep(0.7, 1.3, length(dq - a * eje))) discard;
         #endif
       }`,
       CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `
@@ -168,8 +176,9 @@ export class CorteDeVista extends MaterialPluginBase {
  * afuera), más 1 si es el dintel de una puerta, que al bajar la pared desaparece.
  */
 export class MuroQueBaja extends MaterialPluginBase {
-  constructor(m: Material) { super(m, 'MuroQueBaja', 201, {}, true, true); }
+  constructor(m: Material, nombre = 'MuroQueBaja') { super(m, nombre, 201, {}, true, true); }
   getClassName() { return 'MuroQueBaja'; }
+  protected tope() { return `mix(${ALTA.toFixed(2)}, ${BAJA.toFixed(2)}, smoothstep(0.0, 0.7, adelante))`; }
   getAttributes(a: string[]) { a.push('muroDato'); }
   getUniforms() { return { ubo: [{ name: 'muroOjo', size: 4, type: 'vec4' }], vertex: 'uniform vec4 muroOjo;' }; }
   bindForSubMesh(u: UniformBuffer) {
@@ -182,9 +191,23 @@ export class MuroQueBaja extends MaterialPluginBase {
       CUSTOM_VERTEX_DEFINITIONS: 'attribute vec3 muroDato;',
       CUSTOM_VERTEX_UPDATE_POSITION: `
       { float adelante = muroDato.z < 1.5 ? dot(muroDato.xy - muroOjo.xy, muroOjo.zw) : dot(muroDato.xy, muroOjo.zw) * 6.0 - 0.6;
-        float tope = mix(${ALTA.toFixed(2)}, ${BAJA.toFixed(2)}, smoothstep(0.0, 0.7, adelante)); bool dintel = mod(muroDato.z, 2.0) > 0.5;
+        float tope = ${this.tope()}; bool dintel = mod(muroDato.z, 2.0) > 0.5;
         if (dintel && tope < 2.2) positionUpdated.y = -4.0; else positionUpdated.y = min(positionUpdated.y, tope); }`,
     };
+  }
+}
+/** Las paredes de una casa cortada porque tapa al personaje: bajan todas. */
+export class MuroCortado extends MuroQueBaja {
+  constructor(m: Material) { super(m, 'MuroCortado'); }
+  getClassName() { return 'MuroCortado'; }
+  protected tope() { return BAJA.toFixed(2); }
+}
+/** Muebles de una casa cortada a la cintura: ninguno pasa de la altura de las paredes. */
+export class MuebleCortado extends MaterialPluginBase {
+  constructor(m: Material) { super(m, 'MuebleCortado', 201, {}, true, true); }
+  getClassName() { return 'MuebleCortado'; }
+  getCustomCode(tipo: string): { [k: string]: string } | null {
+    return tipo === 'vertex' ? { CUSTOM_VERTEX_UPDATE_POSITION: `positionUpdated.y = min(positionUpdated.y, ${(BAJA - 0.03).toFixed(2)});` } : null;
   }
 }
 /** A qué altura queda una puerta de adentro o de calle con la casa abierta: la misma cuenta que hace la placa de video. */

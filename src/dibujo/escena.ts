@@ -23,10 +23,14 @@ import { Rincones } from './rincones';
 import { Volando } from './volando';
 
 const mezcla = (a: Color3, b: Color3, t: number) => Color3.Lerp(a, b, t);
+const MAS_BAJA = 0.3;   // lo más acostada que se puede poner. Más arriba que INCLINA no se puede: no es un juego visto desde el techo
 const LINTERNAS = 3, INCLINA = 0.72, INCLINA_CERCA = 0.4;   // de lejos se mira más desde arriba; de cerca, más a la altura de la calle
 const SOMBRAS = [1024, 1024, 2048, 2048, 4096];   // el tamaño del dibujo de las sombras en cada nivel
 
 /** Pantalla, cámara, luces y el paso del día a la noche. */
+/** Con esta marca, el sol no le pega a una pieza: es lo que está bajo techo. */
+export const BAJO_TECHO = 0x20000000;
+
 export class Escena {
   readonly motor: Engine; readonly escena: Scene; readonly camara: TargetCamera; readonly sombras: ShadowGenerator;
   readonly linternas: SpotLight[] = [];
@@ -46,7 +50,7 @@ export class Escena {
     const e = (this.escena = new Scene(this.motor)); e.skipPointerMovePicking = true; e.autoClear = true;
     this.camara = new TargetCamera('camara', new Vector3(0, 30, -30), e); this.camara.fov = 0.55; this.camara.minZ = 3; this.camara.maxZ = 170;
     this.cielo = new HemisphericLight('cielo', new Vector3(0.2, 1, 0.1), e);
-    this.sol = new DirectionalLight('sol', new Vector3(-0.6, -1, 0.35), e); this.sol.autoUpdateExtends = false; this.sol.autoCalcShadowZBounds = false;
+    this.sol = new DirectionalLight('sol', new Vector3(-0.6, -1, 0.35), e); this.sol.excludeWithLayerMask = BAJO_TECHO; this.sol.autoUpdateExtends = false; this.sol.autoCalcShadowZBounds = false;
     Object.assign(this.sol, { orthoLeft: -42, orthoRight: 42, orthoTop: 42, orthoBottom: -42, shadowMinZ: 1, shadowMaxZ: 210 });
     this.sombras = new ShadowGenerator(SOMBRAS[3], this.sol); this.sombras.usePercentageCloserFiltering = true; this.sombras.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
     this.sombras.bias = 0.0011; this.sombras.normalBias = 0.035; this.sombras.transparencyShadow = false;
@@ -143,12 +147,30 @@ export class Escena {
   }
   /** La definición que hay puesta ahora: puede ser menos que la pedida si no se llegaba. */
   get definicion() { return this.calidad; }
+  /** Cuánto la inclinó el jugador respecto de la que corresponde a esa distancia. */
+  private suya = Number(localStorage.getItem('inclinacion')) || 0;
+  private libre = -Infinity;
+  /** La cámara se está girando a mano (o recién): en auto, por un rato no se acomoda sola. */
+  get aMano() { return performance.now() - this.libre < 1800; }
+  private inclinacion() {
+    const c = Math.min(1, Math.max(0, (this.distancia - 8) / 15)), propia = INCLINA_CERCA + (INCLINA - INCLINA_CERCA) * c;
+    return { c, propia, incl: Math.min(INCLINA, Math.max(MAS_BAJA, propia + this.suya)) };
+  }
+  /** Girar e inclinar a mano. Va en píxeles: hacia la derecha mira a la derecha, y hacia arriba mira más lejos. */
+  girar(dx: number, dy: number) {
+    this.giro += dx * 0.006;
+    this.giroMeta += dx * 0.006;
+    const { incl, propia } = this.inclinacion();
+    this.suya = Math.min(INCLINA, Math.max(MAS_BAJA, incl + dy * 0.0035)) - propia;
+    localStorage.setItem('inclinacion', this.suya.toFixed(3));
+    this.libre = performance.now();
+  }
   temblar(f: number) { this.temblor = Math.max(this.temblor, f); }
 
   seguir(x: number, z: number, dt: number, y = 1) {
     this.giro += (this.giroMeta - this.giro) * Math.min(1, dt * 8); this.distancia += (this.distanciaMeta - this.distancia) * Math.min(1, dt * 8);
     this.temblor *= Math.max(0, 1 - dt * 7); const t = () => (Math.random() - 0.5) * this.temblor;
-    const c = Math.min(1, Math.max(0, (this.distancia - 8) / 15)), incl = INCLINA_CERCA + (INCLINA - INCLINA_CERCA) * c, alto = Math.sin(incl) * this.distancia + 1 - c, lejos = Math.cos(incl) * this.distancia;
+    const { c, incl } = this.inclinacion(), alto = Math.sin(incl) * this.distancia + 1 - c, lejos = Math.cos(incl) * this.distancia;
     this.camara.position.set(x - Math.sin(this.giro) * lejos + t(), alto + t(), z - Math.cos(this.giro) * lejos + t());
     this.camara.setTarget(new Vector3(x, y + (1 - c) * 0.9, z));
     corte.jugador.set(x, 0, z); corte.camara.copyFrom(this.camara.position); corte.radio = 5 + this.distancia * 0.09; corte.ancho = 1 / this.camara.getProjectionMatrix().m[0]; alturas.avanzar(dt);

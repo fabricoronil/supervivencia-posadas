@@ -116,7 +116,7 @@ export class Manejo {
     yo.z = a.z;
     yo.r = a.r;
     // la cámara se acomoda detrás del auto: arriba de la pantalla es siempre adelante
-    this.escena.giroMeta = this.escena.giro + angulo(a.r - this.escena.giro) * 0.35;
+    if (!this.escena.aMano) this.escena.giroMeta = this.escena.giro + angulo(a.r - this.escena.giro) * 0.35;
   }
   private obstaculos(f: Foto, yoId: string): Obstaculo[] {
     const l: Obstaculo[] = [];

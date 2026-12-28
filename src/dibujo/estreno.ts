@@ -33,11 +33,14 @@ export async function estrenar(q: { escena: Escena; ciudad: Ciudad; ciudad3d: Ci
   const limite = performance.now() + 12000;
   const lugares = [plaza, ...casas, ciudad.muelle, plaza];
   for (const [i, l] of lugares.entries()) {
+    ciudad3d.interiores.todasCortadas = i === lugares.length - 1 || l === casas[1];   // la de al lado, cortada
     for (let k = 0; k < 3; k++) cuadro(l.x, l.z, casas.includes(l));
     // se van armando de a varias a la vez: hay que esperarlas y volver a dibujar
     while (!listas() && performance.now() < limite) { await espera(30); cuadro(l.x, l.z, casas.includes(l)); }
     await va((i + 1) / lugares.length);
   }
+
+  ciudad3d.interiores.todasCortadas = false;
 
   /** Cuánto tarda un cuadro completo, en milésimas: se espera a que la placa de video termine de verdad. */
   const medir = () => {

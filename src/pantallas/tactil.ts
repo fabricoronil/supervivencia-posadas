@@ -38,15 +38,18 @@ export class Tactil {
   private toque = -Infinity;
   private pisados = new Map<number, string>();
   private pellizco = 0;
+  /** Dos dedos a la derecha: al empezar se decide si pellizcan o si giran la cámara, y queda así hasta levantarlos. */
+  private par: { que: 'acercar' | 'girar' | null; s: number; x: number; y: number; pedido: number } | null = null;
   private cerro = -Infinity;
   private vigilia: WakeLockSentinel | null = null;
   private base = document.createElement('div');
 
   /**
    * `alPellizcar` recibe cuánto se alejan o acercan los dedos: más de 1 es alejar la cámara.
+   * `alGirar` recibe cuántos píxeles se corrieron los dos dedos juntos.
    * `alEmpezar` avisa que arranca una partida en el celular, para mirar más de cerca.
    */
-  constructor(private alPellizcar: (k: number) => void, alEmpezar: () => void) {
+  constructor(private alPellizcar: (k: number) => void, private alGirar: (dx: number, dy: number) => void, alEmpezar: () => void) {
     this.armar();
     this.poner(matchMedia('(pointer: coarse)').matches);
     const segun = (e: PointerEvent) => {
@@ -81,6 +84,7 @@ export class Tactil {
     this.mover = this.pega = null;
     for (const id of [...this.pisados.keys()]) this.soltarPedal(id);
     this.ver = [];
+    this.par = null;
     this.miraVer = this.miraPega = null;
     this.toque = -Infinity;
     this.ad = this.la = 0;
@@ -218,8 +222,10 @@ export class Tactil {
       this.ver.push(d);
       this.miraVer = null;
       this.pellizco = this.separados();
+      this.par = this.ver.length === 2 ? { que: null, s: this.pellizco, ...this.medio(), pedido: 0 } : null;
     }
   }
+  private medio() { const [a, b] = this.ver; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
   private separados() { const [a, b] = this.ver; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; }
   private correrDedo(e: PointerEvent) {
     const { clientX: x, clientY: y } = e;
@@ -237,10 +243,25 @@ export class Tactil {
       if (this.ver.length === 1) { this.miraVer = this.angulo(v, x, y, 14) ?? this.miraVer; return; }
       v.x = x;
       v.y = y;
-      const s = this.separados();
-      if (s > 20 && this.pellizco > 20) this.alPellizcar(this.pellizco / s);
-      this.pellizco = s;
+      // los dos dedos avisan por separado: se los mira juntos, una vez por cuadro
+      if (this.par && !this.par.pedido) this.par.pedido = requestAnimationFrame(() => this.moverPar());
     }
+  }
+  private moverPar() {
+    const p = this.par;
+    if (!p || this.ver.length < 2) return;
+    p.pedido = 0;
+    const s = this.separados(), m = this.medio(), dx = m.x - p.x, dy = m.y - p.y;
+    if (!p.que) {
+      const abre = Math.abs(s - p.s), corre = Math.hypot(dx, dy);
+      if (Math.max(abre, corre) < 12) return;
+      p.que = corre > abre ? 'girar' : 'acercar';
+    }
+    if (p.que === 'girar') this.alGirar(dx, dy);
+    else if (s > 20 && this.pellizco > 20) this.alPellizcar(this.pellizco / s);
+    this.pellizco = s;
+    p.x = m.x;
+    p.y = m.y;
   }
   private angulo(d: Dedo, x: number, y: number, minimo: number) {
     return Math.hypot(x - d.x, y - d.y) < minimo ? null : Math.atan2(x - d.x, d.y - y);
@@ -263,6 +284,8 @@ export class Tactil {
     if (this.pega?.id === e.pointerId) { this.pega = null; this.miraPega = null; }
     if (this.ver.some((q) => q.id === e.pointerId)) {
       // después de pellizcar, el dedo que queda no mira: hay que levantarlo y volver a apoyar
+      this.moverPar();
+      this.par = null;
       this.ver = [];
       this.miraVer = null;
     }
