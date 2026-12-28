@@ -105,7 +105,7 @@ function matas(e: Escena, ciudad: Ciudad, sembrar: Siembra) {
     if (v.t === 'arena') continue;
     let xa = Infinity, xb = -Infinity, za = Infinity, zb = -Infinity;
     for (let i = 0; i < v.p.length; i += 2) { xa = Math.min(xa, v.p[i]); xb = Math.max(xb, v.p[i]); za = Math.min(za, v.p[i + 1]); zb = Math.max(zb, v.p[i + 1]); }
-    const P = 1.25 * liviano;
+    const P = 0.95 * liviano;   // se siembra para el nivel más alto; en los demás se dibuja una parte
     for (let X = xa; X < xb; X += P) for (let Z = za; Z < zb; Z += P) {
       const x = X + r() * P, z = Z + r() * P;
       if (detalle(x / 4, z / 4) < 0.5 || pelado(x / 8, z / 8) > 0.66 || !adentro(v.p, x, z) || !libre(x, z)) continue;

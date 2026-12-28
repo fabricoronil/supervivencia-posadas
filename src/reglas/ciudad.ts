@@ -51,19 +51,32 @@ export class Ciudad {
   readonly muelle = { x: 0, z: 0, r: 0, ox: 0, oz: 0 };
   readonly cables: [number, number, number, number][] = [];
 
-  constructor(readonly mapa: MapaCrudo) {
+  /** Con `deAPoco` queda sin armar: la arma `Ciudad.deAPoco`, que va soltando la pantalla mientras tanto. */
+  constructor(readonly mapa: MapaCrudo, deAPoco = false) {
     [this.x0, this.z0, this.x1, this.z1] = mapa.limites;
     this.ancho = Math.ceil((this.x1 - this.x0) / PASO); this.alto = Math.ceil((this.z1 - this.z0) / PASO);
     this.celdas = new Uint8Array(this.ancho * this.alto);
+    if (!deAPoco) for (const _ of this.armar()) { /* de corrido */ }
+  }
+  /** Lo mismo que `new Ciudad(mapa)`, en partes. `paso` recibe cuánto va, de 0 a 1. */
+  static async deAPoco(mapa: MapaCrudo, paso: (va: number) => Promise<void>) {
+    const c = new Ciudad(mapa, true);
+    for (const va of c.armar()) await paso(va);
+    return c;
+  }
+  private *armar(): Generator<number> {
+    const { mapa } = this;
     for (const v of mapa.verdes) this.pintar(v.p, VERDE);
     for (const c of mapa.calles) if (DE_AUTOS.has(c.t)) this.pintarCalle(c.p, c.a / 2, CALLE); else if (c.t === 'pedestrian') this.pintarCalle(c.p, c.a / 2, PEATONAL);
     this.pintar(mapa.rio, SOLIDO);
     for (const e of mapa.edificios) this.pintar(e.p, SOLIDO | TAPA);
     this.adornar();
+    yield 0.1;
     this.marcarAlcanzable();
-    hacerInteriores(this);
+    for (const va of hacerInteriores(this)) yield 0.2 + 0.75 * va;
     this.ordenarInteriores();
     this.ubicarSaqueables();
+    yield 1;
   }
 
   /** Lo que hay en un punto. Fuera del mapa todo es sólido. */

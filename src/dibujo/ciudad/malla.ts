@@ -34,6 +34,26 @@ export class Malla {
     q.material = m; q.hasVertexAlpha = false; q.receiveShadows = true; q.freezeWorldMatrix(); q.isPickable = false; e.fija(q, sombra); return q;
   }
 }
+/**
+ * Otra malla con la misma forma y el mismo material. `clone` de Babylon copia además un montón de datos que acá no
+ * se usan: con cientos de copias eran casi dos segundos de carga.
+ */
+export function copiar(base: Mesh, nombre: string, e: Escena) {
+  if (base.subMeshes.length > 1) {
+    const c = base.clone(nombre, null)!;
+    c.makeGeometryUnique();
+    return c;
+  }
+  const q = new Mesh(nombre, e.escena);
+  let d = formas.get(base);
+  if (!d) formas.set(base, (d = VertexData.ExtractFromMesh(base)));
+  d.applyToMesh(q);
+  q.material = base.material;
+  q.hasVertexAlpha = base.hasVertexAlpha;
+  q.useVertexColors = base.useVertexColors;
+  return q;
+}
+const formas = new WeakMap<Mesh, VertexData>();
 export class Trozos {
   private m = new Map<string, Malla>();
   en(x: number, z: number) { const k = `${Math.floor(x / TROZO)},${Math.floor(z / TROZO)}`; let q = this.m.get(k); if (!q) this.m.set(k, (q = new Malla())); return q; }

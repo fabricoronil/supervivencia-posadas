@@ -9,7 +9,7 @@ import { AUTOS, PINTURAS_POR_MODELO } from '../reglas/autos';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto } from '../reglas/mundo';
 import type { Escena } from './escena';
-import { TROZO } from './ciudad/malla';
+import { copiar, TROZO } from './ciudad/malla';
 import { HOJA_AUTO, lugarDeRuedas, mallaAuto, mallaRueda, pintarAuto } from './ciudad/modelos-autos';
 import { lienzo } from './pintura';
 
@@ -58,8 +58,7 @@ export class Autos3D {
     }
     const molde = mallaAuto(modelo, true).crear(m.name, m, this.e);
     for (const [k, l] of zonas) {
-      const q = molde.clone(`${m.name} ${k}`, null)!, b = new Float32Array(l.length * 16);
-      q.makeGeometryUnique();
+      const q = copiar(molde, `${m.name} ${k}`, this.e), b = new Float32Array(l.length * 16);
       l.forEach((a, i) => {
         this.lugar(a.id).copyToArray(b, i * 16);
         this.estacionados[a.id] = { malla: q, i };
