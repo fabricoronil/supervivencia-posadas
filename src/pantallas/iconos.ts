@@ -40,6 +40,8 @@ const SIGNOS: Record<string, string> = {
   mapa: `<path d="M3.500 6l5.500-2.500 6 2.500 5.500-2.500V18L15 20.500 9 18l-5.500 2.500zM9 3.500V18M15 6v14.500" ${L}/>`,
   sonido: `<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15 9.200a4 4 0 0 1 0 5.600M17.500 6.500a8 8 0 0 1 0 11" ${L}/>`,
   mudo: `<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.500l5 5M20.500 9.500l-5 5" ${L}/>`,
+  agrandar: `<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" ${L}/>`,
+  achicar: `<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" ${L}/>`,
   pausa: '<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z" fill="currentColor"/>',
   puno: '<path d="M6 11V7.500a1.700 1.700 0 0 1 3.200-.8A1.700 1.700 0 0 1 12.500 6a1.700 1.700 0 0 1 3.200.7A1.700 1.700 0 0 1 19 7.500V14c0 3-2 5-4 5.500V22H8v-3c-2-1.500-3.500-3.500-3.500-6 0-1.300.6-2 1.500-2z" fill="currentColor"/><path d="M6 11h5.500a1.600 1.600 0 0 1 0 3.200H9.500M9.200 7v3M12.500 6.500V10M15.700 7v3.500" fill="none" stroke="#17181a" stroke-width="1.100" stroke-linecap="round"/>',
   mano: '<path d="M8 12V5.500a1.400 1.400 0 0 1 2.800 0V4a1.400 1.400 0 0 1 2.800 0v1a1.400 1.400 0 0 1 2.800 0v2a1.300 1.300 0 0 1 2.600 0v8c0 4-2.500 7-6.500 7-3 0-4.500-1.300-6-4l-2.800-5c-.7-1.500 1.200-2.600 2.300-1.300z" fill="currentColor"/><path d="M10.800 5.500V11M13.600 5v6M16.400 7v4.500" stroke="#17181a" stroke-width="1"/>',

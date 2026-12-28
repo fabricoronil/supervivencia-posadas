@@ -7,6 +7,7 @@ import './celular.css';
 import { CONTROLES, masCercano, palanca, RADIO } from './controles';
 import { $ } from './hud';
 import { conIconos, icono } from './iconos';
+import { agrandar, noQuiere } from './pantalla';
 
 const COLA = 400;    // un toque para golpear espera esto (en milésimas) si todavía se está recuperando del anterior
 type Dedo = { id: number; x: number; y: number };
@@ -106,6 +107,11 @@ export class Tactil {
       this.alTocar(b, () => tecla(code));
       zona.append(b);
     }
+    // el chat, al levantar el dedo: antes de eso el iPhone no deja abrir el teclado
+    const charla = boton('t-charla', 'charla', 'Escribir en el chat');
+    charla.addEventListener('pointerdown', (e) => e.preventDefault());
+    charla.addEventListener('pointerup', () => tecla('Enter'));
+    zona.append(charla);
     // los pedales se mantienen apretados, como la W y la S
     for (const [id, dibujo, nombre, code] of [['t-acelera', 'sube', 'Acelerar', 'KeyW'], ['t-frena', 'baja', 'Frenar o marcha atrás', 'KeyS']]) {
       const b = boton(id, dibujo, nombre);
@@ -313,21 +319,9 @@ export class Tactil {
       }
       c.after(l);
     }
-    const completa = boton('t-completa', '', 'Pantalla completa');
-    completa.removeAttribute('aria-label');
-    const decir = () => { completa.textContent = `Pantalla completa: ${document.fullscreenElement ? 'sí' : 'no'}`; };
-    completa.hidden = !document.documentElement.requestFullscreen;
-    completa.onclick = () => {
-      const poner = !document.fullscreenElement;
-      localStorage.setItem('pantalla', poner ? 'si' : 'no');
-      if (poner) void this.agrandar(); else void document.exitFullscreen();
-    };
-    document.addEventListener('fullscreenchange', decir);
-    decir();
-    $('sonido-boton').before(completa);
     // el navegador solo deja agrandar en el momento del toque: por eso va acá y no cuando ya empezó la partida
     $('menu').addEventListener('click', (e) => {
-      if (this.activo && localStorage.getItem('pantalla') !== 'no' && (e.target as HTMLElement).closest('button.grande, #hospedar, #entrar button')) void this.agrandar();
+      if (this.activo && !noQuiere() && (e.target as HTMLElement).closest('button.grande, #hospedar, #entrar button')) void agrandar();
     });
 
     if ('share' in navigator) {
@@ -363,12 +357,6 @@ export class Tactil {
       void this.vigilia?.release();
       this.vigilia = null;
     }
-  }
-  private async agrandar() {
-    try {
-      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
-    } catch { /* no todos los celulares dejan: se juega igual, parado o acostado */ }
   }
   /** Que no se apague la pantalla mientras se juega (y que no se corte la partida si es el anfitrión). */
   private async noDormir() {

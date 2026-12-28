@@ -1,6 +1,6 @@
 // Juega con los dedos: un celular simulado (varios dedos a la vez) crea la partida y una computadora entra.
 // Antes hay que tener el juego corriendo (npm run dev). Uso: node pruebas/celular.mjs [carpeta para las fotos]
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 
 const D = process.argv[2];
 let mal = 0;
@@ -53,7 +53,7 @@ try {
   await cel.tap('#donde-boton');
   await cel.waitForTimeout(400);
   await foto(cel, '2-donde-aparecer');
-  await cel.tap('#donde-plaza');
+  await enPlaza(cel);
   await cel.fill('#nombre', 'Fabri');
   await cel.tap('#hospedar');
   ver('el celular crea la partida', await hasta(cel, () => juego.partida()?.codigo && !document.querySelector('#invitacion').hidden, null, 20000));
@@ -67,9 +67,9 @@ try {
   await pc.fill('#nombre', 'Primo');
   await pc.click('#entrar button');
   await pc.waitForSelector('#donde:not([hidden])', { timeout: 25000 });
-  await pc.click('#donde-plaza');
+  await enPlaza(pc);
   ver('una computadora entra a la partida del celular', await hasta(pc, () => juego.foto()?.yo && juego.gente.vivos.size === 2, null, 25000));
-  ver('en la computadora no aparece nada táctil', await pc.evaluate(() => !document.body.classList.contains('tactil') && ['tactil', 't-cerrar', 't-completa'].every((i) => !document.getElementById(i).getClientRects().length) && !!document.querySelector('#linterna').getClientRects().length));
+  ver('en la computadora no aparece nada táctil', await pc.evaluate(() => !document.body.classList.contains('tactil') && ['tactil', 't-cerrar'].every((i) => !document.getElementById(i).getClientRects().length) && !!document.querySelector('#linterna').getClientRects().length));
   await poner(-4, 3);
   await cel.waitForTimeout(900);
   await revisarBotones('acostado');

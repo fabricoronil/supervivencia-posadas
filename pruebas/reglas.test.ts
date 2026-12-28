@@ -2,12 +2,15 @@ import { clima } from '../src/reglas/clima';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AUTOS, conducir, toca } from '../src/reglas/autos';
-import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
+import { crearAzar } from '../src/reglas/azar';
+import { Ciudad, DENTRO, LLEGA, type MapaCrudo } from '../src/reglas/ciudad';
 import { ABIERTA, CERRADA, ROTA } from '../src/reglas/interiores';
 import { guiar } from '../src/reglas/guia';
+import { esGuardado, guardar, restaurar } from '../src/reglas/guardado';
 import { MISIONES } from '../src/reglas/misiones';
 import { capacidad, MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, pesoDe } from '../src/reglas/objetos';
+import { alAzar } from '../src/reglas/salidas';
 import { enVision } from '../src/reglas/vision';
 
 const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
@@ -90,10 +93,31 @@ describe('entrar a las casas', () => {
 });
 
 describe('elegir dónde aparecer', () => {
-  it('se aparece en el lugar elegido, también al revivir', () => {
+  it('se aparece en el lugar elegido, y al morir siempre en otro lado', () => {
     const l = m.lugares.mensu, j = m.sumar('a', 'Ana', 0, l)!; expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
-    sinZombis(); j.muerto = true; m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
-    const c = m.lugares.bosetti; j.muerto = true; m.orden('a', { o: 'revivir', salida: c }); expect(Math.hypot(j.x - c.x, j.z - c.z)).toBeLessThan(2);
+    sinZombis(); j.muerto = true; m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeGreaterThan(100);
+    ir('a', l); const c = m.lugares.bosetti; j.muerto = true; m.orden('a', { o: 'revivir', salida: c }); expect(Math.hypot(j.x - c.x, j.z - c.z)).toBeLessThan(2);
+  });
+  it('al morir no se puede elegir el mismo lugar, ni mandando la orden a mano', () => {
+    const l = m.lugares.mensu;
+    const j = m.sumar('a', 'Ana', 0, l)!;
+    sinZombis();
+    for (const salida of [l, { x: l.x + 20, z: l.z }, { x: NaN, z: 0 }, null]) {
+      ir('a', l);
+      j.muerto = true;
+      m.orden('a', { o: 'revivir', salida });
+      expect(j.muerto).toBe(false);
+      expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeGreaterThan(100);
+    }
+  });
+  it('al azar cae en la calle, donde se puede caminar, y no siempre en el mismo lado', () => {
+    const azar = crearAzar(3);
+    const l = Array.from({ length: 60 }, () => alAzar(ciudad, azar));
+    for (const p of l) {
+      expect(ciudad.en(p.x, p.z) & (LLEGA | DENTRO)).toBe(LLEGA);
+      expect(ciudad.entra(p.x, p.z)).toBe(true);
+    }
+    expect(new Set(l.map((p) => `${Math.round(p.x / 50)},${Math.round(p.z / 50)}`)).size).toBeGreaterThan(30);
   });
   it('un lugar imposible o roto termina en la plaza', () => {
     for (const [i, q] of [{ x: 900, z: 900 }, { x: NaN, z: 0 }, { x: 'a', z: 1 }, null].entries()) { const j = m.sumar(`j${i}`, 'Ana', 0, q as never)!; expect(Math.hypot(j.x, j.z)).toBeLessThan(30); }
@@ -138,6 +162,103 @@ describe('saquear', () => {
     m.orden('a', { o: 'saquear', id: s.id }); expect(j.saqueo).toBeNull();
     j.mochila.push({ o: 'nafta', n: 2 }); const id = 100500; m.sueltos.set(id, { id, x: j.x, z: j.z, cosas: [{ o: 'nafta', n: 1 }] });
     m.orden('a', { o: 'saquear', id }); correr(1); m.orden('a', { o: 'tomarTodo', id }); expect(pesoDe(j.mochila)).toBeLessThanOrEqual(capacidad(j)); expect(m.sueltos.has(id)).toBe(true);
+  });
+});
+
+describe('guardar la partida', () => {
+  /** Guarda, pasa por texto como en el navegador y lo abre en un mundo nuevo. */
+  const volver = () => {
+    const g = JSON.parse(JSON.stringify(guardar(m, 'a')));
+    const otro = new Mundo(ciudad, 99);
+    otro.sumar('a', 'Ana', 0);
+    expect(restaurar(otro, 'a', g)).toBe(true);
+    return otro;
+  };
+  it('se vuelve al mismo lugar, con lo mismo y a la misma hora', () => {
+    const j = m.sumar('a', 'Ana', 0, m.lugares.mensu)!;
+    sinZombis();
+    Object.assign(j, { vida: 41, hambre: 22, sed: 33, sangra: true, matados: 7 });
+    j.mochila.push({ o: 'bate', n: 1, uso: 5 });
+    j.arma = j.mochila.length - 1;
+    m.hora = 22.5;
+    m.dia = 3;
+    Object.assign(m.misiones[0], { paso: 1, cuenta: 1 });
+    const otro = volver();
+    const { x, z, vida, hambre, sed, sangra, matados, mochila, arma } = j;
+    expect(otro.jugadores.get('a')).toMatchObject({ x, z, vida, hambre, sed, sangra, matados, mochila, arma });
+    expect([otro.hora, otro.dia]).toEqual([22.5, 3]);
+    expect(otro.misiones).toEqual(m.misiones);
+  });
+  it('lo ya revisado no se vuelve a llenar', () => {
+    m.sumar('a', 'Ana', 0);
+    sinZombis();
+    const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!;
+    ir('a', s);
+    m.orden('a', { o: 'saquear', id: s.id });
+    correr(2);
+    m.orden('a', { o: 'tomarTodo', id: s.id });
+    expect(volver().foto('a', []).vacios).toContain(s.id);
+  });
+  it('los bolsos siguen en el piso, con lo de los invitados, y no se pisan con los nuevos', () => {
+    const a = m.sumar('a', 'Ana', 0)!;
+    const b = m.sumar('b', 'Beto', 1)!;
+    sinZombis();
+    a.mochila.push({ o: 'agua', n: 2 }, { o: 'chipa', n: 1 });
+    b.mochila.push({ o: 'chipa', n: 1 });
+    m.orden('a', { o: 'dejar', i: 1 });
+    const otro = volver();
+    const cosas = [...otro.sueltos.values()].flatMap((q) => q.cosas);
+    expect(otro.sueltos.size).toBe(2);
+    expect(cuantas(cosas, 'chipa')).toBe(2);
+    expect(b.mochila.length).toBe(1);
+    const c = otro.jugadores.get('a')!;
+    c.x = a.x + 30;
+    otro.orden('a', { o: 'dejar', i: 0 });
+    expect(otro.sueltos.size).toBe(3);
+  });
+  it('la ropa, las heridas, lo aprendido, las puertas y los autos quedan como estaban', () => {
+    const j = m.sumar('a', 'Ana', 0)!;
+    sinZombis();
+    j.ropa = { torso: { o: 'campera', n: 1, uso: 70, c: 0x345c3c } };
+    j.salud.heridas.push({ zona: 'brazos', mordida: false, riesgo: 12, falta: 50, limpia: true, pastilla: false, tapada: true });
+    j.saber.niveles.mecanica = 2;
+    j.saber.puntos = 1;
+    j.mochila.push({ o: 'llaveauto', n: 1, de: 3 });
+    const p = ciudad.puertas.find((q) => q.cerrada)!;
+    ciudad.ponerPuerta(p.id, 2);
+    m.tapias.set(p.id + 1, 2);
+    m.aguantan.set(p.id + 1, 440);
+    const lejos = ciudad.libreCerca(0, 0);
+    Object.assign(m.auto(3)!, { x: lejos.x, z: lejos.z, motor: 33, cerrado: false, puente: true });
+    const estado = ciudad.estadoPuerta(p.id), { ropa, salud, saber, mochila } = j, otro = volver();
+    expect(otro.jugadores.get('a')).toMatchObject({ ropa, salud, saber, mochila });
+    expect(ciudad.estadoPuerta(p.id)).toBe(estado);
+    expect([otro.tapias.get(p.id + 1), otro.aguantan.get(p.id + 1)]).toEqual([2, 440]);
+    expect(otro.auto(3)).toMatchObject({ x: lejos.x, z: lejos.z, motor: 33, cerrado: false, puente: true });
+    ciudad.reiniciarPuertas();
+    ciudad.reponerAutos();
+  });
+  it('quien murió sigue muerto y puede volver a empezar', () => {
+    const j = m.sumar('a', 'Ana', 0)!;
+    sinZombis();
+    j.vida = 0.01;
+    j.sangra = true;
+    correr(1);
+    const otro = volver();
+    expect(otro.jugadores.get('a')!.muerto).toBe(true);
+    otro.orden('a', { o: 'revivir' });
+    expect(otro.jugadores.get('a')!.vida).toBe(100);
+  });
+  it('lo roto o viejo se descarta sin romper el juego', () => {
+    m.sumar('a', 'Ana', 0);
+    const g = guardar(m, 'a')!;
+    for (const q of [null, 5, {}, { ...g, version: 0 }, { ...g, hora: 'x' }, { ...g, jugador: null }]) expect(esGuardado(q)).toBe(false);
+    const mal = { ...g, jugador: { ...g.jugador, vida: 'x', arma: 9, mochila: [null, { o: 'tanque', n: 1 }, { o: 'agua', n: -2 }, { o: 'palo', n: 1 }] }, bolsos: [null, { x: 'a' }], revisados: [null, [-1, []]], misiones: [null] };
+    expect(restaurar(m, 'a', mal as never)).toBe(true);
+    const j = m.jugadores.get('a')!;
+    expect(j.mochila).toEqual([{ o: 'palo', n: 1, uso: OBJETOS.palo.arma.golpes }]);
+    expect([j.vida, j.arma, m.sueltos.size]).toEqual([100, 0, 0]);
+    correr(1);
   });
 });
 

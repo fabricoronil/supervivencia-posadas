@@ -6,6 +6,8 @@
   "scripts": {
     "jugar": "vite --open",
     "dev": "vite",
+    "servidor": "npm run construir-servidor && node dist-servidor/servidor.mjs",
+    "construir-servidor": "vite build -c servidor/vite.config.ts",
     "probar": "tsc --noEmit && vitest run",
     "construir": "tsc --noEmit && vite build",
     "publicar": "npm run probar && npm run construir && node herramientas/publicar.mjs",
@@ -15,11 +17,13 @@
     "@babylonjs/core": "^9.40.0",
     "@babylonjs/loaders": "^9.40.0",
     "earcut": "^3.3.0",
-    "peerjs": "^1.5.5"
+    "peerjs": "^1.5.5",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/earcut": "^3.0.0",
     "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

@@ -1,6 +1,6 @@
 /* Todo lo que cambia con los dedos. Cuelga de body.tactil: sin esa clase (computadora) nada de esto se aplica. */
 body { --izq: env(safe-area-inset-left, 0px); --der: env(safe-area-inset-right, 0px); --arr: env(safe-area-inset-top, 0px); --aba: env(safe-area-inset-bottom, 0px); }
-body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-completa, #t-compartir, .toques, .solo-tactil, .dejar) { display: none !important; }
+body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-compartir, .toques, .solo-tactil, .dejar) { display: none !important; }
 .tactil :is(.teclas, .solo-pc, #linterna) { display: none !important; }
 .toques { display: grid; grid-template-columns: auto 1fr; gap: .35rem .7rem; font-size: .85rem; align-items: center; }
 .toques b { border: 1px solid var(--linea); border-radius: 3px; padding: .1rem .45rem; font-weight: 600; background: rgba(0, 0, 0, .3); }
@@ -120,7 +120,7 @@ body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-completa, #t-compar
   .tactil #menu #personajes { grid-area: 3 / 1 / 5 / 2; align-self: center; }
   .tactil #menu #hospedar { grid-area: 3 / 2; }
   .tactil #menu #entrar { grid-area: 4 / 2; }
-  .tactil #menu #donde-boton { grid-area: 5 / 1; }
+  .tactil #menu #donde-menu { grid-area: 5 / 1; }
   .tactil #menu #menu-aviso { grid-area: 5 / 2; align-self: center; }
   .tactil #muerte h2 { font-size: 2rem; }
   .tactil #donde { display: grid; grid-template-columns: auto minmax(11rem, 17rem); grid-template-rows: 1fr auto auto auto 1fr; justify-content: center; align-items: center; column-gap: 1rem; }

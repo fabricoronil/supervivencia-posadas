@@ -14,7 +14,7 @@ import { COMERCIOS, icono, vestir } from './iconos';
 import { clima } from '../reglas/clima';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
+export const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
 export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho corto)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['G', 'mirar el auto: abrirlo, nafta, ruedas, motor'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila, ropa, salud, habilidades y fabricar'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Clic derecho', 'mantener y arrastrar: girar e inclinar la cámara (touchpad: dos dedos)'], ['Q / C', 'girar la vista'], ['Rueda o + −', 'acercar o alejar la cámara (touchpad: pellizcar)'], ['Esc', 'pausa e invitar']];
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */

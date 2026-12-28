@@ -40,8 +40,10 @@
     <nav id="barra" aria-label="Accesos">
       <button type="button" data-tecla="KeyI" title="Mochila"><i data-ico="mochila"></i><kbd>I</kbd></button>
       <button type="button" data-tecla="KeyM" title="Mapa"><i data-ico="mapa"></i><kbd>M</kbd></button>
+      <button type="button" data-tecla="Enter" title="Chat (Enter)"><i data-ico="charla"></i><kbd>Enter</kbd></button>
       <button id="linterna" type="button" title="Linterna"><i data-ico="linterna"></i><kbd>F</kbd></button>
       <button id="silencio" type="button" title="Silenciar"></button>
+      <button id="pantalla-barra" type="button"></button>
       <button type="button" data-tecla="Escape" title="Pausa"><i data-ico="pausa"></i><kbd>Esc</kbd></button>
       <div class="zoom"><button id="zoom-mas" type="button" tabindex="-1" title="Acercar la cámara (rueda o +)">+</button><button id="zoom-menos" type="button" tabindex="-1" title="Alejar la cámara (rueda o −)">−</button></div>
     </nav>
@@ -63,13 +65,15 @@
     </div><p class="solo-tactil">Pellizcá para acercar, arrastrá para mover, tocá para marcar</p></div>
   </section>
 
-  <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar</button><button id="revivir-otro">Elegir otro lugar en el mapa</button></section>
+  <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Aparecer en otro lado, al azar</button><button id="revivir-otro">Elegir el lugar en el mapa</button></section>
 
   <section id="pausa" hidden><div class="caja panel">
     <h2>Pausa</h2><p>La partida sigue corriendo: los zombis no esperan.</p>
     <button id="seguir" class="grande">Seguir jugando</button>
     <button id="invitar">Invitar a otros</button><div id="invitacion" hidden><p>Pasales este enlace o el código <b id="codigo"></b>. Mientras juegan, no cierres esta pestaña<span class="solo-tactil"> ni cambies de aplicación</span>.</p><div class="fila"><input id="enlace" readonly /><button id="copiar">Copiar</button></div></div>
     <button id="graficos-pausa" type="button">Gráficos</button>
+    <button id="musica-pausa" type="button">Música: sí</button>
+    <button id="pantalla-pausa" type="button"></button>
     <button id="sonido-boton">Sonido: sí</button><button id="salir">Salir de la partida</button>
     <details class="controles"><summary>Controles</summary><div class="teclas"></div></details>
   </div></section>
@@ -81,7 +85,7 @@
     <p id="donde-otros"></p>
     <div class="fila">
       <button id="donde-aca" class="grande">Aparecer acá</button>
-      <button id="donde-plaza">En la plaza</button>
+      <button id="donde-azar">Al azar</button>
       <button id="donde-cerrar">Volver</button>
     </div>
   </section>
@@ -91,20 +95,30 @@
       <h1>Tierra Colorada <small>Posadas, Misiones</small></h1><p class="bajada">Posadas quedó vacía. Bueno, casi.</p>
       <label>Tu nombre<input id="nombre" maxlength="16" autocomplete="off" /></label>
       <div class="rotulo">Tu personaje</div><div id="personajes" role="radiogroup"></div>
-      <button id="donde-boton" type="button" disabled><span>Aparecés en: <b id="donde-nombre">Plaza 9 de Julio</b></span><u>Cambiar</u></button>
+      <div id="donde-menu"><div class="rotulo">Dónde aparecés</div><div class="opciones" role="radiogroup" aria-label="Dónde aparecés"><button id="donde-menu-azar" type="button" role="radio">Al azar</button><button id="donde-boton" type="button" role="radio" disabled>Elegir en el mapa</button></div></div>
+      <button id="continuar" class="grande" type="button" hidden></button>
       <button id="solo" class="grande">Jugar solo</button>
+      <button id="servidores-boton" type="button">Servidores en línea <span id="servidores-cuantos"></span></button>
       <button id="hospedar">Crear partida para jugar con otros</button>
       <form id="entrar" class="fila"><input id="sala-codigo" placeholder="Código de la partida" maxlength="8" autocomplete="off" aria-label="Código de la partida" /><button>Entrar</button></form>
       <button id="graficos-menu" type="button">Gráficos</button>
+      <button id="musica-menu" type="button">Música: sí</button>
       <p id="menu-aviso" role="status"></p>
       <details class="controles"><summary>Controles</summary><div class="teclas"></div></details>
       <p class="creditos">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Edificios: además, Microsoft Building Footprints (ODbL) y Google Open Buildings (CC BY 4.0) · Árboles: Meta y WRI (CC BY 4.0) · Personajes: Microsoft Rocketbox (MIT) · Texturas y objetos: Poly Haven (CC0)</p>
     </div>
   </main>
+  <section id="servidores" role="dialog" aria-label="Servidores en línea" hidden><div class="cuadro">
+    <header><h2>Servidores en línea</h2><button id="servidores-cerrar" type="button" aria-label="Cerrar"><i data-ico="cerrar"></i></button></header>
+    <input id="servidores-buscar" type="search" placeholder="Buscar un servidor" aria-label="Buscar un servidor" autocomplete="off" />
+    <p id="servidores-aviso" role="status"></p>
+    <div id="servidores-lista"></div>
+  </div></section>
   <aside id="graficos" role="dialog" aria-label="Gráficos" hidden>
     <header><h2>Gráficos</h2><span id="graficos-fps"></span><button id="graficos-cerrar" type="button" aria-label="Cerrar"><i data-ico="cerrar"></i></button></header>
     <div class="cuerpo"><div id="graficos-nivel"></div><p id="graficos-cuenta"></p><p id="graficos-datos"></p><div id="graficos-lista"></div></div>
   </aside>
+  <button id="pantalla-boton" type="button"></button>
   <div id="fps" hidden></div>
   <div id="atribucion">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
   <script type="module" src="/src/principal.ts"></script>

@@ -150,11 +150,14 @@ export class Escena {
   /** Cuánto la inclinó el jugador respecto de la que corresponde a esa distancia. */
   private suya = Number(localStorage.getItem('inclinacion')) || 0;
   private libre = -Infinity;
+  /** Una toma de cine: qué inclinación quiere y cuánto manda (de 0 a 1) sobre la de siempre. */
+  toma: { incl: number; cuanto: number } | null = null;
   /** La cámara se está girando a mano (o recién): en auto, por un rato no se acomoda sola. */
   get aMano() { return performance.now() - this.libre < 1800; }
   private inclinacion() {
     const c = Math.min(1, Math.max(0, (this.distancia - 8) / 15)), propia = INCLINA_CERCA + (INCLINA - INCLINA_CERCA) * c;
-    return { c, propia, incl: Math.min(INCLINA, Math.max(MAS_BAJA, propia + this.suya)) };
+    const suya = Math.min(INCLINA, Math.max(MAS_BAJA, propia + this.suya)), q = this.toma;
+    return { c, propia, incl: q ? suya + (q.incl - suya) * q.cuanto : suya };
   }
   /** Girar e inclinar a mano. Va en píxeles: hacia la derecha mira a la derecha, y hacia arriba mira más lejos. */
   girar(dx: number, dy: number) {
