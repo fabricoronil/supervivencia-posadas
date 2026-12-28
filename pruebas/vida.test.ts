@@ -89,7 +89,7 @@ describe('revisar', () => {
     vida().botin = () => [{ o: 'venda', n: 1 }, { o: 'pila', n: 1 }, { o: 'lata', n: 1 }].filter((q) => OBJETOS[q.o as never]) as never;
     const total = 3 - ['venda', 'pila', 'lata'].filter((o) => !OBJETOS[o as never]).length; let t = 0; while (!m.contenidos.get(s.id)?.length && t++ < 200) m.paso(0.05);
     expect(m.contenidos.get(s.id)!.length).toBe(1); expect(j.abierto).toBe(s.id);
-    m.orden('a', { o: 'cerrar' }); j.saqueo = null; correr(2); expect(m.contenidos.get(s.id)!.length).toBe(1); expect(vida().resto.get(s.id)!.length).toBe(total - 1);
+    m.orden('a', { o: 'cerrar' }); correr(2); expect(j.abierto).toBe(-1); expect(m.contenidos.get(s.id)!.length).toBe(1); expect(vida().resto.get(s.id)!.length).toBe(total - 1);
     m.orden('a', { o: 'saquear', id: s.id }); correr(6); expect(m.contenidos.get(s.id)!.length).toBe(total); expect(vida().resto.has(s.id)).toBe(false);
   });
   it('lo que falta revisar se guarda', () => {

@@ -256,7 +256,7 @@ export class Mundo {
         break;
       }
       case 'soltarSaqueo': j.saqueo = null; break;
-      case 'cerrar': j.abierto = -1; break;
+      case 'cerrar': j.abierto = -1; j.saqueo = null; break;   // si siguiera buscando, se volvería a abrir solo
       case 'tomar': if (j.abierto === q.id && esObjeto(q.cosa)) this.tomar(j, q.id, q.cosa); break;
       case 'tomarTodo': if (j.abierto === q.id) this.tomarTodo(j, q.id); break;
       case 'dejar': this.dejar(j, q.i); break;
@@ -841,7 +841,7 @@ export class Mundo {
       if (d < (z.rodeo > 0 ? 1.44 : 1.15) && this.ciudad.alcanza(z.x, z.z, j.x, j.z)) { z.estado = 'morder'; z.t = 0; z.mordio = false; return; }
       let [dx, dz] = rumbo(z.id, j.x - z.x, j.z - z.z);
       z.rodeo = Math.max(0, z.rodeo - dt);
-      if (z.rodeo > 0 || !this.ciudad.seVe(z.x, z.z, j.x, j.z, SOLIDO)) { const p = this.ruta(j).hacia(z.x, z.z); if (p) [dx, dz] = p; }
+      if (z.rodeo > 0 || !this.ciudad.seVe(z.x, z.z, j.x, j.z, SOLIDO)) { if ((z.id + Math.floor(z.t * PASOS_POR_SEGUNDO)) % 6 === 0 && this.sistemas.aberturas.asoma(z, j)) return; const p = this.ruta(j).hacia(z.x, z.z); if (p) [dx, dz] = p; }
       const ax = z.x, az = z.z; this.andar(z, dx, dz, z.corre ? z.vel : z.vel * APURO, dt);
       if (Math.hypot(z.x - ax, z.z - az) < 0.35 * z.vel * dt) { if (z.rodeo > 0 && (this.sistemas.aberturas.topa(z, dx, dz) || this.golpearPuerta(z))) return; z.rodeo = 1.5; }   // choca con algo: que lo rodee, y si es una puerta, que la rompa
       z.estado = z.corre ? 'correr' : 'caminar'; return;

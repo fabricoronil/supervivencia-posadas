@@ -129,6 +129,16 @@ describe('ventanas', () => {
 
 describe('puertas', () => {
   const puerta = () => { const c = ciudad.interiores.find((q) => q.clase === 'casa' && muebleParaTrabar(ciudad, q.puertas[0]) >= 0 && [1, 1.4, -1, -1.4].every((o) => { const p = ciudad.puertas[q.puertas[0]]; return ciudad.entra(a(p, o).x, a(p, o).z); }))!; return ciudad.puertas[c.puertas[0]]; };
+  it('con la ventana abierta al lado y la presa enfrente, trepa en vez de ir hasta la puerta', () => {
+    const l = ciudad.ventanas.filter((q) => ciudad.interiores[q.casa].clase === 'casa' && [2.4, 1, -1].every((o) => ciudad.entra(a(q, o).x, a(q, o).z))).slice(0, 25); let trepan = 0;
+    for (const q of l) {
+      m.zombis.length = 0; ciudad.ponerVentana(q.id, ROTA); Object.assign(j, a(q, 2.4), { gracia: 99, vida: 100 });
+      for (const id of ciudad.interiores[q.casa].puertas) ciudad.ponerPuerta(id, ciudad.puertas[id].calle ? CERRADA : ABIERTA);
+      zombi(a(q, -1).x, a(q, -1).z); for (let t = 0; t < 3 && !m.sistemas.aberturas.foto().c.length; t += 0.05) m.paso(0.05);
+      trepan += m.sistemas.aberturas.foto().c.length; m.sistemas.aberturas.foto(); correr(5);
+    }
+    expect(trepan).toBe(l.length);
+  });
   it('cerrar siempre se puede: al zombi del vano se lo empuja para el otro lado', () => {
     const p = puerta();
     for (const l of [1, -1]) {

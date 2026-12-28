@@ -321,6 +321,13 @@ export class Aberturas implements Sistema {
     for (const j of this.m.jugadores.values()) if (Math.hypot(j.x - q.x, j.z - q.z) < 14) this.m.avisar(j, 'Rompieron una ventana', 'mal');
     return true;
   }
+  /** Tiene al lado una ventana abierta y su presa está justo del otro lado: la trepa en vez de dar la vuelta por la puerta. */
+  asoma(z: Zombi, j: { x: number; z: number }) {
+    const c = this.m.ciudad;
+    const q = c.ventanasCerca(z.x, z.z, 1.9).find((k) => c.estadoVentana(k.id) !== CERRADA && !this.tablas.has(k.id) && ladoDe(k, z) !== ladoDe(k, j)
+      && deFrente(k, k.ancho / 2 + 0.45, z) < 1.35 && deFrente(k, k.ancho / 2 + 1.5, j) < 6);
+    return !!q && this.cruzar(z, q);
+  }
   private cruzar(z: Zombi, q: Ventana | Valla) {
     const ventana = 'ancho' in q, clave = `${ventana ? 'v' : 'c'}${q.id}`;
     z.alerta = Math.max(z.alerta, 6);
