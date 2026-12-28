@@ -8,6 +8,7 @@
  * se revisa siempre (distancia, que exista, que esté vivo).
  */
 import type { Jugador, Mundo, Zombi } from '../mundo';
+import { Voz } from './voz';
 
 export interface Pedido { que: string; id: number; v: number }
 export interface Sistema {
@@ -30,6 +31,7 @@ export interface Sistema {
 
 export const crearSistemas = (_m: Mundo) => ({
   // nombre: new Clase(_m),
+  voz: new Voz(_m),
 });
 export type Sistemas = ReturnType<typeof crearSistemas>;
 export const listaDe = (s: Sistemas) => Object.entries(s) as [string, Sistema][];

@@ -3,6 +3,7 @@
  * No sabe de puertos ni de WebSocket: recibe mensajes de texto y contesta por `Cable`. Así se puede probar sin red.
  */
 import { LENTOS, SILENCIO, VERSION, type AlAnfitrion, type DelServidor, type FotoCorta, type Servidor } from '../src/red/mensajes';
+import { Correo } from '../src/red/senales';
 import { limpiarTexto } from '../src/reglas/charla';
 import type { Ciudad } from '../src/reglas/ciudad';
 import { Mundo, PASOS_POR_SEGUNDO, type Jugador, type Orden, type Suceso } from '../src/reglas/mundo';
@@ -40,9 +41,12 @@ export class Sala {
   private solaDesde = 0;
   private usada = false;
   private dia = 1;
+  /** Presenta a los que quieren hablar entre ellos. El audio no pasa por acá. */
+  private correo: Correo;
 
   constructor(readonly id: string, readonly nombre: string, readonly detalle: string, private ciudad: Ciudad, readonly cupo: number, private ahora: () => number = () => performance.now()) {
     this.mundo = this.nuevo();
+    this.correo = new Correo(() => this.mundo, (a, de, d) => { for (const k of this.con) if (k.id === a && !k.cable.atascado()) this.decir(k, { t: 'voz', de, d }); }, ahora);
     this.antes = ahora();
   }
   private nuevo() { return new Mundo(this.ciudad, Math.floor(Math.random() * 1e9), this.cupo); }
@@ -77,6 +81,7 @@ export class Sala {
     if (!this.con.delete(k)) return;
     if (k.id) {
       const vuelve = !!k.clave;
+      this.correo.olvidar(k.id);
       this.mundo.bajarDelAuto(k.id);   // se acuerda de dónde quedó parado, no del auto
       this.recordar(k);
       this.mundo.sacar(k.id, vuelve);
@@ -114,6 +119,7 @@ export class Sala {
       this.mundo.mover(k.id, q.x, q.z, q.r, q.a, q.l, (t - k.ultimo) / 1000);
       k.ultimo = t;
     } else if (q.t === 'orden') { if (ordenSana(q.o)) this.mundo.orden(k.id, q.o); }
+    else if (q.t === 'voz') this.correo.mandar(k.id, q.a, q.d);
     else if (q.t === 'aca' && t - k.ultimo > 1500) {   // está en otra pestaña
       const j = this.mundo.jugadores.get(k.id);
       if (j) j.anim = 'quieto';

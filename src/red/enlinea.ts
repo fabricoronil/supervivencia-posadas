@@ -5,6 +5,7 @@
 import { Peer, type DataConnection } from 'peerjs';
 import { MAX_JUGADORES, type Foto, type Orden, type Presente, type Punto, type Suceso } from '../reglas/mundo';
 import { SILENCIO, VERSION, type AlAnfitrion, type DelAnfitrion } from './mensajes';
+import { Correo, type Senal } from './senales';
 import { reloj, type Partida, type PartidaLocal } from './partida';
 
 const PREFIJO = 'supervivencia-posadas-', LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -17,12 +18,15 @@ const nuevoCodigo = () => { const b = crypto.getRandomValues(new Uint8Array(6));
 export function abrirSala(p: PartidaLocal): Promise<string> {
   return new Promise((ok, mal) => {
     const codigo = nuevoCodigo(), peer = new Peer(PREFIJO + codigo), con = new Map<string, { c: DataConnection; s: Suceso[]; ultimo: number; senal: number; irse: () => void }>(); let n = 0, sig = 1, abierta = false;
+    // las presentaciones para hablar: las lleva el anfitrión, que también puede ser uno de los dos
+    const correo = new Correo(() => p.mundo, (a, de, d) => { if (a === p.yo) p.alPresentarse?.(de, d); else { const k = con.get(a); if (k?.c.open) k.c.send({ t: 'voz', de, d } satisfies DelAnfitrion); } });
+    p.presentar = (a, d) => { correo.mandar(p.yo, a, d); };
     const limite = setTimeout(() => { if (!abierta) { peer.destroy(); mal(new Error('No se pudo abrir la sala. Fijate si hay internet y probá de nuevo.')); } }, 15000);
     peer.on('open', () => { abierta = true; clearTimeout(limite); p.codigo = codigo; ok(codigo); });
     peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 2000); });
     peer.on('error', (e) => { if (!abierta) { clearTimeout(limite); mal(e); } });
     peer.on('connection', (c) => {
-      let id = ''; const irse = () => { if (id) { p.mundo.sacar(id); con.delete(id); id = ''; } };
+      let id = ''; const irse = () => { if (id) { p.mundo.sacar(id); con.delete(id); correo.olvidar(id); id = ''; } };
       c.on('data', (d) => {
         const q = d as AlAnfitrion; if (!q || typeof q !== 'object') return; const quien = con.get(id); if (quien) quien.senal = performance.now();
         if ((q.t === 'hola' || q.t === 'mirar') && !id) {
@@ -32,6 +36,7 @@ export function abrirSala(p: PartidaLocal): Promise<string> {
           id = `invitado-${sig++}`; p.mundo.sumar(id, q.n, q.m, q.s); con.set(id, { c, s: [], ultimo: performance.now(), senal: performance.now(), irse: () => { irse(); c.close(); } }); c.send({ t: 'bienvenida', id } satisfies DelAnfitrion);
         } else if (id && q.t === 'yo') { const k = con.get(id)!, t = performance.now(); p.mundo.mover(id, q.x, q.z, q.r, q.a, q.l, (t - k.ultimo) / 1000); k.ultimo = t; }
         else if (id && q.t === 'orden') p.mundo.orden(id, q.o);
+        else if (id && q.t === 'voz') correo.mandar(id, q.a, q.d);
         else if (quien && q.t === 'aca' && performance.now() - quien.ultimo > 1500) { const j = p.mundo.jugadores.get(id); if (j) j.anim = 'quieto'; }   // está en otra pestaña
       });
       c.on('close', irse); c.on('error', irse); c.on('iceStateChanged', (s) => { if (s === 'failed' || s === 'closed') irse(); });
@@ -66,7 +71,7 @@ export function entrarASala(codigo: string, nombre: string, modelo: number, eleg
         if (c.open) c.send({ t: 'hola', v: VERSION, n: nombre, m: modelo, s } satisfies AlAnfitrion);
       };
       c.on('open', mirar);
-      c.on('data', (d) => { const q = d as DelAnfitrion; if (q.t === 'presentes') void alVerlos(q.js); else if (q.t === 'bienvenida') { clearTimeout(limite); p = new PartidaRemota(q.id, codigo, c, peer); ok(p); } else if (q.t === 'foto') p?.recibir(q.f); else if (q.t === 'no') fallar(q.motivo); });
+      c.on('data', (d) => { const q = d as DelAnfitrion; if (q.t === 'presentes') void alVerlos(q.js); else if (q.t === 'bienvenida') { clearTimeout(limite); p = new PartidaRemota(q.id, codigo, c, peer); ok(p); } else if (q.t === 'foto') p?.recibir(q.f); else if (q.t === 'voz') p?.alPresentarse?.(q.de, q.d); else if (q.t === 'no') fallar(q.motivo); });
       const cortada = () => fallar('Se cortó la conexión con el anfitrión.'); c.on('close', cortada); c.on('iceStateChanged', (s) => { if (s === 'failed') cortada(); });
     });
   });
@@ -80,6 +85,8 @@ class PartidaRemota implements Partida {
   recibir(f: Foto) { this.senal = performance.now(); this.alFoto(f); }
   cortar(m: string) { if (!this.cerrada) { this.cerrada = true; this.alCortar(m); } }
   mover(x: number, z: number, r: number, a: string, l: boolean) { const t = performance.now(); if (t - this.ultimo < 80 || !this.c.open) return; this.ultimo = t; const q = (v: number) => Math.round(v * 100) / 100; this.c.send({ t: 'yo', x: q(x), z: q(z), r: q(r), a, l } satisfies AlAnfitrion); }
+  alPresentarse?: (de: string, d: Senal) => void;
+  presentar(a: string, d: Senal) { if (this.c.open) this.c.send({ t: 'voz', a, d } satisfies AlAnfitrion); }
   orden(o: Orden) { if (this.c.open) this.c.send({ t: 'orden', o } satisfies AlAnfitrion); }
   cerrar() { this.cerrada = true; this.parar(); removeEventListener('pagehide', this.irse); this.peer.destroy(); }
 }
