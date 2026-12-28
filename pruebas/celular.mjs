@@ -130,7 +130,8 @@ try {
   ver('🥯 come sin abrir la mochila', await hasta(cel, () => juego.foto().yo.hambre > 30));
 
   // cámara
-  const d0 = await cel.evaluate(() => juego.escena.distanciaMeta);
+  // desde lejos: si arranca cerca, el acercamiento llega a su tope
+  const d0 = await cel.evaluate(() => (juego.escena.distanciaMeta = 20));
   await apoyar(1, 500, 200); await apoyar(2, 560, 200); await llevar(2, 620, 200); await cel.waitForTimeout(100);
   ver('pellizcar acerca la cámara', await cel.evaluate((d) => juego.escena.distanciaMeta < d * 0.7, d0));
   await soltar(1); await soltar(2);

@@ -34,8 +34,8 @@ export interface Ajustes {
 export const NIVELES: Record<Nivel, Ajustes> = {
   bajo: { definicion: 0.8, cuidar: true, sombras: 1, rincones: 0, bordes: 'no', brillo: false, distancia: 55, pasto: 0.15, detalles: false, ambiente: false, grano: false, tope: 0 },
   medio: { definicion: 1.1, cuidar: true, sombras: 2, rincones: 0, bordes: 'fxaa', brillo: false, distancia: 70, pasto: 0.4, detalles: true, ambiente: false, grano: true, tope: 0 },
-  alto: { definicion: 1.5, cuidar: true, sombras: 3, rincones: 1, bordes: 'fxaa', brillo: true, distancia: 85, pasto: 0.65, detalles: true, ambiente: true, grano: true, tope: 0 },
-  ultra: { definicion: 2, cuidar: false, sombras: 4, rincones: 2, bordes: 'msaa', brillo: true, distancia: 120, pasto: 1, detalles: true, ambiente: true, grano: true, tope: 0 },
+  alto: { definicion: 1.5, cuidar: true, sombras: 3, rincones: 0, bordes: 'fxaa', brillo: true, distancia: 85, pasto: 0.65, detalles: true, ambiente: true, grano: true, tope: 0 },
+  ultra: { definicion: 2, cuidar: false, sombras: 4, rincones: 1, bordes: 'fxaa', brillo: true, distancia: 100, pasto: 1, detalles: true, ambiente: true, grano: true, tope: 0 },
 };
 export const ORDEN: Nivel[] = ['bajo', 'medio', 'alto', 'ultra'];
 

@@ -104,7 +104,7 @@ export class Escena {
       if (f.sombra && si && d < 34) this.cerca.push(f.m);
     }
   }
-  /** Cuántos juegan: una linterna por jugador, hasta tres. No baja en toda la partida, para no rearmar los dibujos a cada rato. */
+  /** Cuántas linternas puede haber: una si se juega solo, tres si la sala está abierta. No baja nunca, para no rearmar los dibujos a cada rato. */
   linternasPara(cuantos: number) {
     this.linternas.forEach((l, i) => { if (i < cuantos && !l.isEnabled()) l.setEnabled(true); });
   }
@@ -164,7 +164,7 @@ export class Escena {
     this.sol.diffuse = mezcla(mezcla(new Color3(1, 0.96, 0.88), new Color3(1, 0.62, 0.34), calido), new Color3(0.5, 0.58, 0.76), n);
     this.sol.intensity = 2 * (1 - n) + 0.95 * n; this.sol.specular = this.sol.diffuse.scale(0.25);
     this.cielo.diffuse = mezcla(mezcla(new Color3(0.72, 0.8, 0.9), new Color3(0.85, 0.68, 0.62), calido), new Color3(0.25, 0.3, 0.42), n);
-    this.cielo.groundColor = mezcla(new Color3(0.56, 0.47, 0.4), new Color3(0.05, 0.06, 0.1), n); this.cielo.intensity = 0.66 * (1 - n) + 0.62 * n;   // con más cielo de día, las sombras del sol desaparecen
+    this.cielo.groundColor = mezcla(new Color3(0.56, 0.47, 0.4), new Color3(0.05, 0.06, 0.1), n); this.cielo.intensity = 0.76 * (1 - n) + 0.62 * n;   // con más cielo de día, las sombras del sol desaparecen
     const c = mezcla(mezcla(new Color3(0.66, 0.7, 0.72), new Color3(0.72, 0.5, 0.38), calido), new Color3(0.015, 0.022, 0.045), n);
     e.fogColor = c; e.clearColor = new Color4(c.r, c.g, c.b, 1); e.fogDensity = 0.0045 + 0.006 * n; this.sombras.setDarkness(0.04 + 0.31 * n);
     for (const b of this.brillos) b.level = 0.06 + 0.4 * (1 - n);
@@ -172,8 +172,8 @@ export class Escena {
     if (tiempo) this.nublar(tiempo, n);
     this.airear(n, tiempo);
     // de día resplandece solo lo que encandila; de noche, cualquier luz
-    this.filtro.bloomThreshold = 0.75 + 0.6 * (1 - n);
-    this.filtro.bloomWeight = 0.12 + 0.24 * n;
+    this.filtro.bloomThreshold = 0.95 + 0.4 * (1 - n);
+    this.filtro.bloomWeight = 0.12 + 0.08 * n;
     return n;
   }
   /** Lo que necesitan los charcos, el río y el viento (ver detalles.ts). */

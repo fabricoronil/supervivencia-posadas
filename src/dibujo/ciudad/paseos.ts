@@ -217,11 +217,11 @@ const VARIAN: Partial<Record<TipoHito, number>> = { colectivo: 3, kiosco: 5, can
 
 export function levantarPaseos(e: Escena, ciudad: Ciudad, sembrar: Sembrar) {
   const mate = new StandardMaterial('paseos', e.escena);
+  mate.diffuseColor = new Color3(0.78, 0.78, 0.78);   // lo blanco, al sol, no llega a encandilar
   mate.specularColor = new Color3(0.12, 0.12, 0.12);
   mate.specularPower = 50;
   mate.maxSimultaneousLights = 5;
   mate.backFaceCulling = false;
-  mate.twoSidedLighting = true;   // las banderas se ven de los dos lados
   new CorteDeVista(mate);
   const grupos = new Map<string, Hito[]>();
   for (const h of ciudad.paseos.hitos) {

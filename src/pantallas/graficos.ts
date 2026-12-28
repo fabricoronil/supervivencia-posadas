@@ -16,7 +16,7 @@ const CUENTAN: Record<Eleccion, string> = {
   auto: 'El juego mide tu equipo y elige. Si después no llega, baja solo.',
   bajo: 'Para computadoras tranquilas o notebooks sin placa de video.',
   medio: 'Equilibrado: se ve bien y anda liviano.',
-  alto: 'Sombras finas, brillos y rincones con sombra.',
+  alto: 'Sombras finas, resplandor de luces y mucho pasto.',
   ultra: 'Todo al máximo, para computadoras potentes.',
   propio: 'Tus ajustes, uno por uno.',
 };
@@ -27,9 +27,9 @@ const SI_NO: Opcion[] = [[false, 'No'], [true, 'Sí']];
 const RENGLONES: Renglon[] = [
   { clave: 'definicion', nombre: 'Definición', ayuda: 'Lo que más cambia el rendimiento', opciones: [[0.6, 'Mínima'], [0.8, 'Baja'], [1.1, 'Media'], [1.5, 'Alta'], [2, 'Máxima']] },
   { clave: 'sombras', nombre: 'Sombras', ayuda: '', opciones: [[0, 'No'], [1, 'Livianas'], [2, 'Normales'], [3, 'Finas'], [4, 'Muy finas']] },
-  { clave: 'rincones', nombre: 'Sombra en rincones', ayuda: 'Al pie de paredes, autos y árboles', opciones: [[0, 'No'], [1, 'Normal'], [2, 'Fina']] },
+  { clave: 'rincones', nombre: 'Sombra en rincones', ayuda: 'Pesado: solo para placas potentes', opciones: [[0, 'No'], [1, 'Normal'], [2, 'Fina']] },
   { clave: 'bordes', nombre: 'Bordes suaves', ayuda: '', opciones: [['no', 'No'], ['fxaa', 'Rápido'], ['msaa', 'Mejor']] },
-  { clave: 'distancia', nombre: 'Distancia', ayuda: 'Hasta dónde se dibuja la ciudad', opciones: [[55, 'Corta'], [70, 'Media'], [85, 'Larga'], [120, 'Muy larga']] },
+  { clave: 'distancia', nombre: 'Distancia', ayuda: 'Hasta dónde se dibuja la ciudad', opciones: [[55, 'Corta'], [70, 'Media'], [85, 'Larga'], [100, 'Muy larga']] },
   { clave: 'pasto', nombre: 'Pasto', ayuda: '', opciones: [[0.15, 'Poco'], [0.4, 'Medio'], [0.65, 'Mucho'], [1, 'Todo']] },
   { clave: 'detalles', nombre: 'Detalles del mundo', ayuda: 'Viento, charcos, río y paredes gastadas', opciones: SI_NO },
   { clave: 'ambiente', nombre: 'Hojas y luciérnagas', ayuda: '', opciones: SI_NO },

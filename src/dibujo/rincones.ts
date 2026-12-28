@@ -18,10 +18,10 @@ export class Rincones {
     p.radius = 0.7;
     p.totalStrength = 0.75;
     p.base = 0.1;
-    p.samples = nivel > 1 ? 24 : 14;
+    p.samples = nivel > 1 ? 20 : 8;
     p.maxZ = 70;
     p.minZAspect = 0.5;
-    p.expensiveBlur = true;
+    p.expensiveBlur = nivel > 1;
     this.hecha = p;
   }
 }
