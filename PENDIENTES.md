@@ -22,7 +22,8 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] Heridas que se vean en el cuerpo según dónde pegaste.
 - [ ] Cámara en primera o tercera persona como opción.
 - [ ] Faroles que titilan y fuego. (La lluvia ya está.)
-- [ ] Más edificios hechos mirando fotos, como la Catedral y la Casa de Gobierno: la Municipalidad, el Savoy, el Mercado (se agregan en `src/dibujo/ciudad/hitos.ts`).
+- [x] Edificios hechos mirando fotos: Municipalidad, Savoy, Banco Nación, La Placita, Sociedad Italiana y Española, Palacio del Mate (`src/dibujo/ciudad/conocidos.ts`).
+- [ ] Más edificios conocidos: el Colegio Roque González, el Paseo del Mensú, la Capilla de la Bajada Vieja.
 - [ ] Corregir color y pisos de los edificios que conozcan (`herramientas/correcciones.json`).
 
 ## Para que ande en más lados

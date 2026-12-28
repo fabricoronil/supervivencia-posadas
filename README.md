@@ -154,6 +154,8 @@ Está hecho por piezas, para mejorar una sin rehacer el resto:
 | Ventanas, puertas, rejas, persianas, vidrieras y carteles | `src/dibujo/ciudad/atlas.ts`: cada uno es un dibujito `poner(...)` |
 | Cómo es cada tipo de casa o edificio | `src/dibujo/ciudad/edificios.ts`: una función por tipo |
 | La Catedral, la Casa de Gobierno y otros edificios únicos | `src/dibujo/ciudad/hitos.ts` |
+| El Savoy, el Banco Nación, la Municipalidad, La Placita y otros frentes conocidos | `src/dibujo/ciudad/conocidos.ts`: una función por edificio |
+| La plaza, la Costanera, las letras POSADAS y los colectivos | `src/dibujo/ciudad/paseos.ts` (cómo se ven) y `src/reglas/lugares.ts` (dónde están) |
 | El monumento a Andresito, su plataforma y el puente | `src/dibujo/ciudad/andresito.ts` |
 | Cómo bajan los edificios que tapan la vista | `src/dibujo/corte.ts` |
 | Asfalto, empedrado, cordones, sendas y pintura | `src/dibujo/ciudad/calles.ts` |

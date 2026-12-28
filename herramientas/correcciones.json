@@ -1,5 +1,5 @@
 {
-  "ayuda": "Para corregir un edificio puntual: x y z son metros desde la Plaza 9 de Julio (este y norte), un punto cualquiera adentro del edificio. Se puede poner pisos, alto (metros), tipo (antigua, casa, local, edificio, publico, galpon, rosadita, catedral) y color (#rrggbb). Después: npm run mapa.",
+  "ayuda": "Para corregir un edificio puntual: x y z son metros desde la Plaza 9 de Julio (este y norte), un punto cualquiera adentro del edificio. Se puede poner pisos, alto (metros), tipo (antigua, casa, local, edificio, publico, galpon, rosadita, catedral) y color (#rrggbb), o borrar: 1 si no es un edificio. Después: npm run mapa.",
   "edificios": [
     {"x": 11, "z": 80, "tipo": "catedral", "alto": 11, "nota": "Catedral San José"},
     {"x": -22, "z": 74, "pisos": 4, "tipo": "edificio", "color": "#dcccae", "nota": "Banco al lado de la Catedral"},
@@ -8,6 +8,21 @@
     {"x": 107, "z": -5, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
     {"x": 84.5, "z": -25, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
     {"x": 84, "z": 30, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
-    {"x": 84.2, "z": 5, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""}
+    {"x": 84.2, "z": 5, "pisos": 1, "alto": 6, "tipo": "rosadita", "nota": "Casa de Gobierno, \"la Rosadita\""},
+    {"x": -65, "z": 147, "pisos": 3, "alto": 10.6, "tipo": "publico", "color": "#e0b878", "nota": "Hotel Savoy, Colón y Sarmiento"},
+    {"x": 60, "z": -88, "pisos": 2, "alto": 10.6, "tipo": "publico", "color": "#ecdca8", "nota": "Banco de la Nación Argentina, frente a la plaza"},
+    {"x": 18.8, "z": -72, "pisos": 2, "alto": 9, "tipo": "publico", "color": "#f1eee3", "nota": "Sociedad Italiana, Bolívar frente a la plaza"},
+    {"x": -48, "z": -125, "pisos": 2, "alto": 7.6, "tipo": "publico", "color": "#f0dda6", "nota": "Sociedad Española, Córdoba y Colón"},
+    {"x": 285, "z": -16, "pisos": 4, "alto": 17, "tipo": "edificio", "color": "#b56c54", "nota": "Municipalidad, Rivadavia y San Martín"},
+    {"x": 225, "z": -124, "pisos": 2, "alto": 8, "tipo": "publico", "color": "#eeebe2", "nota": "Palacio del Mate, Rivadavia casi Bolívar"},
+    {"x": 285, "z": -66, "pisos": 2, "alto": 8, "tipo": "publico", "color": "#efe6b8", "nota": "Concejo Deliberante, Bolívar y Rivadavia"},
+    {"x": 700, "z": -3, "pisos": 2, "alto": 7.2, "tipo": "local", "color": "#e6e3da", "nota": "Mercado La Placita"},
+    {"x": 702, "z": 22, "pisos": 2, "alto": 7.2, "tipo": "local", "color": "#e6e3da", "nota": "Mercado La Placita"},
+    {"x": 571, "z": -181, "pisos": 2, "alto": 7.2, "tipo": "publico", "color": "#c2503c", "nota": "Museo Andrés Guacurarí"},
+    {"x": 273, "z": -16, "pisos": 4, "alto": 17, "tipo": "edificio", "color": "#b56c54", "nota": "Municipalidad: el cuerpo que da a la calle"},
+    {"x": -27, "z": -27, "tipo": "local", "color": "#ece2c8", "nota": "Puesto de la plaza"},
+    {"x": 28, "z": 5, "tipo": "local", "color": "#ece2c8", "nota": "Puesto de la plaza"},
+    {"x": 33.7, "z": 23.6, "borrar": 1, "nota": "Es la fuente Los Dorados, no un edificio: se dibuja en paseos.ts"},
+    {"x": 50.6, "z": -75, "borrar": 1, "nota": "Tira suelta del satélite que tapaba la esquina del Banco Nación"}
   ]
 }

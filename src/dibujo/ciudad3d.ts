@@ -25,6 +25,7 @@ import { Interiores3D } from './ciudad/interiores';
 import { levantarHitos } from './ciudad/hitos';
 import { Malla, TROZO, Trozos } from './ciudad/malla';
 import { amueblar } from './ciudad/mobiliario';
+import { embaldosar, levantarPaseos } from './ciudad/paseos';
 
 /** Los colores de los modelos se leen igual que los de las demás texturas (si no, salen casi negros). */
 export const GLTF = { pluginOptions: { gltf: { useSRGBBuffers: false } } };
@@ -51,6 +52,7 @@ export class Ciudad3D {
     // --- calles y edificios: el detalle de cada cosa está en la carpeta "ciudad"
     const atlas = crearAtlas(e.escena), plano = (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => this.plano(m, p, y, c, uv);
     const calles = nuevasCalles(); trazar(this.ciudad, atlas, calles);
+    embaldosar(this.ciudad, calles);
     const conAtlas = (n: string) => { const m = this.material(n, null, 1); m.diffuseTexture = atlas.textura; m.useAlphaFromDiffuseTexture = true; m.transparencyMode = 1; m.alphaCutOff = 0.4; m.backFaceCulling = false; return m; };
     const piso = (n: string, tex: string, k: number, brillo = 0.06) => { const m = this.material(n, tex, 1, true); m.diffuseTexture!.level = k; m.specularColor = new Color3(brillo, brillo, brillo); return m; };
     calles.asfalto.crear('asfalto', piso('asfalto', 'asfalto', 1, 0.05), e); calles.hormigon.crear('hormigon', piso('hormigon', 'hormigon', 1), e); calles.adoquin.crear('adoquin', piso('adoquin', 'adoquin', 1.05, 0.08), e); calles.tierra.crear('calle de tierra', piso('calle de tierra', 'tierra', 1.08), e);
@@ -72,7 +74,9 @@ export class Ciudad3D {
 
     const corteza = this.material('corteza', null, 1); corteza.diffuseColor = new Color3(0.36, 0.3, 0.25); corteza.backFaceCulling = false; new CorteDeVista(corteza, 'arbol');
     const sembrar = (b: Mesh, l: Matrix[], sombra = true) => this.sembrar(b, l, sombra);
-    this.rio(); levantarAndresito(e, this.ciudad); plantar(e, this.ciudad, corteza, sembrar); amueblar(e, this.ciudad, sembrar); await this.objetos();
+    this.rio(); levantarAndresito(e, this.ciudad); plantar(e, this.ciudad, corteza, sembrar); amueblar(e, this.ciudad, sembrar);
+    levantarPaseos(e, this.ciudad, sembrar);
+    await this.objetos();
   }
   animar(t: number) { this.agua.uOffset = t * 0.012; this.agua.vOffset = t * 0.007; }
 
