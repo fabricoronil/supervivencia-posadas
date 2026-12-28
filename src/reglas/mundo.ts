@@ -117,11 +117,11 @@ export class Mundo {
   readonly sueltos = new Map<number, Suelto>();   // bolsos en el piso
   readonly autos = new Map<number, AutoUsado>();
   readonly tapias = new Map<number, number>();
-  private contenidos = new Map<number, Cosa[]>();
+  readonly contenidos = new Map<number, Cosa[]>();   // lo que queda en cada lugar ya revisado
   private sucesos: Suceso[] = [];
   private r: Azar; private sigZombi = 1; private sigSuelto = 100000; private tSpawn = 0; private rutas = new Map<string, Ruta>();
   private limpieza = new Map<string, number>();
-  private aguantan = new Map<number, number>();   // cuánto le falta a cada puerta golpeada para romperse
+  readonly aguantan = new Map<number, number>();   // cuánto le falta a cada puerta golpeada para romperse
 
   private turnos = new Turnos();
 

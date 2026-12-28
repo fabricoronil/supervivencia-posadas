@@ -17,7 +17,7 @@ export function reloj(ms: number, f: () => void) {
   return () => { w.terminate(); URL.revokeObjectURL(u); };
 }
 export class PartidaLocal implements Partida {
-  readonly yo = 'anfitrion'; codigo: string | null = null; readonly mundo: Mundo; alFoto: Partida['alFoto'] = () => {}; alCortar: Partida['alCortar'] = () => {};
+  readonly yo = 'anfitrion'; readonly servidor = undefined; codigo: string | null = null; readonly mundo: Mundo; alFoto: Partida['alFoto'] = () => {}; alCortar: Partida['alCortar'] = () => {};
   /** Lo usa la sala en línea para mandarles la foto a los demás. */
   alPaso: (sucesos: Suceso[]) => void = () => {}; alCerrar: () => void = () => {};
   private parar: () => void; private antes = performance.now(); private resto = 0;

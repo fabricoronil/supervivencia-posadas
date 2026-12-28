@@ -3,7 +3,7 @@
 Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más suman.
 
 ## Para que se juegue mejor
-- [ ] Guardar la partida para seguir otro día.
+- [x] Guardar la partida para seguir otro día.
 - [x] Entrar a las casas y a los edificios importantes.
 - [ ] Subir a los pisos de arriba y al resto de los edificios altos.
 - [x] Tapiar y reparar puertas.

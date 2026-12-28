@@ -108,6 +108,14 @@ En el menú, **Servidores en línea** muestra los que están prendidos y cuánto
 
 **Dejarlo prendido en internet:** hace falta una máquina con Node 22 o más y una dirección con `https`. Se arma con `npm run construir-servidor`, se copian `dist-servidor/servidor.mjs` y `public/mapa/posadas.json`, y se deja andando con `servidor/instalar/tierra-colorada.service`, detrás de un proxy. Después se escribe la dirección en `.env.production` (`VITE_SERVIDOR=https://…`) y se publica la página. Lleno usa unos 50 MB de memoria y 4 Mbit/s. Si un cambio sube `VERSION`, hay que actualizar el servidor y la página juntos.
 
+## Seguir otro día
+
+La partida se guarda sola cada 10 segundos y al salir. En el menú aparece **Seguir mi partida**. Queda en ese navegador de esa computadora: si borrás sus datos, se pierde.
+
+Se guardan tu lugar, tu mochila, la ropa, las heridas, las habilidades, las puertas, los autos usados, la hora, las misiones, lo que ya revisaste y los bolsos del piso. Los zombis no: al volver hay otros. Hay una sola partida guardada, y empezar otra la borra (el juego te avisa antes).
+
+En las partidas en línea guarda solo el que la creó. Para retomarla, toca **Seguir mi partida**, después `Esc` e **Invitar a otros**. Lo que llevaban los demás queda en un bolso donde estaban.
+
 ## Cómo jugar con otros
 
 1. Uno toca **Crear partida para jugar con otros** y pasa el enlace o el código.
@@ -142,6 +150,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 |---|---|
 | Misiones | `src/reglas/misiones.ts` |
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
+| Qué se guarda de la partida | `src/reglas/guardado.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
