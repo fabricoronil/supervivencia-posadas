@@ -7,6 +7,7 @@
  * Lo que pide la pantalla llega con `{ o: 'hacer', s: nombre, que, id, v }`: puede venir de otra computadora, así que
  * se revisa siempre (distancia, que exista, que esté vivo).
  */
+import { Poblacion } from './poblacion';
 import type { Jugador, Mundo, Zombi } from '../mundo';
 
 export interface Pedido { que: string; id: number; v: number }
@@ -28,8 +29,9 @@ export interface Sistema {
   muere?(z: Zombi, j: Jugador): void;
 }
 
-export const crearSistemas = (_m: Mundo) => ({
-  // nombre: new Clase(_m),
+export const crearSistemas = (m: Mundo) => ({
+  // nombre: new Clase(m),
+  poblacion: new Poblacion(m),
 });
 export type Sistemas = ReturnType<typeof crearSistemas>;
 export const listaDe = (s: Sistemas) => Object.entries(s) as [string, Sistema][];

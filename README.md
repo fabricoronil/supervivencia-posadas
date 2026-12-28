@@ -20,7 +20,9 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Fabricar trapos, una lanza o un bate con clavos, tapiar puertas y rehacer las rotas.
 - Conseguir un auto: la mayoría está con llave. Se abre con su llave, forzando la cerradura o rompiendo el vidrio (suena la alarma). Sin llave hay que hacerle un puente. La nafta se saca con manguera y bidón vacío.
 - Cuidar el auto: los choques rompen el motor, pinchan ruedas y te lastiman. Puede dejar de andar, y se arregla con repuestos.
-- Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
+- Cruzarte con más o menos zombis según el lugar: hay más donde vive y pasa más gente. Si limpiás una zona, queda tranquila un buen rato.
+- Cuidar el ruido: la oreja muestra desde qué tan lejos te oyen. Las paredes, las puertas cerradas y la lluvia lo tapan.
+- Aguantar la noche: los zombis se corren hacia donde se vive, algunos corren, y la linterna ayuda a ver pero te delata.
 - Ver cambiar el tiempo: nubes, lluvia con truenos y bruma al amanecer, con sus sonidos.
 - Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
 - Entrar a un servidor en línea, con chat, y al volver seguir donde quedaste.
@@ -151,6 +153,9 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Misiones | `src/reglas/misiones.ts` |
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
 | Qué se guarda de la partida | `src/reglas/guardado.ts` |
+| Cuántos zombis hay en cada zona | `src/reglas/sistemas/poblacion.ts`; los datos salen de `herramientas/armar-gente.py` |
+| Hasta dónde se oye cada cosa, y cuánto tapan las paredes | `src/reglas/ruidos.ts` |
+| Qué tan lejos ven los zombis | `VISTA`, en `src/reglas/persecucion.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
@@ -253,6 +258,7 @@ La lista está en [PENDIENTES.md](PENDIENTES.md).
 
 - **Mapa:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL. La mención tiene que quedar siempre visible en el juego.
 - **Edificios que faltaban en el mapa:** [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL.
+- **Cuánta gente vive en cada zona:** INDEC, Censo 2022 por radio censal, tomado de la [IDE de la Municipalidad de Posadas](https://www.ide.posadas.gob.ar/layers/geonode:radios_censales_2022_poblacion_hogares_vivien). Dentro de cada radio se reparte entre los edificios. Cuánta gente *pasa* no es un dato: se estima con los comercios, oficinas, paradas y la peatonal del mapa.
 - **Alturas:** [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), CC BY 4.0.
 - **Árboles:** mapa de copas de Meta y World Resources Institute, CC BY 4.0.
 - **Personas y zombis:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT. La versión zombi, los golpes y las caídas se hicieron para este juego.

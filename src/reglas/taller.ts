@@ -2,6 +2,7 @@
  * Todo lo que se le hace a un auto: abrirlo, forzarlo, hacerle el puente, sacarle nafta, cambiarle una rueda, arreglarle el motor.
  * `opciones` es la única lista: la usan la pantalla para mostrar los botones y las reglas para ver si se puede.
  */
+import { RUIDO } from './ruidos';
 import { AUTOS, BIDON, type AutoUsado } from './autos';
 import { FUNDIDO, pinchadas, pinchar, type Visto } from './averias';
 import { DA } from './habilidades';
@@ -50,7 +51,7 @@ export function trabajar(m: Mundo, j: Jugador, id: number, que: QueAuto) {
 const TERMINA: Record<QueAuto, (m: Mundo, j: Jugador, a: AutoUsado) => void> = {
   abrir(m, j, a) { a.cerrado = false; m.avisar(j, 'Lo abriste con la llave', 'bien'); },
   forzar(m, j, a) {
-    m.ruido(a.x, a.z, 8);
+    m.ruido(a.x, a.z, RUIDO.forzar);
     if (m.azar() * 100 < chanceForzar(j.saber.niveles.mecanica)) { a.cerrado = false; m.avisar(j, 'La cerradura cedió', 'bien'); m.ganar(j, DA.forzar); return; }
     if (m.azar() < 0.3) { m.gastar(j, 'destornillador'); m.avisar(j, 'No cedió y se te rompió el destornillador', 'mal'); } else m.avisar(j, 'No cedió. Probá de nuevo', 'mal');
     if (m.azar() < 0.2) sonar(m, j, a);
@@ -59,7 +60,7 @@ const TERMINA: Record<QueAuto, (m: Mundo, j: Jugador, a: AutoUsado) => void> = {
     a.cerrado = false;
     a.vidrioRoto = true;
     m.suceder({ s: 'choque', id: '', x: a.x, z: a.z, f: 3 });
-    m.ruido(a.x, a.z, 22);
+    m.ruido(a.x, a.z, RUIDO.vidrio);
     if (j.arma < 0 && m.azar() < 0.5) { j.sangra = true; j.vida -= 4; m.avisar(j, 'Te cortaste con el vidrio', 'mal'); }
     if (m.azar() < 0.55) sonar(m, j, a);
   },

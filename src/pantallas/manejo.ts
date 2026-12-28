@@ -128,21 +128,21 @@ export class Manejo {
     return l;
   }
 
-  suceso(s: Suceso, yoId: string, vol: (x: number, z: number) => number) {
+  suceso(s: Suceso, yoId: string, vol: (x: number, z: number, alcance?: number) => number) {
     if (s.s === 'puertaAuto') this.sonido.puertaAuto(vol(s.x, s.z));
-    else if (s.s === 'choque' && s.id !== yoId) this.sonido.choque(vol(s.x, s.z), s.f);
-    else if (s.s === 'alarma') this.sonido.alarma(Math.min(1, vol(s.x, s.z) + 0.05));
+    else if (s.s === 'choque' && s.id !== yoId) this.sonido.choque(vol(s.x, s.z, 70), s.f);
+    else if (s.s === 'alarma') this.sonido.alarma(vol(s.x, s.z, 110));
     else if (s.s === 'pinchazo') this.sonido.pinchazo(vol(s.x, s.z));
     else if (s.s === 'atropello' && s.id === yoId) { this.marcha.vel *= 0.85; this.escena.temblar(0.3); this.sonido.choque(0.5, 4); }
   }
 
   /** A pie: qué auto queda a mano, y cómo suena el que pasa cerca. */
-  mirar(yo: Yo, f: Foto, puede: boolean, vol: (x: number, z: number) => number) {
+  mirar(yo: Yo, f: Foto, puede: boolean, vol: (x: number, z: number, alcance?: number) => number) {
     this.cerca = -1;
     if (this.id < 0) {
       const usados = new Map(f.autos.map((a) => [a[0], a]));
       let dm = ALCANCE_AUTO, suena = -1, fuerte = 0;
-      for (const [id, x, z, , vel, quien] of f.autos) if (quien && vol(x, z) > fuerte) { fuerte = vol(x, z); suena = Math.abs(vel) / AUTOS[this.ciudad.autos[id].modelo].velocidad; }
+      for (const [id, x, z, , vel, quien] of f.autos) if (quien && vol(x, z, 60) > fuerte) { fuerte = vol(x, z, 60); suena = Math.abs(vel) / AUTOS[this.ciudad.autos[id].modelo].velocidad; }
       this.sonido.motor(suena, fuerte * 0.7);
       if (puede) for (const e of this.ciudad.autos) {
         const u = usados.get(e.id), a = u ? { x: u[1], z: u[2], r: u[3] } : e;
