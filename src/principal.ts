@@ -1,5 +1,6 @@
 import './pantallas/estilo.css';
 import './pantallas/ambiente.css';
+import './pantallas/entrada.css';
 import { Lluvia } from './dibujo/lluvia';
 import { clima } from './reglas/clima';
 import { icono } from './pantallas/iconos';
@@ -23,12 +24,13 @@ import { ordenRapida } from './pantallas/rapido';
 import { Manejo } from './pantallas/manejo';
 import { Sonido } from './pantallas/sonido';
 import { peligro } from './pantallas/musica';
+import { Entrada } from './pantallas/entrada';
 import { Tactil } from './pantallas/tactil';
 import { PanelAuto } from './pantallas/taller';
 import { Tablones } from './dibujo/tablones';
 import { abrirSala, codigoValido, enlaceDe, entrarASala, type Elegir } from './red/enlinea';
 import { PartidaLocal, type Partida } from './red/partida';
-import { Ciudad, type MapaCrudo } from './reglas/ciudad';
+import { CALLE, VERDE, Ciudad, type MapaCrudo } from './reglas/ciudad';
 import { LUGARES, MISIONES, type IdLugar } from './reglas/misiones';
 import { MODELOS, MODELOS_ZOMBI, VEL_CAMINAR, VEL_CORRER, type Foto, type Suceso } from './reglas/mundo';
 import { CERRADA, type Puerta } from './reglas/interiores';
@@ -95,6 +97,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   };
   for (const [id, k] of [['zoom-mas', 1 / 1.2], ['zoom-menos', 1.2]] as const) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); acercar(k); });
   const tactil = new Tactil(acercar, (dx, dy) => escena.girar(dx * 1.6, dy * 1.6), () => { escena.distanciaMeta = camaraGuardada(); }); addEventListener('pointerup', () => sonido.despertar());
+  const entrada = new Entrada(escena, ciudad); let entro = true;   // entro: ya se mostró el comienzo de esta partida
   const campo = new Campo(ciudad);   // hasta dónde ve el personaje en cada rumbo
   const golpes = new Golpes(); let golpePedido = 0, todoDe = -1;   // golpePedido: hasta cuándo vale un clic hecho justo antes de poder pegar
   const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
@@ -102,11 +105,12 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   // ---------- entrar y salir de una partida
   const empezar = (p: Partida) => {
     if (!(p instanceof PartidaLocal)) manejo.empezar();
-    vidaAntes = 0;
+    vidaAntes = 0; entro = false;
     partida = p; foto = null; escena.giro = escena.giroMeta = Math.PI / 4; escena.distancia = escena.distanciaMeta = camaraGuardada(); situado = false; yo.luz = false; p.alFoto = recibir; p.alCortar = (m) => { terminar(); avisoMenu(m); }; sonido.arrancar();
     $('menu').hidden = true; $('hud').hidden = false; $('pausa').hidden = true; $('invitacion').hidden = true; $('invitar').hidden = false; ponerSala(); $('lienzo').focus(); localStorage.setItem('modelo', String(modelo)); localStorage.setItem('nombre', $<HTMLInputElement>('nombre').value);
   };
   const terminar = () => {
+    entrada.cortar();
     manejo.terminar(); taller.cerrar(); tablones.recibir([]);
     partida?.cerrar(); partida = null; foto = null; for (const id of [...horda.vivos.keys()]) horda.quitar(id); for (const id of [...gente.vivos.keys()]) gente.quitar(id); for (const e of etiquetas.values()) e.remove(); etiquetas.clear(); golpes.limpiar();
     for (const i of ['hud', 'pausa', 'muerte', 'donde']) $(i).hidden = true; $('menu').hidden = false; avisoMenu(''); teclas.clear();
@@ -126,7 +130,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   // ---------- teclado y ratón
   const prenderLinterna = () => { yo.luz = !yo.luz; sonido.revisar(); };
   $('linterna').onclick = () => { if (jugando()) prenderLinterna(); $('lienzo').focus(); };
-  const jugando = () => !!partida && !pausado() && !!foto?.yo && !gente.vivos.get(partida.yo)?.muerto;
+  const jugando = () => !!partida && !entrada.activa && !pausado() && !!foto?.yo && !gente.vivos.get(partida.yo)?.muerto;
   addEventListener('keydown', (e) => {
     if (!partida || (e.target as HTMLElement).tagName === 'INPUT') return; if (['Tab', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; teclas.add(e.code);
     if (e.code === 'Escape') { if (taller.abierto) taller.cerrar(); else if (hud.mapaAbierto) { hud.mapaAbierto = false; $('mapa').hidden = true; } else if (foto?.yo?.abierto || hud.mochilaAbierta) { hud.mochilaAbierta = false; partida.orden({ o: 'cerrar' }); } else $('pausa').hidden = !$('pausa').hidden; }
@@ -214,7 +218,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
         const ad = +(teclas.has('KeyW') || teclas.has('ArrowUp')) - +(teclas.has('KeyS') || teclas.has('ArrowDown')) + tactil.ad, la = +(teclas.has('KeyD') || teclas.has('ArrowRight')) - +(teclas.has('KeyA') || teclas.has('ArrowLeft')) + tactil.la, g = escena.giro;
         if (ad || la) {
           const l = Math.hypot(ad, la), dx = (Math.sin(g) * ad + Math.cos(g) * la) / l, dz = (Math.cos(g) * ad - Math.sin(g) * la) / l, corre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || tactil.corre) && foto.yo!.aguante > 3, golpea = t < golpeHasta, v = (corre ? VEL_CORRER : VEL_CAMINAR) * (golpea ? 0.35 : 1);
-          ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre); if (foto.yo!.sangra) sangre.mancha(yo.x, yo.z, 0.12 + Math.random() * 0.12); }
+          ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre, adentro ? 'madera' : ciudad.en(yo.x, yo.z) & VERDE && !(ciudad.en(yo.x, yo.z) & CALLE) ? 'tierra' : 'duro'); if (foto.yo!.sangra) sangre.mancha(yo.x, yo.z, 0.12 + Math.random() * 0.12); }
         }
         if ((raton.abajo || golpePedido > t || teclas.has('Space') || tactil.golpea) && t > golpeHasta + 0.12 && (!foto.yo!.saqueo || tactil.golpea)) { const conRaton = raton.abajo || golpePedido > t; golpePedido = 0; if (tactil.golpea) yo.r = tactil.golpear(yo, escena.giro, [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled())) ?? yo.r; else if (conRaton) yo.r = apuntar(); golpeHasta = t + 0.6; partida.orden({ o: 'golpe', r: yo.r }); if (foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
         // se mira hacia donde está el mouse (así se puede vigilar la espalda); corriendo, hacia donde se corre
@@ -233,11 +237,17 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       // no se ven los zombis que quedan detrás de un edificio ni a la espalda (los caídos sí: no se mueven)
       const caido = !!gente.vivos.get(partida.yo)?.muerto, ciego = (x: number, z: number) => !caido && !enVision(yo.x, yo.z, vision.mira, x, z);
       campo.mirar(yo.x, yo.z); ponerCampo(campo.rayos);
-      vision.x = yo.x; vision.z = yo.z; vision.mira += Math.atan2(Math.sin(yo.r - vision.mira), Math.cos(yo.r - vision.mira)) * Math.min(1, dt * 14); vision.activa = caido ? 0 : 1; vision.linterna = yo.luz ? 1 : 0; vision.adentro = adentro ? 1 : 0;
+      vision.x = yo.x; vision.z = yo.z; vision.mira += Math.atan2(Math.sin(yo.r - vision.mira), Math.cos(yo.r - vision.mira)) * Math.min(1, dt * 14); vision.activa = caido ? 0 : entrada.vision; vision.linterna = yo.luz ? 1 : 0; vision.adentro = adentro ? 1 : 0;
       conteo++; for (const z of horda.vivos.values()) { z.visto = Math.hypot(z.x - yo.x, z.z - yo.z) < 62 && campo.ve(z.x, z.z); z.malla.setEnabled(z.visto && (z.muerto || !ciego(z.x, z.z))); }
       for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && (ciego(q.x, q.z) || (!caido && !campo.ve(q.x, q.z))); q.nodo.setEnabled(!oculto && !foto.jugadores.some((j) => j.id === id && j.auto >= 0)); etiquetas.get(id)?.classList.toggle('atras', oculto); }
       sonido.caido = caido; sonido.riesgo = peligro(foto.zombis, yo.x, yo.z);
-      const herida = Math.max(dolor * 0.7, foto.yo ? Math.max(0, (30 - foto.yo.vida) / 45) : 0), k = clima(foto.dia, foto.hora), n = escena.ponerHora(foto.hora, herida, k); sonido.cielo(n, k, dt); if (lluvia.poner(k, dt, adentro)) sonido.trueno(); sonido.arrastre(horda.vivos.values(), yo.x, yo.z, escena.giro, dt); sonido.quejas(horda.vivos.values(), yo.x, yo.z, escena.giro, dt); vision.noche = n; escena.seguir(yo.x, yo.z, dt); adentro = !!ciudad3d.interiores.animar(dt, yo);
+      if (!entro) {
+        entro = true;
+        const mira = entrada.empezar(yo.x, yo.z, foto.dia, foto.hora);
+        if (mira !== null) { yo.r = mira; raton.movido = false; sonido.llegada(); if (partida instanceof PartidaLocal) partida.mundo.jugadores.get(partida.yo)!.gracia = 8; }
+      }
+      entrada.avanzar(dt, sonido.riesgo);
+      const herida = Math.max(dolor * 0.7, foto.yo ? Math.max(0, (30 - foto.yo.vida) / 45) : 0), k = clima(foto.dia, foto.hora), n = escena.ponerHora(foto.hora, herida, k); sonido.cielo(n, k, dt); if (lluvia.poner(k, dt, adentro)) sonido.trueno(); sonido.arrastre(horda.vivos.values(), yo.x, yo.z, escena.giro, dt); sonido.quejas(horda.vivos.values(), yo.x, yo.z, escena.giro, dt); vision.noche = n; escena.seguir(yo.x + entrada.dx, yo.z + entrada.dz, dt); adentro = !!ciudad3d.interiores.animar(dt, yo);
       // linternas: la propia y las dos más cercanas
       const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternasPara(partida.codigo ? 3 : 1); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 9 + 26 * n : 0; if (q) { const r = j.id === partida!.yo ? yo.r : q.mr; const lejos = j.auto >= 0 ? 2.4 : 0.35; l.position.set(q.x + Math.sin(r) * lejos, j.auto >= 0 ? 0.9 : 1.5, q.z + Math.cos(r) * lejos); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
       const boton = $('linterna'), dice = yo.luz ? 'Linterna prendida' : 'Linterna apagada'; if (boton.ariaLabel !== dice) { boton.ariaLabel = boton.title = dice; boton.classList.toggle('prendida', yo.luz); }

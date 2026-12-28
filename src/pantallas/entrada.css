@@ -1,0 +1,27 @@
+/* El comienzo de la partida: franjas de cine, el lugar y la hora. Va con src/pantallas/entrada.ts. */
+#entrada { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+#entrada::before { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; }
+#entrada.va::before { animation: e-negro 1.5s ease-out; }
+#entrada i { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: transform .6s cubic-bezier(.6, 0, .3, 1); }
+#entrada i:nth-child(1) { top: 0; }
+#entrada i:nth-child(2) { bottom: 0; }
+#entrada div { position: absolute; left: max(6vw, env(safe-area-inset-left)); bottom: 16vh; max-width: 84vw; text-shadow: 0 2px 14px rgba(0, 0, 0, .85); transition: opacity .4s; }
+#entrada p { margin: 0; }
+#entrada h2 { margin: .1em 0; font: 700 clamp(2rem, 6vw, 4.6rem)/.95 var(--angosta); text-transform: uppercase; color: #f3eee4; }
+#entrada .cuando { font: 600 clamp(1rem, 2vw, 1.5rem) var(--angosta); color: var(--oro); }
+#entrada .donde { font: 600 clamp(1rem, 1.8vw, 1.35rem) var(--angosta); border-left: 4px solid var(--tierra); padding-left: .6em; }
+#entrada .frase { margin-top: .9em; font-size: clamp(.95rem, 1.4vw, 1.15rem); color: #d8d2c6; }
+#entrada small { position: absolute; right: max(3vw, env(safe-area-inset-right)); bottom: calc(5.5vh - .5em); font-size: .85rem; color: #a7a298; transition: opacity .3s; }
+#entrada.va div > * { animation: e-sube 1s cubic-bezier(.2, .7, .2, 1) backwards; }
+#entrada.va .cuando { animation-delay: 1s; }
+#entrada.va h2 { animation-delay: 1.25s; }
+#entrada.va .donde { animation-delay: 1.6s; }
+#entrada.va .frase { animation-delay: 2.7s; }
+#entrada.chau i:nth-child(1) { transform: translateY(-100%); }
+#entrada.chau i:nth-child(2) { transform: translateY(100%); }
+#entrada.chau :is(div, small) { opacity: 0; }
+#hud { transition: opacity .5s; }
+.en-entrada #hud { opacity: 0; pointer-events: none; }
+.en-entrada #hud * { pointer-events: none !important; }
+@keyframes e-negro { 0%, 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes e-sube { from { opacity: 0; transform: translateY(1.2rem); } }

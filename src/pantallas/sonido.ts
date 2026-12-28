@@ -72,17 +72,28 @@ export class Sonido {
     for (const [q, k] of [[boca, 1], [boca * 2.6, 0.5]]) { const b = c.createBiquadFilter(), n = c.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(q, t); b.frequency.linearRampToValueAtTime(q * 0.7, t + dura); b.Q.value = 5; n.gain.value = 5 * k; o.connect(b).connect(n).connect(g); }
     g.connect(this.desde(lado)); o.start(t); lfo.start(t); o.stop(t + dura); lfo.stop(t + dura);
   }
-  pisada(corre: boolean) {
-    this.pie = -this.pie; const v = (corre ? 0.9 : 0.5) * (0.8 + Math.random() * 0.4), f = 380 + Math.random() * 220 + (this.pie > 0 ? 90 : 0);
-    this.soplo('lowpass', f, v, 0.09); this.soplo('bandpass', 2400, v * 0.25, 0.04, 1500, 0, 0.025);   // talón y suela
-    if (this.mojado > 0.2) this.soplo('highpass', 2600, v * 0.9 * this.mojado, 0.13, 1200, 0, 0.02);   // chapoteo
+  /** Un paso, según dónde se pise. Caminando apenas se oye; corriendo golpea más. */
+  pisada(corre: boolean, piso: 'duro' | 'tierra' | 'madera' = 'duro') {
+    this.pie = -this.pie;
+    const v = (corre ? 0.5 : 0.3) * (0.85 + Math.random() * 0.3), lado = this.pie * 0.08, tono = corre ? 1.02 : 0.92;
+    if (piso === 'tierra') this.voces?.tocar('pasoTierra', v, lado, tono);
+    else if (piso === 'madera') { this.voces?.tocar('pasoMadera', v * 1.5, lado, tono); this.voces?.tocar('pasoDuro', v * 0.45, lado, tono * 0.9); }
+    else this.voces?.tocar('pasoDuro', v, lado, tono);
+    if (this.mojado > 0.2 && piso !== 'madera') this.soplo('bandpass', 1500, 0.22 * v * this.mojado, 0.12, 800, 0, 0.03);   // chapoteo
+  }
+  /** El comienzo de la partida: el viento de la bajada y el golpe grave al llegar. */
+  llegada() {
+    this.soplo('bandpass', 260, 0.1, 1.9, 520);
+    this.soplo('lowpass', 900, 0.35, 1.9, 120, 0, 2.6);
+    this.tono('sine', 72, 34, 0.7, 1.6, 0.1);
+    this.tono('sine', 88, 36, 0.8, 1.1, 4.4);
   }
   /** Los zombis que caminan cerca arrastran los pies. */
   arrastre(zombis: Iterable<{ x: number; z: number; mx: number; mz: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
     if (!this.c || (this.arrastrado -= dt) > 0) return; let cerca = 13, lado = 0;
     for (const q of zombis) { const d = Math.hypot(q.x - x, q.z - z); if (!q.muerto && d < cerca && Math.hypot(q.mx - q.x, q.mz - q.z) > 0.03) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 9; } }
     if (cerca >= 13) { this.arrastrado = 0.3; return; }
-    this.arrastrado = 0.4 + Math.random() * 0.35; this.soplo('bandpass', 700, 0.7 * (1 - cerca / 13), 0.24, 320, lado);
+    this.arrastrado = 0.4 + Math.random() * 0.35; this.voces.tocar('pasoTierra', 0.42 * (1 - cerca / 13), lado, 0.72);
   }
   /** Uno o dos de los que andan cerca se quejan cada tanto. Cada zombi tiene su voz, siempre la misma. */
   quejas(zombis: Iterable<{ id: number; x: number; z: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {

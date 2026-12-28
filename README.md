@@ -144,6 +144,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Minimapa y mapa grande | `src/pantallas/mapas.ts`; cómo se pinta la ciudad, en `cartografia.ts` |
 | Los dibujitos de la interfaz (cosas, botones, comercios) | `src/pantallas/iconos.ts` |
 | Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
+| La animación del comienzo de la partida | `src/pantallas/entrada.ts` y `entrada.css` |
 | La banda sonora | las notas, en `herramientas/partitura.js`; se graba con `node herramientas/armar-musica.mjs` y la hace sonar `src/pantallas/musica.ts` |
 | Golpes, zombis y quejidos grabados | `herramientas/armar-sonidos.py` arma el archivo; `src/pantallas/grabados.ts` lo toca |
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |

@@ -14,6 +14,7 @@
 | `public/sonidos/voces.m4a`, zombis | OpenGameArt: [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) y [Undead moans](https://opengameart.org/content/undead-moans) | CC0 |
 | `public/sonidos/voces.m4a`, golpes | OpenGameArt: [37 hits/punches](https://opengameart.org/content/37-hitspunches) | CC0 |
 | `public/sonidos/voces.m4a`, quejidos | OpenGameArt: [grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain) y [Female hurt grunts & groans](https://opengameart.org/content/female-hurt-grunts-groans) | CC0 |
+| `public/sonidos/voces.m4a`, pasos | OpenGameArt: [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) y [Different steps](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) | CC0 |
 | `public/letras/` | Barlow y Barlow Condensed, de Jeremy Tribby | SIL Open Font License 1.1 (en `public/letras/OFL.txt`) |
 | Dibujos de la interfaz y del mapa (`src/pantallas/iconos.ts`, `cartografia.ts`) | Propios | Del juego |
 | Babylon.js | babylonjs.com | Apache 2.0 |

@@ -3,7 +3,8 @@
 
 Uso (en una Mac, con numpy): python3 herramientas/armar-sonidos.py CARPETA
 En CARPETA van los originales (de dónde salen está en LICENCIAS.md), pasados a WAV de un canal a 44100:
-zombi-1.wav a zombi-24.wav, gemido-1.wav a gemido-4.wav, golpe-01.wav a golpe-37.wav, hombre.wav y mujer.wav.
+zombi-1.wav a zombi-24.wav, gemido-1.wav a gemido-4.wav, golpe-01.wav a golpe-37.wav, hombre.wav, mujer.wav, piedra-L1.wav a piedra-R3.wav, arena-L1.wav a arena-R3.wav
+y madera-1.wav a madera-3.wav.
 Deja public/sonidos/voces.m4a y src/pantallas/cortes.ts (dónde empieza y cuánto dura cada sonido).
 """
 import pathlib, subprocess, sys, tempfile, wave
@@ -25,6 +26,9 @@ GRUPOS = {
     'hombreMuere': (0.15, 1.4, [('hombre', q) for q in [(0.5, 1.84), (35.98, 37.26)]]),
     'mujer': (0.15, 0.95, [('mujer', q) for q in [(0.45, 1.1), (2.11, 2.67), (3.73, 4.09), (7.34, 8.07), (11.7, 12.52)]]),
     'mujerMuere': (0.15, 1.4, [('mujer', (4.95, 6.08))]),
+    'pasoDuro': (0.12, 0.36, [(f'piedra-{q}', None) for q in ('L1', 'L2', 'L3', 'R1', 'R2', 'R3')]),
+    'pasoTierra': (0.1, 0.4, [(f'arena-{q}', None) for q in ('L1', 'L2', 'L3', 'R1', 'R2', 'R3')]),
+    'pasoMadera': (0.13, 0.3, [(f'madera-{i}', None) for i in (1, 2, 3)]),
 }
 
 def leer(p):
