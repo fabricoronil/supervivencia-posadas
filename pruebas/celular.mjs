@@ -38,8 +38,8 @@ const revisarBotones = async (cuando) => {
     return bien ? [] : [`${id} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} tapa:${arriba?.id}`];
   }));
   const carteles = await cel.evaluate(() => {
-    const cs = ['estado', 'misiones', 'reloj', 'mini', 't-pausa', 't-golpe', 't-mochila', 't-linterna', 't-girar', 'accion', 'arma', 't-empujar', 't-auto', 'rapido'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width);
-    return cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).filter(([b, q]) => { const red = (i, r) => /^t-|mini/.test(i) && Math.abs(r.width - r.height) < 2; return !(red(a, p) && red(b, q)) || Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 4; }).map(([b]) => `${a}/${b}`));
+    const cs = ['estado', 'misiones', 'reloj', 'mini', 'silencio', 't-pausa', 't-golpe', 't-mochila', 't-linterna', 't-girar', 'accion', 'arma', 't-empujar', 't-auto', 'rapido'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).filter(([, r]) => r.width);
+    return cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([, q]) => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1).filter(([b, q]) => { const red = (i, r) => /^t-|mini|silencio/.test(i) && Math.abs(r.width - r.height) < 2; return !(red(a, p) && red(b, q)) || Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 4; }).map(([b]) => `${a}/${b}`));
   });
   ver(`${cuando}: los botones entran, no se tapan y son del tamaño de un dedo`, !malos.length && !carteles.length, [...malos, ...carteles].join(' · '));
 };
