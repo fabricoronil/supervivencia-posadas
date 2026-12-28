@@ -191,6 +191,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const lado = (x: number, z: number) => ((x - yo.x) * Math.cos(escena.giro) - (z - yo.z) * Math.sin(escena.giro)) / 18;
   const quejarse = (id: string, v: number, l: number) => { const j = foto?.jugadores.find((q) => q.id === id); if (j && !j.muerto) sonido.dolor(j.m, false, v, l); };
   let vidaAntes = 100;
+  let deAcuerdo = 0;   // la última vez que el anfitrión y esta pantalla coincidieron en dónde estoy
   const suceso = (s: Suceso) => {
     manejo.suceso(s, partida?.yo ?? '', vol);
     if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte, lado(s.x, s.z), s.id); const mio = s.de === partida?.yo; escena.temblar(mio ? (s.fuerte ? 0.26 : 0.16) : 0.05); horda.vivos.get(s.id)?.sacudir(); if (mio) golpes.pego(s); } else if (s.s === 'empujon') { horda.vivos.get(s.id)?.sacudir(); const z = horda.vivos.get(s.id); if (z) sonido.impacto(0.45 * vol(z.x, z.z), false, lado(z.x, z.z), s.id); } else if (s.s === 'muerte') { sangre.charco(s.x, s.z); sonido.muerte(vol(s.x, s.z), lado(s.x, s.z), s.id); }
@@ -206,7 +207,10 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       if (mio.muerto ? vidaAntes > 0 : vidaAntes - f.yo.vida > 1.5) sonido.dolor(mio.m, mio.muerto);
       vidaAntes = mio.muerto ? 0 : f.yo.vida;
     }
-    if (mio && (!situado || (gente.vivos.get(mio.id)?.muerto && !mio.muerto) || Math.hypot(mio.x - yo.x, mio.z - yo.z) > 6)) { yo.x = mio.x; yo.z = mio.z; situado = true; }
+    // si el anfitrión no aceptó dónde estoy, no se arregla solo: pasado medio segundo vale lo que dice él
+    const corrido = mio ? Math.hypot(mio.x - yo.x, mio.z - yo.z) : 0;
+    if (corrido < 1.6 || mio!.auto >= 0) deAcuerdo = performance.now();
+    if (mio && (!situado || (gente.vivos.get(mio.id)?.muerto && !mio.muerto) || corrido > 6 || performance.now() - deAcuerdo > 600)) { yo.x = mio.x; yo.z = mio.z; situado = true; }
     const ids = new Set(f.jugadores.map((j) => j.id)); for (const id of [...gente.vivos.keys()]) if (!ids.has(id)) { gente.quitar(id); etiquetas.get(id)?.remove(); etiquetas.delete(id); }
     for (const j of f.jugadores) {
       const p = gente.vivos.get(j.id) ?? gente.crear(j); p.muerto = j.muerto; p.armar(j.arma); gente.vestir(p, j.m, j.w); if (j.id === partida.yo) { p.propio = true; if (j.a === 'saquear') p.anim = 'saquear'; continue; } p.mx = j.x; p.mz = j.z; p.mr = j.r; p.anim = j.a === 'manejar' ? 'quieto' : j.a;
