@@ -21,13 +21,15 @@ const morir = async () => {
   return lugar();
 };
 p.setDefaultTimeout(20000);
+// si quedó una partida guardada, empezar otra pide tocar dos veces
+const nueva = async () => { await p.click('#solo'); if (await p.evaluate(() => /borra/.test(document.querySelector('#solo').textContent))) await p.click('#solo'); };
 try {
   await p.goto(URL_);
   await p.waitForFunction(() => window.juego && !document.querySelector('#cargando'), null, { timeout: 60000, polling: 200 });
   const mensu = await p.evaluate(() => ({ x: juego.lugares.mensu.x, z: juego.lugares.mensu.z }));
   ver('de entrada no hay nada elegido', await p.locator('#donde-menu [aria-checked=true]').count() === 0);
   await foto('a-menu');
-  await p.click('#solo');
+  await nueva();
   ver('Jugar sin elegir pregunta dónde', await p.isVisible('#donde') && await p.evaluate(() => !juego.partida()));
   ver('y no deja seguir sin tocar el mapa', await p.isDisabled('#donde-aca'));
   await foto('b-pregunta');
@@ -39,12 +41,12 @@ try {
 
   await p.click('#donde-menu-azar');
   ver('Al azar queda marcado', await p.getAttribute('#donde-menu-azar', 'aria-checked') === 'true');
-  await p.click('#solo');
+  await nueva();
   await empezo();
   const uno = await lugar();
   await salir();
   ver('para otra partida se vuelve a elegir', await p.locator('#donde-menu [aria-checked=true]').count() === 0);
-  await p.click('#solo');
+  await nueva();
   await p.click('#donde-azar');
   await empezo();
   ver('al azar cambia de lugar', lejos(uno, await lugar()) > 5, `${Math.round(lejos(uno, await lugar()))} m`);
@@ -56,7 +58,7 @@ try {
   ver('el menú dice el lugar elegido', /Mensú/.test(await p.textContent('#donde-boton')));
   await p.waitForTimeout(400);
   await foto('c-elegido');
-  await p.click('#solo');
+  await nueva();
   await empezo();
   ver('aparece donde eligió', lejos(mensu, await lugar()) < 15);
 

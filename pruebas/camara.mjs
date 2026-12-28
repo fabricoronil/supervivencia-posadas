@@ -1,6 +1,6 @@
 // Prueba en pantalla: girar e inclinar la cámara con mouse y touchpad, y que solo se vea lo que ve el personaje.
 // Antes: npm run dev. Uso: node pruebas/camara.mjs [carpeta para las fotos]
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 const D = process.argv[2], { nav, ps: [p] } = await abrir(1, 1280, 720);
 let mal = 0;
 const ver = (n, ok, x = '') => { console.log(ok ? '✓' : '✗', n, x); if (!ok) mal++; };
@@ -13,7 +13,7 @@ const dosDedos = (deltaX, deltaY, extra = {}) => p.evaluate(([deltaX, deltaY, ex
 try {
   await p.goto(URL_, { timeout: 90000 });
   await p.waitForFunction(() => window.juego, null, { timeout: 120000 });
-  await p.click('#solo');
+  await p.click('#solo'); await enPlaza(p);
   await hasta(() => juego.foto()?.yo);
   await p.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; m.hora = 15; window.pedidos = []; const a = juego.partida(), o = a.orden.bind(a); a.orden = (q) => { pedidos.push(q.o); o(q); }; });
 

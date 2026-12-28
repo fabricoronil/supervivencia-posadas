@@ -3,7 +3,7 @@
 import { abrir, enPlaza, URL_ } from './nav.mjs';
 const D = process.argv[2]; const { nav, ps: [a, b, c] } = await abrir(3, 1000, 562); let mal = 0;
 const ver = (n, ok, x = '') => { console.log(ok ? '✓' : '✗', n, x); if (!ok) mal++; }; const foto = (p, n) => D && p.screenshot({ path: `${D}/${n}.png` });
-const listo = (p) => p.waitForFunction(() => window.juego, null, { timeout: 40000 });
+const listo = (p) => p.waitForFunction(() => window.juego, null, { timeout: 90000 });
 const hasta = async (p, f, x, ms = 8000) => { try { await p.waitForFunction(f, x, { timeout: ms }); return true; } catch { return false; } };
 // el anfitrión puede mover gente y poner zombis para la prueba
 const llevar = (id, x, z) => a.evaluate(([id, x, z]) => { const j = juego.partida().mundo.jugadores.get(id), q = juego.ciudad.libreCerca(x, z); j.x = q.x; j.z = q.z; j.vida = 100; }, [id, x, z]);

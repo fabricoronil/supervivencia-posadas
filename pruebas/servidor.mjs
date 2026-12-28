@@ -1,7 +1,7 @@
 // Juega en el servidor de verdad: una computadora y un celular. Antes: npm run dev en una terminal y npm run servidor en otra.
 // Uso: node pruebas/servidor.mjs [carpeta para las fotos]
 import { chromium } from 'playwright-core';
-import { URL_ } from './nav.mjs';
+import { enPlaza, URL_ } from './nav.mjs';
 const D = process.argv[2];
 let mal = 0;
 const ver = (n, ok, x = '') => { console.log(ok ? '✓' : '✗', n, x); if (!ok) mal++; };
@@ -31,7 +31,7 @@ try {
   await foto(a, '2-servidores');
   await a.click('#servidores-lista button');
   ver('la primera vez pregunta dónde aparecer', await hasta(a, () => !document.querySelector('#donde').hidden));
-  await a.click('#donde-plaza');
+  await enPlaza(a);
   ver('entra', await hasta(a, () => juego.foto()?.yo));
   ver('no ofrece abrir una sala', await a.evaluate(() => document.querySelector('#invitar').hidden && document.querySelector('#invitacion').hidden));
 
@@ -43,7 +43,7 @@ try {
   await foto(c, '4-servidores-celular');
   await c.tap('#servidores-lista button');
   await hasta(c, () => !document.querySelector('#donde').hidden);
-  await c.tap('#donde-plaza');
+  await enPlaza(c);
   await hasta(c, () => juego.foto()?.yo);
   ver('el chat avisa que se conectó', await hasta(a, dice, 'Prima se conectó'));
   ver('los dos ven "2 conectados"', (await Promise.all([a, c].map((p) => hasta(p, () => /2 conectados/.test(document.querySelector('#sala').textContent))))).every(Boolean));
@@ -89,6 +89,7 @@ try {
   await a.keyboard.press('Escape');
   await a.click('#salir');
   await a.click('#solo');
+  await enPlaza(a);
   await hasta(a, () => juego.foto()?.yo);
   await a.keyboard.press('Enter');
   ver('jugando solo no hay chat', await a.evaluate(() => getComputedStyle(document.querySelector('#charla')).display === 'none' && document.querySelector('#sala').textContent === ''));
