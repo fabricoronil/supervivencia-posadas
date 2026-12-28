@@ -4,6 +4,7 @@ import { guiar, type Guiado } from '../reglas/guia';
 import { MISIONES, type Avance, type IdLugar } from '../reglas/misiones';
 import type { Foto } from '../reglas/mundo';
 import { $ } from './hud';
+import { icono } from './iconos';
 
 export class Guia {
   private ultimo: Guiado | null = null;
@@ -17,7 +18,7 @@ export class Guia {
   private texto = document.createElement('span');
   constructor(private ciudad: Ciudad, private lugares: Record<IdLugar, { x: number; z: number }>) {
     this.linea.id = 'guia';
-    this.flecha.textContent = '▲';
+    this.flecha.innerHTML = icono('flecha');
     this.linea.append(this.flecha, this.texto);
   }
   mirar(f: Foto, x: number, z: number) {

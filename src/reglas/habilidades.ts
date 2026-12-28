@@ -1,11 +1,11 @@
 /** Lo que se aprende: matar, construir y arreglar da experiencia; cada tanto, un punto para gastar. */
 export const HABILIDADES = {
-  pelea: { nombre: 'Pelea', icono: '⚔️', hace: '+10% de daño y las armas duran más' },
-  fuerza: { nombre: 'Fuerza', icono: '💪', hace: '+1,5 kg de carga y empujás más fuerte' },
-  fisico: { nombre: 'Estado físico', icono: '🏃', hace: 'te cansás menos y recuperás el aire antes' },
-  curar: { nombre: 'Primeros auxilios', icono: '🩹', hace: 'curás más y bajás mejor el riesgo de infección' },
-  mecanica: { nombre: 'Mecánica', icono: '🔧', hace: 'forzar, hacer puente y arreglar autos sale mejor' },
-  construir: { nombre: 'Construcción', icono: '🔨', hace: 'tapiás más rápido y aguanta más' },
+  pelea: { nombre: 'Pelea', icono: 'puno', hace: '+10% de daño y las armas duran más' },
+  fuerza: { nombre: 'Fuerza', icono: 'fuerza', hace: '+1,5 kg de carga y empujás más fuerte' },
+  fisico: { nombre: 'Estado físico', icono: 'correr', hace: 'te cansás menos y recuperás el aire antes' },
+  curar: { nombre: 'Primeros auxilios', icono: 'cruz', hace: 'curás más y bajás mejor el riesgo de infección' },
+  mecanica: { nombre: 'Mecánica', icono: 'herramienta', hace: 'forzar, hacer puente y arreglar autos sale mejor' },
+  construir: { nombre: 'Construcción', icono: 'fabricar', hace: 'tapiás más rápido y aguanta más' },
 } as const;
 export type Habilidad = keyof typeof HABILIDADES;
 export const esHabilidad = (h: unknown): h is Habilidad => typeof h === 'string' && Object.hasOwn(HABILIDADES, h);

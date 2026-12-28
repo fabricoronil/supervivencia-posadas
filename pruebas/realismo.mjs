@@ -50,6 +50,7 @@ async function computadora() {
   for (const n of ['Camisa', 'Pantalón', 'Mochila chica', 'Gorra']) { await p.click(`#mochila button:has-text("${n}")`); await p.waitForTimeout(350); }
   ver('se viste con un clic', await p.evaluate(() => Object.keys(juego.foto().yo.ropa).length === 4));
   ver('y se ve en el personaje', await hasta(p, () => juego.gente.vivos.get('anfitrion').cuerpo.material.name === 'vestido'));
+  ver('y también en el de la mochila', await hasta(p, () => juego.hud.ficha.retrato.cuerpo?.malla.material.name === 'vestido', null, 15000));
   await p.evaluate(() => { for (const [o, n] of [['bate', 1], ['chipa', 3], ['agua', 2], ['venda', 2], ['trapo', 3], ['alcohol', 1], ['tabla', 2], ['clavos', 1], ['martillo', 1]]) j.mochila.push({ o, n, ...(o === 'bate' || o === 'martillo' ? { uso: 40 } : {}) }); j.arma = j.mochila.findIndex((c) => c.o === 'bate'); });
   await p.waitForTimeout(700); await foto(p, '4-mochila-y-ropa'); ver('la mochila entra en la pantalla', await entra(p, '#bolsillos'));
   // salud
@@ -61,7 +62,7 @@ async function computadora() {
   // tapiar
   await p.evaluate(() => { const c = juego.ciudad, i = c.interiores.filter((i) => i.clase === 'casa').sort((p, q) => Math.hypot(p.caja.cx, p.caja.cz) - Math.hypot(q.caja.cx, q.caja.cz))[0], q = c.puertas[i.puertas[0]]; c.ponerPuerta(q.id, 0); j.x = juego.yo.x = q.x + q.nx * 1.4; j.z = juego.yo.z = q.z + q.nz * 1.4; juego.escena.giro = juego.escena.giroMeta = Math.atan2(-q.nx, -q.nz); j.sangra = false; });
   await p.click('#pestanias button:nth-child(4)'); await p.waitForTimeout(300); await foto(p, '7-fabricar');
-  await p.click('#p-fabricar .renglon:has-text("Tapiar") button'); ver('se ve la barrita de lo que está haciendo', await hasta(p, () => !document.querySelector('#tarea').hidden && /Tapiar/.test(document.querySelector('#tarea').textContent)));
+  await p.click('#p-fabricar .fila-ficha:has-text("Tapiar") button'); ver('se ve la barrita de lo que está haciendo', await hasta(p, () => !document.querySelector('#tarea').hidden && /Tapiar/.test(document.querySelector('#tarea').textContent)));
   ver('tapia la puerta', await hasta(p, () => juego.foto().tapias.length === 1, null, 9000)); await p.keyboard.press('KeyI'); await p.waitForTimeout(500); await foto(p, '8-puerta-tapiada');
   // el auto
   const id = await cerrado(p); await p.waitForTimeout(500); await p.keyboard.press('KeyV');
@@ -81,7 +82,7 @@ async function celular() {
   const p = cel, cdp = await contexto.newCDPSession(p);
   const tocar = async (s) => { const r = await p.locator(s).first().boundingBox(), q = { id: 5, x: r.x + r.width / 2, y: r.y + r.height / 2 }; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [q] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
   await empezar(p);
-  await p.evaluate(() => { j.ropa = { torso: { o: 'campera', n: 1, uso: 70, c: 0x345c3c }, espalda: { o: 'mochila', n: 1, uso: 90, c: 0x3c5280 } }; for (const [o, n] of [['bate', 1], ['chipa', 3], ['agua', 2], ['venda', 2], ['alcohol', 1], ['destornillador', 1]]) j.mochila.push({ o, n, ...(o === 'bate' || o === 'destornillador' ? { uso: 20 } : {}) }); j.arma = 0; });
+  await p.evaluate(() => { j.ropa = { torso: { o: 'campera', n: 1, uso: 70, c: 0x345c3c }, espalda: { o: 'mochilon', n: 1, uso: 90, c: 0x3c5280 } }; for (const [o, n] of [['bate', 1], ['chipa', 3], ['agua', 2], ['venda', 2], ['alcohol', 1], ['destornillador', 1]]) j.mochila.push({ o, n, ...(o === 'bate' || o === 'destornillador' ? { uso: 20 } : {}) }); j.arma = 0; });
   await p.waitForTimeout(500); await tocar('#t-mochila'); await p.waitForTimeout(500);
   for (const [w, h, n] of [[844, 390, 'acostado'], [667, 375, 'chico'], [390, 844, 'parado']]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(500);

@@ -40,7 +40,7 @@ try {
   const e0 = await estado(pc); await pc.keyboard.down('KeyW'); await pc.waitForTimeout(1800); const e1 = await estado(pc); await foto(pc, '2-manejando');
   const adelante = (e1.x - e0.x) * Math.sin(auto.r) + (e1.z - e0.z) * Math.cos(auto.r);
   ver('la W acelera hacia adelante', adelante > 4 && e1.v > 4, `${adelante.toFixed(1)} m a ${(e1.v * 3.6).toFixed(0)} km/h`);
-  ver('el tablero muestra la velocidad y la nafta', /Gol Trend · \d+ km\/h · ⛽ \d+%/.test(await pc.textContent('#arma')), await pc.textContent('#arma'));
+  ver('el tablero muestra la velocidad y la nafta', /Gol Trend · \d+ km\/h · nafta \d+%/.test(await pc.textContent('#arma')), await pc.textContent('#arma'));
   await pc.keyboard.down('KeyD'); await pc.waitForTimeout(350); await pc.keyboard.up('KeyD'); const e2 = await estado(pc);
   ver('la D dobla a la derecha', Math.sin(e2.r - e1.r) > 0.05, (e2.r - e1.r).toFixed(2));
   await pc.keyboard.up('KeyW'); await pc.keyboard.down('Space'); ver('el espacio frena', await hasta(pc, () => juego.manejo.velocidad < 0.2, null, 3000)); await pc.keyboard.up('Space');

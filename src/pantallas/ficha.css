@@ -1,93 +1,101 @@
-/* Mochila con pestañas, ropa puesta, salud, habilidades, fabricar, y el panel del auto. */
-#bolsillos { width: 25rem; }
-#pestanias { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; order: -1; margin-bottom: .6rem; }
-#bolsillos > div:last-of-type { display: flex; flex-direction: column; }
-#pestanias button { position: relative; display: grid; justify-items: center; gap: .1rem; padding: .35rem .1rem; font-size: 1.1rem; line-height: 1.1; }
-#pestanias small { font-size: .72rem; opacity: .8; }
-#pestanias [aria-pressed=true] { background: rgba(230, 182, 85, .18); border-color: var(--oro); }
-#pestanias .avisa::after { content: ''; position: absolute; right: 5px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--mal); }
+/* La ventana de la mochila: personaje con lo que tiene puesto, pestañas y renglones. Sigue el estilo de estilo.css. */
+#mia { width: 39rem; background: rgba(20, 21, 22, .96); }
+#pestanias { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--linea); }
+#pestanias button { position: relative; display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem .2rem; background: none; border: 0; border-radius: 0; font: 600 1rem/1 var(--angosta); color: var(--tenue); }
+#pestanias button + button { border-left: 1px solid var(--linea); }
+#pestanias button:hover { background: var(--titulo); color: var(--papel); }
+#pestanias [aria-pressed=true] { color: var(--papel); background: var(--titulo); box-shadow: inset 0 -3px var(--oro); }
+#pestanias .signito { width: 17px; height: 17px; }
+#pestanias .avisa::after { content: ''; position: absolute; right: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--mal); }
 
-#puesto { display: grid; grid-template-columns: 6rem 1fr; gap: .3rem .7rem; align-items: center; margin-bottom: .5rem; }
-#puesto .ayuda { grid-column: 1 / -1; margin: 0; }
-.silueta svg { display: block; height: 11rem; max-width: 100%; margin: auto; }
-.lugares { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; min-width: 0; }
-.lugar { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0 .35rem; align-items: center; text-align: left; padding: .3rem .4rem; border-left-width: 4px; min-width: 0; }
-.lugar span { grid-row: 1 / 3; font-size: 1.25rem; text-align: center; }
-.lugar b { font-size: .8rem; font-weight: 600; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lugar small { font-size: .7rem; opacity: .65; }
-.lugar.vacio { opacity: .5; cursor: default; border-style: dashed; }
+#mia .cuerpo { display: grid; grid-template-columns: 17rem 1fr; align-items: start; }
+#mia section { min-width: 0; border-left: 1px solid var(--linea); min-height: 21.5rem; }
+#puesto { position: sticky; top: 2.3rem; display: grid; grid-template-columns: 60px 1fr 60px; gap: .3rem; padding: .6rem .5rem; }
+#puesto .ayuda { grid-column: 1 / -1; margin: 0; text-align: center; }
+.lado { display: grid; align-content: space-between; gap: .4rem; }
+.lugar { display: grid; justify-items: center; gap: 3px; width: 60px; padding: 5px 2px 4px; background: rgba(0, 0, 0, .32); overflow: hidden; }
+.lugar .dibujo { width: 38px; height: 38px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
+.lugar small { width: 100%; font: 600 .78rem/1.05 var(--angosta); text-align: center; min-height: 1.65rem; display: grid; place-items: center; }
+.lugar .desgaste { width: 80%; }
+.lugar.vacio { cursor: default; background: rgba(0, 0, 0, .18); border-color: rgba(255, 255, 255, .07); }
+.lugar.vacio .dibujo { opacity: .16; filter: grayscale(1); }
+.lugar.vacio small { color: var(--tenue); font-weight: 500; }
+.figura { position: relative; height: 17.5rem; background: radial-gradient(ellipse 46% 5% at 50% 94.5%, rgba(0, 0, 0, .75), transparent), radial-gradient(ellipse 75% 60% at 50% 45%, rgba(255, 255, 255, .11), transparent); }
+.retrato { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; outline: none; touch-action: none; }
+.retrato:active { cursor: grabbing; }
+.marcas i { position: absolute; width: 13px; height: 13px; margin: -6px; border-radius: 50%; background: #e08a2f; border: 2px solid #1a1b1c; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); pointer-events: none; }
+.marcas .mordida { background: var(--mal); }
 
-#hud #mochila { grid-template-columns: repeat(3, 1fr); gap: .35rem; }
-#mochila .celda { display: grid; min-width: 0; }
-#mochila .celda > button:first-child { position: relative; display: flex; flex-direction: column; align-items: center; gap: .1rem; text-align: center; padding: .45rem .25rem .5rem; border-left-width: 4px; overflow: hidden; }
-#mochila .celda span { font-size: 1.6rem; line-height: 1.15; }
-#mochila .celda b { font-size: .78rem; font-weight: 600; line-height: 1.15; }
-#mochila .celda small { font-size: .7rem; }
-#mochila .celda i { position: absolute; right: .35rem; top: .2rem; font-style: normal; font-weight: 700; font-size: .85rem; color: var(--oro); }
-#mochila .celda u { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--bien); }
-#mochila .puesta { border-color: var(--oro); background: rgba(230, 182, 85, .14); }
+#mia .grupo { margin: 0; padding: .5rem .7rem .2rem; font: 600 .95rem/1 var(--angosta); color: var(--tenue); }
+.fila-ficha { display: grid; grid-template-columns: 34px 1fr auto; gap: .55rem; align-items: center; padding: .45rem .6rem .45rem .4rem; border-top: 1px solid rgba(255, 255, 255, .05); }
+.fila-ficha:first-child { border-top: 0; }
+.fila-ficha .dibujo { width: 34px; height: 34px; padding: 6px; background: rgba(255, 255, 255, .06); border-radius: 2px; }
+#p-fabricar .dibujo { padding: 3px; }
+.fila-ficha b { display: block; font-weight: 600; font-size: .92rem; line-height: 1.2; }
+.fila-ficha small { display: block; color: var(--tenue); font-size: .78rem; line-height: 1.25; }
+.fila-ficha.mal b { color: #ff9d87; }
+.fila-ficha.mal .dibujo { background: #a2301f; color: #fff; }
+.fila-ficha.ojo .dibujo { background: #8a5f1f; color: #fff; }
+.fila-ficha.sano .dibujo { background: #55692f; color: #fff; }
+.fila-ficha.no .dibujo { opacity: .4; }
+.fila-ficha .mas { padding: .4rem .6rem; min-width: 4.2rem; font: 600 .95rem/1 var(--angosta); }
+.fila-ficha .mas:not(:disabled) { border-color: var(--oro); color: #ffd486; }
+.fila-ficha .mas:disabled, #taller button:disabled { opacity: .45; cursor: default; }
+.nivel { display: flex; gap: 3px; margin-top: 5px; }
+.nivel i { width: 22px; height: 5px; background: rgba(0, 0, 0, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+.nivel .si { background: var(--oro); }
+.puntos { display: grid; gap: .35rem; padding: .6rem .7rem; background: var(--titulo); }
+.puntos b { font: 600 1.15rem/1 var(--angosta); color: #ffd486; }
+.puntos small { color: var(--tenue); font-size: .78rem; }
 
-.renglon { display: grid; grid-template-columns: 1.9rem 1fr auto; gap: 0 .5rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--linea); }
-.renglon > span { grid-row: 1 / 3; font-size: 1.35rem; text-align: center; }
-.renglon b { font-size: .92rem; }
-.renglon small { grid-column: 2; font-size: .78rem; opacity: .75; line-height: 1.25; }
-.renglon small.bajo { color: #ff9d87; opacity: 1; }
-.renglon .mas { grid-column: 3; grid-row: 1 / 3; padding: .4rem .7rem; min-width: 4rem; }
-.renglon button:disabled, #taller button:disabled { cursor: default; }
-.renglon em { font-style: normal; color: var(--oro); font-size: .75rem; letter-spacing: .05em; }
-.renglon.mal b { color: #ff9d87; }
-.acciones { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
-.puntos { display: grid; gap: .3rem; margin-bottom: .3rem; }
-.puntos b { color: var(--oro); }
-.puntos i { height: 7px; background: rgba(0, 0, 0, .5); border-radius: 3px; overflow: hidden; }
-.puntos u { display: block; height: 100%; background: var(--oro); }
-.puntos small { opacity: .7; font-size: .78rem; }
+#tarea { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); min-width: 12rem; padding: .5rem 1rem .6rem; text-align: center; background: var(--caja); border: 1px solid var(--linea); border-radius: 3px; overflow: hidden; z-index: 4; pointer-events: none; }
+#tarea u { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--oro); }
 
-#tarea { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); min-width: 12rem; padding: .5rem 1rem .65rem; text-align: center; background: var(--caja); border-radius: 4px; overflow: hidden; z-index: 4; pointer-events: none; }
-#tarea u { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--oro); }
-
-#estado .sangra { display: flex; flex-wrap: wrap; gap: .1rem .7rem; }
-#estado .sangra em { font-style: normal; }
-
-#taller { position: absolute; right: 1rem; top: 5.8rem; width: 23rem; padding: .8rem; max-height: calc(100vh - 19rem); overflow: auto; z-index: 2; background: rgba(20, 16, 14, .94); }
-#taller header { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; }
-#taller .datos { display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; font-size: .88rem; margin: .2rem 0 .6rem; }
+/* el panel del auto */
+#hud #taller { position: absolute; right: 1rem; top: 5.6rem; width: 21rem; max-height: calc(100vh - 7rem); z-index: 2; }
+#hud:has(#taller:not([hidden])) #mini { visibility: hidden; }
+#taller header button { width: 32px; height: 32px; padding: 8px; }
+#taller .datos { display: grid; grid-template-columns: auto 1fr; gap: .25rem .8rem; padding: .6rem .7rem; font-size: .88rem; }
+#taller .datos span { color: var(--tenue); }
+#taller .datos b { font-weight: 600; }
 #taller .datos .mal { color: #ff9d87; }
-#taller .datos .bien { color: var(--bien); }
-#taller .hacer { display: grid; gap: .3rem; }
-#taller .hacer button { display: grid; grid-template-columns: 1.7rem 1fr; gap: 0 .5rem; text-align: left; align-items: center; min-height: 44px; padding: .35rem .6rem; }
-#taller .hacer small { grid-column: 2; color: #ff9d87; font-size: .76rem; }
 #auto-cartel b + b, #auto-cartel span + b { margin-left: .8rem; }
 
-.tactil #bolsillos { width: min(26rem, 60vw); }
-.tactil #bolsillos:has(#suelo:not([hidden])) { width: min(46rem, 86vw); }
-.tactil #bolsillos:has(#suelo:not([hidden])) #suelo { flex: .7; }
-.tactil #pestanias { padding-right: 3.2rem; }
-.tactil #pestanias small { font-size: .66rem; }
-.tactil #bolsillos > div:last-of-type header { padding-right: 0; min-height: 0; }
-.tactil .cosas .celda > button { min-height: 60px; }
-.tactil #mochila .celda .dejar { min-height: 44px; padding: .1rem; text-align: center; justify-content: center; grid-template-columns: 1fr; border-top: 0; }
-.tactil .silueta svg { height: 9rem; }
-.tactil #taller { right: calc(var(--der) + .5rem); top: calc(var(--arr) + .5rem); width: min(23rem, 56vw); max-height: calc(100dvh - var(--arr) - var(--aba) - 1rem); touch-action: pan-y; z-index: 3; }
+/* celular */
+.tactil #mia { width: auto; }
+.tactil #bolsillos { width: min(36rem, 70vw); }
+.tactil #bolsillos:has(#suelo:not([hidden])) { width: min(46rem, 84vw); }
+.tactil #bolsillos:has(#suelo:not([hidden])) #puesto { display: none; }
+.tactil #bolsillos:has(#suelo:not([hidden])) .cuerpo { grid-template-columns: 1fr; }
+.tactil #bolsillos:has(#suelo:not([hidden])) #mia section { border-left: 0; }
+.tactil #bolsillos:has(#suelo:not([hidden])) #pestanias { display: none; }
+.tactil #mia .cuerpo { grid-template-columns: 15rem 1fr; }
+.tactil #mia section { min-height: 0; }
+.tactil #puesto { grid-template-columns: 54px 1fr 54px; padding: .4rem; top: 2.7rem; }
+.tactil .lugar { width: 54px; min-height: 0; height: 68px; }
+.tactil .lugar .dibujo { width: 32px; height: 32px; }
+.tactil .lugar small { font-size: .72rem; min-height: 1.5rem; }
+.tactil .figura { height: 13.6rem; }
+.tactil #pestanias button { min-height: 44px; font-size: .92rem; }
+.tactil #hud #taller { right: calc(var(--der) + .5rem); top: calc(var(--arr) + .5rem); width: min(22rem, 56vw); max-height: calc(100dvh - var(--arr) - var(--aba) - 1rem); overflow: auto; background: rgba(18, 19, 20, .96); border: 1px solid var(--linea); touch-action: pan-y; z-index: 3; }
+.tactil #taller header button { width: 44px; height: 44px; padding: 13px; }
 .tactil #hud:has(#taller:not([hidden])) :is(#rapido, #t-empujar) { display: none; }
 #tactil #t-taller { right: calc(var(--der) + 9.6rem); bottom: calc(var(--aba) + 10.4rem); border: 2px solid var(--oro); }
 .tactil #tarea { bottom: 42%; }
 .tactil #hud:has(#taller:not([hidden])) #tarea { left: 26%; }
+@media (max-width: 44rem) and (orientation: landscape) {
+  .tactil #bolsillos { width: 80vw; }
+  .tactil #pestanias button { font-size: .84rem; }
+}
 @media (orientation: portrait) {
   .tactil #hud #accion { bottom: calc(var(--aba) + 14.6rem); }
-  .tactil #tarea, .tactil #hud:has(#taller:not([hidden])) #tarea { left: 50%; bottom: auto; top: 11rem; }
-  .tactil #bolsillos, .tactil #bolsillos:has(#suelo:not([hidden])) { width: auto; max-height: 74dvh; }
-  .tactil #taller { left: .5rem; right: .5rem; top: auto; bottom: calc(var(--aba) + .5rem); width: auto; max-height: 62dvh; }
-  .tactil #bolsillos:has(#suelo:not([hidden])) #pestanias { padding-right: 0; }
-}
-
-/* En la computadora hay lugar: lo puesto a la izquierda y la mochila a la derecha. */
-@media (min-width: 900px) {
-  body:not(.tactil) #bolsillos:has(#p-cosas:not([hidden])) { width: 43rem; max-height: calc(100vh - 7rem); z-index: 2; }
-  body:not(.tactil) #p-cosas:not([hidden]) { display: grid; grid-template-columns: 16rem 1fr; gap: 0 1rem; align-items: start; }
-  body:not(.tactil) #p-cosas header { grid-column: 1 / -1; }
-  body:not(.tactil) #puesto { grid-template-columns: 1fr; }
-  body:not(.tactil) #puesto .silueta svg { height: 9rem; }
-  body:not(.tactil) #mochila .grupo:not(.vacia) { display: none; }
-  body:not(.tactil) #hud #mochila { grid-template-columns: repeat(4, 1fr); }
+  .tactil #hud #bolsillos { width: auto; max-height: 80dvh; }
+  .tactil #mia .cuerpo { grid-template-columns: 1fr; }
+  .tactil #mia section { border-left: 0; border-top: 1px solid var(--linea); }
+  .tactil #puesto { position: static; grid-template-columns: 62px 1fr 62px; }
+  .tactil .lugar { width: 62px; }
+  .tactil #bolsillos:is([data-ve=saber], [data-ve=fabricar]) #puesto { display: none; }
+  .tactil #pestanias button { flex-direction: column; gap: .2rem; padding: .3rem 0; }
+  .tactil #hud #taller { left: .5rem; right: .5rem; top: auto; bottom: calc(var(--aba) + .5rem); width: auto; max-height: 62dvh; }
+  .tactil #tarea, .tactil #hud:has(#taller:not([hidden])) #tarea { left: 50%; bottom: auto; top: 13rem; }
 }

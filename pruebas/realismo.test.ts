@@ -119,7 +119,7 @@ describe('pelear a mano', () => {
   });
   it('todos los zombis llevan ropa que existe, y una mochila deja cargar más', () => {
     for (let k = 0; k < 200; k++) for (const c of encimaDe(k % 7, k, crearAzar(k))) expect(OBJETOS[c.o], c.o).toBeTruthy();
-    const antes = capacidad(j); j.mochila = [{ o: 'mochila', n: 1, uso: 100, c: 1 }]; m.orden('a', { o: 'usar', i: 0 }); expect(capacidad(j)).toBe(antes + 12);
+    const antes = capacidad(j); j.mochila = [{ o: 'mochilon', n: 1, uso: 100, c: 1 }]; m.orden('a', { o: 'usar', i: 0 }); expect(capacidad(j)).toBe(antes + 12);
     j.mochila = [{ o: 'nafta', n: 4 }]; m.orden('a', { o: 'desvestir', parte: 'espalda' }); expect(cuantas(j.mochila, 'nafta')).toBeLessThanOrEqual(2); expect(m.sueltos.size).toBe(1);
   });
 });

@@ -18,7 +18,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { MODELOS, MODELOS_ZOMBI, type FotoJugador } from '../reglas/mundo';
 import type { IdObjeto } from '../reglas/objetos';
 import { accesorios, estiloDe, pintar, ROPA_ZOMBI, vestir } from './ropa';
-import { otraArma } from './armas';
+import { armarArma } from './armas';
 import { deformar } from './gestos';
 import { GLTF } from './ciudad3d';
 import type { Escena } from './escena';
@@ -151,14 +151,9 @@ export class Gente {
   quitar(id: string) { this.vivos.get(id)?.soltar(); this.vivos.delete(id); }
   /** Las armas simples se arman con piezas; el bate es un modelo. Todas apuntan hacia arriba (eje Y) desde la empuñadura. */
   arma(a: IdObjeto): Mesh {
-    const e = this.e.escena, color = (n: string, r: number, g: number, b: number, s = 0.1) => { const m = (e.getMaterialByName(n) as StandardMaterial) ?? new StandardMaterial(n, e); m.diffuseColor.set(r, g, b); m.specularColor.set(s, s, s); m.maxSimultaneousLights = 5; return m; };
+    const e = this.e.escena;
     if (a === 'bate') { const m = this.bate.clone('arma', null)!; m.setEnabled(true); const c = m.getBoundingInfo().boundingBox; m.position.y = -c.minimum.y - 0.1; const p = new Mesh('arma', e); m.parent = p; return p; }
-    const p = new Mesh('arma', e), pieza = (m: Mesh, mat: StandardMaterial, y: number) => { m.material = mat; m.position.y = y; m.parent = p; };
-    if (a === 'machete') { pieza(CreateBox('h', { width: 0.012, height: 0.5, depth: 0.065 }, e), color('acero', 0.62, 0.64, 0.66, 0.7), 0.33); pieza(CreateBox('m', { width: 0.03, height: 0.15, depth: 0.04 }, e), color('mango', 0.13, 0.09, 0.06), 0); }
-    else if (a === 'llave') { pieza(CreateBox('h', { width: 0.02, height: 0.38, depth: 0.045 }, e), color('fierro', 0.45, 0.46, 0.48, 0.5), 0.12); pieza(CreateBox('m', { width: 0.03, height: 0.09, depth: 0.11 }, e), color('fierro', 0.45, 0.46, 0.48, 0.5), 0.34); }
-    else if (otraArma(a, e, pieza, color)) return p;
-    else pieza(CreateCylinder('p', { height: 1.15, diameter: 0.035, tessellation: 8 }, e), color('madera', 0.55, 0.4, 0.24), 0.38);
-    return p;
+    return armarArma(a, e);
   }
   animar(dt: number) { for (const p of this.vivos.values()) p.animar(dt); }
 }

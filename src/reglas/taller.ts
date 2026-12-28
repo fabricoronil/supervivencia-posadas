@@ -17,19 +17,19 @@ export function opciones(id: number, e: Pick<Visto, 'motor' | 'ruedas' | 'cerrad
   const pide = (...q: [boolean, string][]) => { const f = q.filter(([bien]) => !bien).map(([, t]) => t); return f.length ? `Te falta ${f.join(' y ')}` : ''; };
   const sumar = (que: QueAuto, icono: string, nombre: string, falta: string, segundos: number) => l.push({ que, icono, nombre, falta, segundos: segundos * (1 - 0.09 * mecanica) });
   if (e.cerrado && !adentro) {
-    if (llave) sumar('abrir', '🔑', 'Abrir con la llave', '', 0.6);
-    sumar('forzar', '🪛', `Forzar la cerradura (${chanceForzar(mecanica)}%)`, pide([hay('destornillador'), 'un destornillador']), 6);
-    sumar('romper', '💥', 'Romper el vidrio (ruido y alarma)', '', 1.2);
+    if (llave) sumar('abrir', 'llaveauto', 'Abrir con la llave', '', 0.6);
+    sumar('forzar', 'destornillador', `Forzar la cerradura (${chanceForzar(mecanica)}%)`, pide([hay('destornillador'), 'un destornillador']), 6);
+    sumar('romper', 'romper', 'Romper el vidrio (ruido y alarma)', '', 1.2);
   }
-  if (adentro && !llave && !e.puente) sumar('puente', '⚡', `Hacer el puente (${chancePuente(mecanica)}%)`, mecanica < 1 ? 'Te falta Mecánica nivel 1' : pide([hay('destornillador'), 'un destornillador']), 7);
+  if (adentro && !llave && !e.puente) sumar('puente', 'rayo', `Hacer el puente (${chancePuente(mecanica)}%)`, mecanica < 1 ? 'Te falta Mecánica nivel 1' : pide([hay('destornillador'), 'un destornillador']), 7);
   if (!e.cerrado) {
-    sumar('sacarNafta', '⛽', 'Sacarle nafta', pide([hay('manguera'), 'una manguera'], [hay('bidonvacio'), 'un bidón vacío']) || (nafta < BIDON ? 'No alcanza para llenar el bidón' : ''), 8);
-    sumar('cargar', '🛢️', 'Cargarle nafta', pide([hay('nafta'), 'un bidón lleno']) || (nafta > 100 - BIDON / 3 ? 'El tanque está casi lleno' : ''), 5);
+    sumar('sacarNafta', 'manguera', 'Sacarle nafta', pide([hay('manguera'), 'una manguera'], [hay('bidonvacio'), 'un bidón vacío']) || (nafta < BIDON ? 'No alcanza para llenar el bidón' : ''), 8);
+    sumar('cargar', 'nafta', 'Cargarle nafta', pide([hay('nafta'), 'un bidón lleno']) || (nafta > 100 - BIDON / 3 ? 'El tanque está casi lleno' : ''), 5);
   }
   if (!adentro) {
-    if (e.ruedas.some((q) => q > 0)) sumar('rueda', '🛞', 'Poner una rueda sana', pide([hay('rueda'), 'una rueda de auxilio'], [hay('llave'), 'una llave inglesa']), 9);
-    if (e.ruedas.includes(0)) sumar('sacarRueda', '🔩', 'Sacarle una rueda sana', pide([hay('llave'), 'una llave inglesa']), 8);
-    if (!e.cerrado && e.motor < 95) sumar('motor', '🔧', `Arreglar el motor (+${arregla(mecanica)}%)`, pide([hay('repuestos'), 'repuestos'], [hay('llave'), 'una llave inglesa']), 10);
+    if (e.ruedas.some((q) => q > 0)) sumar('rueda', 'rueda', 'Poner una rueda sana', pide([hay('rueda'), 'una rueda de auxilio'], [hay('llave'), 'una llave inglesa']), 9);
+    if (e.ruedas.includes(0)) sumar('sacarRueda', 'llave', 'Sacarle una rueda sana', pide([hay('llave'), 'una llave inglesa']), 8);
+    if (!e.cerrado && e.motor < 95) sumar('motor', 'repuestos', `Arreglar el motor (+${arregla(mecanica)}%)`, pide([hay('repuestos'), 'repuestos'], [hay('llave'), 'una llave inglesa']), 10);
   }
   return l;
 }

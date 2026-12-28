@@ -1,24 +1,34 @@
 /**
- * La mochila completa: lo que llevás, lo que tenés puesto, tus heridas, lo que aprendiste y lo que podés fabricar.
+ * La mochila completa: tu personaje vestido, lo que llevás, tus heridas, lo que aprendiste y lo que podés fabricar.
  * Todo son botones comunes adentro de #bolsillos: andan igual con mouse y con los dedos.
  */
 import './ficha.css';
+import { Retrato } from '../dibujo/retrato';
 import { cuesta, HABILIDADES, NIVEL_MAXIMO, POR_PUNTO, type Habilidad } from '../reglas/habilidades';
-import { horasQueQuedan, riesgoTotal, type Herida } from '../reglas/heridas';
+import { horasQueQuedan, riesgoTotal } from '../reglas/heridas';
 import type { Foto, Orden } from '../reglas/mundo';
-import { objeto, pesoDe, type Cosa } from '../reglas/objetos';
+import { objeto, pesoDe, type Cosa, type IdObjeto } from '../reglas/objetos';
 import { falta, RECETAS } from '../reglas/recetas';
-import { abrigo, NOMBRE_PARTE, NOMBRE_ZONA, PARTES, type Puesto, type Zona } from '../reglas/ropa';
+import { abrigo, dePies, NOMBRE_PARTE, NOMBRE_ZONA, type Parte } from '../reglas/ropa';
+import { icono } from './iconos';
 import { GRUPOS, ordenada, sirve } from './mochila';
+import { desgaste, dibujo, renglon } from './renglon';
 
 type Yo = NonNullable<Foto['yo']>;
-const PESTANIAS = [['cosas', '🎒', 'Mochila'], ['salud', '🩺', 'Salud'], ['saber', '⭐', 'Habilidades'], ['fabricar', '🔨', 'Fabricar']] as const;
+const PESTANIAS = [['cosas', 'mochila', 'Mochila'], ['salud', 'cruz', 'Salud'], ['saber', 'estrella', 'Habilidades'], ['fabricar', 'fabricar', 'Fabricar']] as const;
 type Pestania = (typeof PESTANIAS)[number][0];
+/** Los casilleros a cada lado del personaje, y el dibujo que se ve apagado cuando no hay nada. */
+const LADOS: [Parte | 'mano', IdObjeto][][] = [[['cabeza', 'gorra'], ['torso', 'remera'], ['piernas', 'pantalon']], [['mano', 'bate'], ['espalda', 'mochilita'], ['pies', 'zapatillas']]];
 
 const nuevo = (t: string, clase = '', texto = '') => {
   const e = document.createElement(t);
   if (clase) e.className = clase;
   if (texto) e.textContent = texto;
+  return e;
+};
+const signo = (n: string, clase = 'dibujo') => {
+  const e = nuevo('span', clase);
+  e.innerHTML = icono(n);
   return e;
 };
 const boton = (clase: string, f: () => void) => {
@@ -27,59 +37,48 @@ const boton = (clase: string, f: () => void) => {
   b.onclick = f;
   return b;
 };
-export const color = (c?: number) => `#${(c ?? 0x808080).toString(16).padStart(6, '0')}`;
-
-/** El cuerpo visto de frente, con la ropa puesta y las heridas marcadas. */
-function silueta(ropa: Puesto, heridas: Herida[]) {
-  const piel = '#b98d6c', torso = ropa.torso, mangas = torso && objeto(torso.o).ropa!.cubre.includes('brazos'), de = (c?: Cosa) => (c ? color(c.c) : null);
-  const zonas: Record<Zona, [number, number]> = { cabeza: [50, 17], torso: [50, 62], brazos: [25, 74], piernas: [42, 124], pies: [42, 163] };
-  const tela = de(torso), pierna = de(ropa.piernas) ?? '#4b4a4d';
-  const partes = [
-    ropa.espalda ? `<rect x="27" y="36" width="46" height="48" rx="9" fill="${de(ropa.espalda)}"/>` : '',
-    `<rect x="19" y="38" width="12" height="54" rx="6" fill="${mangas ? tela : piel}"/><rect x="69" y="38" width="12" height="54" rx="6" fill="${mangas ? tela : piel}"/>`,
-    `<circle cx="25" cy="94" r="6" fill="${piel}"/><circle cx="75" cy="94" r="6" fill="${piel}"/>`,
-    `<rect x="35" y="92" width="14" height="66" rx="6" fill="${pierna}"/><rect x="51" y="92" width="14" height="66" rx="6" fill="${pierna}"/>`,
-    `<rect x="32" y="36" width="36" height="62" rx="9" fill="${tela ?? '#77706a'}"/>`,
-    `<rect x="31" y="156" width="18" height="9" rx="4" fill="${de(ropa.pies) ?? '#2d2826'}"/><rect x="51" y="156" width="18" height="9" rx="4" fill="${de(ropa.pies) ?? '#2d2826'}"/>`,
-    `<rect x="45" y="26" width="10" height="12" fill="${piel}"/><circle cx="50" cy="18" r="13" fill="${piel}"/>`,
-    ropa.cabeza ? `<path d="M36 15a14 14 0 0 1 28 0z" fill="${de(ropa.cabeza)}"/><rect x="${ropa.cabeza.o === 'sombrero' ? 26 : 36}" y="13" width="${ropa.cabeza.o === 'sombrero' ? 48 : 33}" height="4" rx="2" fill="${de(ropa.cabeza)}"/>` : '',
-    ...heridas.map((h, i) => `<circle cx="${zonas[h.zona][0] + (i % 3) * 5 - 4}" cy="${zonas[h.zona][1] + (i % 2) * 7}" r="4.5" fill="${h.mordida ? '#e0301a' : '#f08a4b'}" stroke="#1c1512" stroke-width="1.5"/>`),
-  ];
-  const d = nuevo('div', 'silueta');
-  d.innerHTML = `<svg viewBox="10 0 80 170" role="img" aria-label="Tu personaje">${partes.join('')}</svg>`;   // solo números y colores propios
-  return d;
-}
 
 export class Ficha {
   private cual: Pestania = 'cosas';
   private firma = '';
   private cajas = {} as Record<Pestania, HTMLElement>;
   private botones = {} as Record<Pestania, HTMLButtonElement>;
-  private puesto = nuevo('div');
+  private bolsillos = document.getElementById('bolsillos')!;
+  private retrato = new Retrato();
+  private lados = [nuevo('div', 'lado'), nuevo('div', 'lado')];
+  private marcas = nuevo('div', 'marcas');
+  private abrigo = nuevo('p', 'ayuda');
   private barra = nuevo('div');
-  private ultimo: Yo | null = null;
+  private ultimo: [Yo, number] | null = null;
+  private revisaba = false;
 
   constructor(private orden: (o: Orden) => void) {
-    const mochila = document.getElementById('mochila')!, casa = mochila.parentElement!, nav = nuevo('nav');
+    const casa = document.getElementById('mochila')!.parentElement!, cabeza = casa.querySelector('header')!, nav = nuevo('nav'), cuerpo = nuevo('div', 'cuerpo'), puesto = nuevo('div'), figura = nuevo('div', 'figura');
+    casa.id = 'mia';
     nav.id = 'pestanias';
-    for (const [id, icono, nombre] of PESTANIAS) {
-      const b = boton('', () => { this.cual = id; this.firma = ''; if (this.ultimo) this.actualizar(this.ultimo); });
-      b.append(nuevo('span', '', icono), nuevo('small', '', nombre));
-      b.ariaLabel = nombre;
+    puesto.id = 'puesto';
+    for (const [id, dib, nombre] of PESTANIAS) {
+      const b = boton('', () => {
+        this.cual = id;
+        this.firma = '';
+        if (this.ultimo) this.actualizar(...this.ultimo);
+      });
+      b.append(signo(dib, 'signito'), nuevo('span', '', nombre));
       this.botones[id] = b;
-      const c = nuevo('section');
-      c.id = `p-${id}`;
-      this.cajas[id] = c;
+      this.cajas[id] = nuevo('section');
+      this.cajas[id].id = `p-${id}`;
       nav.append(b);
     }
-    this.puesto.id = 'puesto';
-    this.cajas.cosas.append(...casa.children);
-    this.cajas.cosas.querySelector('header')!.after(this.puesto);
-    casa.append(nav, ...Object.values(this.cajas));
+    this.cajas.cosas.append(...[...casa.children].filter((e) => e !== cabeza && e.id !== 'carga'));
+    figura.append(this.retrato.lienzo, this.marcas);
+    puesto.append(this.lados[0], figura, this.lados[1], this.abrigo);
+    cuerpo.append(puesto, ...Object.values(this.cajas));
+    casa.append(nav, cuerpo);
     this.barra.id = 'tarea';
     this.barra.hidden = true;
     this.barra.append(nuevo('span'), nuevo('u'));
     document.getElementById('hud')!.append(this.barra);
+    this.retrato.alDibujar = () => this.ubicarMarcas();
   }
 
   /** La barrita de lo que se está haciendo. */
@@ -89,108 +88,137 @@ export class Ficha {
     this.barra.firstChild!.textContent = `${t.nombre}…`;
     (this.barra.lastChild as HTMLElement).style.width = `${(1 - Math.max(0, t.falta) / t.total) * 100}%`;
   }
-  actualizar(y: Yo) {
-    this.ultimo = y;
+  /** `modelo`: qué personaje eligió. */
+  actualizar(y: Yo, modelo: number) {
+    this.ultimo = [y, modelo];
     this.tarea(y.tarea);
+    if (this.bolsillos.hidden) { this.retrato.parar(); return; }
+    // al revisar algo, conviene ver la mochila
+    if (y.abierto && !this.revisaba) this.cual = 'cosas';
+    this.revisaba = !!y.abierto;
+    const arma = y.mochila[y.arma];
+    if (this.retrato.lienzo.clientWidth) this.retrato.mostrar(modelo, dePies(y.ropa), arma?.o ?? null); else this.retrato.parar();
     const salud = { ...y.salud, fiebre: Math.round(y.salud.fiebre), alivio: y.salud.alivio > 0, heridas: y.salud.heridas.map((h) => ({ ...h, falta: Math.ceil(h.falta / 10), riesgo: Math.round(h.riesgo) })) };
-    const firma = JSON.stringify([this.cual, y.mochila, y.arma, y.ropa, y.carga, salud, y.saber, y.sangra, Math.round(y.vida / 5)]);
+    const firma = JSON.stringify([this.cual, y.mochila, y.arma, y.ropa, y.carga, salud, y.saber, y.sangra]);
     if (firma === this.firma) return;
     this.firma = firma;
     for (const [id] of PESTANIAS) {
       this.cajas[id].hidden = id !== this.cual;
       this.botones[id].ariaPressed = String(id === this.cual);
     }
+    this.bolsillos.dataset.ve = this.cual;
     this.botones.saber.classList.toggle('avisa', y.saber.puntos > 0);
     this.botones.salud.classList.toggle('avisa', y.sangra || y.salud.infectado || y.salud.heridas.length > 0);
+    this.puesto(y, arma);
     ({ cosas: () => this.cosas(y), salud: () => this.salud(y), saber: () => this.saber(y), fabricar: () => this.fabricar(y) })[this.cual]();
   }
 
-  // ---------- mochila y ropa
-  private cosas(y: Yo) {
+  // ---------- el personaje y lo que tiene puesto
+  private puesto(y: Yo, arma: Cosa | undefined) {
     const peso = pesoDe(y.mochila), p = document.getElementById('peso')!;
     p.classList.toggle('lleno', peso > y.carga * 0.85);
     p.textContent = `${peso.toFixed(1)} / ${y.carga.toFixed(1)} kg`;
-    const lugares = nuevo('div', 'lugares'), arma = y.mochila[y.arma];
-    const lugar = (nombre: string, c: Cosa | undefined, sacar: () => void) => {
-      const b = boton(c ? 'lugar' : 'lugar vacio', () => { if (c) sacar(); });
-      b.append(nuevo('span', '', c ? objeto(c.o).icono : '·'), nuevo('b', '', c ? objeto(c.o).nombre : nombre), nuevo('small', '', c ? 'Sacar' : 'nada'));
-      if (c?.c !== undefined) b.style.borderLeftColor = color(c.c);
+    document.getElementById('carga')!.style.setProperty('--v', `${Math.min(100, (peso / y.carga) * 100)}%`);
+    LADOS.forEach((l, k) => this.lados[k].replaceChildren(...l.map(([parte, vacio]) => {
+      const c = parte === 'mano' ? arma : y.ropa[parte], nombre = parte === 'mano' ? 'En la mano' : NOMBRE_PARTE[parte];
+      const b = boton(c ? 'lugar' : 'lugar vacio', () => {
+        if (!c) return;
+        this.orden(parte === 'mano' ? { o: 'usar', i: y.arma } : { o: 'desvestir', parte });
+      });
+      b.title = c ? `${objeto(c.o).nombre} · ${sirve(c)} · tocá para ${parte === 'mano' ? 'guardarla' : 'sacarte esto'}` : `${nombre}: nada`;
+      b.ariaLabel = b.title;
+      b.append(dibujo(c ?? { o: vacio, n: 1 }), nuevo('small', '', c ? objeto(c.o).nombre : nombre));
+      if (c) b.append(desgaste(c));
       return b;
-    };
-    lugares.append(lugar('En la mano', arma, () => this.orden({ o: 'usar', i: y.arma })), ...PARTES.map((q) => lugar(NOMBRE_PARTE[q], y.ropa[q], () => this.orden({ o: 'desvestir', parte: q }))));
-    this.puesto.replaceChildren(silueta(y.ropa, y.salud.heridas), lugares, nuevo('p', 'ayuda', `Tu ropa frena el ${Math.round(abrigo(y.ropa) * 100)}% de los rasguños y mordidas`));
-    const l = ordenada(y.mochila);
-    document.getElementById('mochila')!.replaceChildren(...(l.length ? l.flatMap(({ c, i, g }, k) => [...(k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]), this.celda(c, i, y.arma === i)]) : [nuevo('p', 'grupo vacia', 'No tenés nada encima. Revisá casas, tachos y zombis caídos.')]));
+    })));
+    this.abrigo.textContent = `Tu ropa frena el ${Math.round(abrigo(y.ropa) * 100)}% de rasguños y mordidas`;
+    this.marcas.replaceChildren(...y.salud.heridas.map((h) => {
+      const m = nuevo('i', h.mordida ? 'mordida' : '');
+      m.dataset.zona = h.zona;
+      return m;
+    }));
   }
-  private celda(c: Cosa, i: number, enMano: boolean) {
-    const o = objeto(c.o), d = nuevo('div', 'celda'), b = boton(enMano ? 'puesta' : '', () => this.orden({ o: 'usar', i }));
-    b.title = `${o.nombre} · ${o.peso} kg`;
-    b.append(nuevo('span', '', o.icono), nuevo('b', '', o.nombre), nuevo('small', '', sirve(c)));
-    if (c.n > 1) b.append(nuevo('i', '', `×${c.n}`));
-    if (c.c !== undefined) b.style.borderLeftColor = color(c.c);
-    if (c.uso !== undefined) {
-      const u = nuevo('u');
-      u.style.width = `${Math.min(100, (c.uso / (o.arma?.golpes ?? 100)) * 100)}%`;
-      b.append(u);
-    }
-    b.oncontextmenu = (e) => { e.preventDefault(); if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i }); };
-    const dejar = boton('dejar', () => this.orden({ o: 'dejar', i }));
-    dejar.textContent = 'Dejar';
-    dejar.ariaLabel = `Dejar ${o.nombre}`;
-    d.append(b, dejar);
-    return d;
-  }
-
-  // ---------- salud
-  private salud(y: Yo) {
-    const s = y.salud, l = nuevo('div', 'renglones'), decir = (icono: string, t: string, detalle: string, clase = '') => { const p = nuevo('div', `renglon ${clase}`); p.append(nuevo('span', '', icono), nuevo('b', '', t), nuevo('small', '', detalle)); l.append(p); };
-    if (y.sangra) decir('🩸', 'Sangrando', 'Perdés vida: usá una venda o un trapo', 'mal');
-    if (s.infectado && s.fiebre >= 5) decir('🤒', `Infectado · fiebre ${Math.round(s.fiebre)}%`, `No tiene cura. Te quedan unas ${Math.max(1, Math.round(horasQueQuedan(s)))} horas${s.alivio > 0 ? ' (las pastillas la frenan un poco)' : ''}`, 'mal');
-    for (const h of s.heridas) {
-      if (h.mordida) decir('🦷', `Mordida en ${NOMBRE_ZONA[h.zona]}`, 'Infecta siempre', 'mal');
-      else decir('🐾', `Rasguño en ${NOMBRE_ZONA[h.zona]} · riesgo ${Math.round(h.riesgo)}%`, [h.limpia ? 'desinfectado' : 'sin desinfectar', h.pastilla ? 'con antibióticos' : 'sin antibióticos', `se sabe en ${Math.max(1, Math.round(h.falta / 40))} h`].join(' · '));
-    }
-    if (!l.children.length) decir('💚', 'Estás entero', 'Sin heridas');
-    const r = riesgoTotal(s), botones = nuevo('div', 'acciones');
-    y.mochila.forEach((c, i) => {
-      const o = objeto(c.o);
-      if (!(o.venda || o.cura || o.desinfecta || o.pastilla)) return;
-      const b = boton('', () => this.orden({ o: 'usar', i }));
-      b.textContent = `${o.icono} ${o.nombre}${c.n > 1 ? ` ×${c.n}` : ''}`;
-      botones.append(b);
+  private ubicarMarcas() {
+    [...this.marcas.children].forEach((e, i) => {
+      const m = e as HTMLElement, q = this.retrato.lugar(m.dataset.zona as never);
+      m.hidden = !q;
+      if (!q) return;
+      m.style.left = `${q.x * 100 + (i % 3) * 3 - 3}%`;
+      m.style.top = `${q.y * 100 + (i % 2) * 2}%`;
     });
-    this.cajas.salud.replaceChildren(silueta(y.ropa, s.heridas), l, ...(r > 0 ? [nuevo('p', 'ayuda', `Riesgo de infectarte por los rasguños: ${Math.round(r)}%. Baja con alcohol, antibióticos y vendas.`)] : []), botones.children.length ? botones : nuevo('p', 'ayuda', 'No tenés remedios: hay en farmacias, clínicas y baños.'));
   }
 
-  // ---------- habilidades
-  private saber(y: Yo) {
-    const s = y.saber, cab = nuevo('div', 'puntos'), u = nuevo('u'), i = nuevo('i');
-    u.style.width = `${(s.exp / POR_PUNTO) * 100}%`;
-    i.append(u);
-    cab.append(nuevo('b', '', s.puntos === 1 ? '1 punto para gastar' : `${s.puntos} puntos para gastar`), i, nuevo('small', '', 'Matar zombis, tapiar puertas, fabricar y arreglar autos te da experiencia'));
-    this.cajas.saber.replaceChildren(cab, ...(Object.keys(HABILIDADES) as Habilidad[]).map((h) => {
-      const q = HABILIDADES[h], n = s.niveles[h], d = nuevo('div', 'renglon'), b = boton('mas', () => this.orden({ o: 'mejorar', h }));
-      b.textContent = n >= NIVEL_MAXIMO ? 'Máximo' : `+ (${cuesta(n)})`;
-      b.disabled = n >= NIVEL_MAXIMO || s.puntos < cuesta(n);
-      b.ariaLabel = `Mejorar ${q.nombre}: cuesta ${cuesta(n)}`;
-      const t = nuevo('b', '', q.nombre);
-      t.append(nuevo('em', '', ` ${'●'.repeat(n)}${'○'.repeat(NIVEL_MAXIMO - n)}`));
-      d.append(nuevo('span', '', q.icono), t, nuevo('small', '', q.hace), b);
-      return d;
+  // ---------- mochila
+  private cosas(y: Yo) {
+    const l = ordenada(y.mochila), caja = document.getElementById('mochila')!;
+    if (!l.length) { caja.replaceChildren(nuevo('p', 'ayuda', 'No tenés nada encima. Revisá casas, tachos y zombis caídos.')); return; }
+    caja.replaceChildren(...l.flatMap(({ c, i, g }, k) => {
+      const b = renglon(c, (y.arma === i ? 'en la mano · ' : '') + sirve(c)), d = boton('dejar', () => this.orden({ o: 'dejar', i }));
+      b.classList.toggle('puesta', y.arma === i);
+      b.onclick = () => this.orden({ o: 'usar', i });
+      b.oncontextmenu = (e) => {
+        e.preventDefault();
+        if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i });
+      };
+      d.textContent = 'Dejar';
+      d.ariaLabel = `Dejar ${objeto(c.o).nombre}`;
+      return [...(k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]), b, d];
     }));
   }
 
-  // ---------- fabricar
+  // ---------- renglones de las otras pestañas
+  private fila(dib: string, nombre: string, detalle: string, clase = '') {
+    const d = nuevo('div', `fila-ficha ${clase}`), n = nuevo('span', 'cosa');
+    n.append(nuevo('b', '', nombre), nuevo('small', '', detalle));
+    d.append(signo(dib), n);
+    return d;
+  }
+  private salud(y: Yo) {
+    const s = y.salud, l: HTMLElement[] = [], riesgo = Math.round(riesgoTotal(s));
+    if (y.sangra) l.push(this.fila('sangre', 'Sangrando', 'Perdés vida: usá una venda o un trapo', 'mal'));
+    if (s.infectado && s.fiebre >= 5) l.push(this.fila('fiebre', `Infectado · fiebre ${Math.round(s.fiebre)}%`, `No tiene cura. Te quedan unas ${Math.max(1, Math.round(horasQueQuedan(s)))} horas${s.alivio > 0 ? ' (las pastillas la frenan un poco)' : ''}`, 'mal'));
+    for (const h of s.heridas) {
+      if (h.mordida) l.push(this.fila('mordida', `Mordida en ${NOMBRE_ZONA[h.zona]}`, 'Infecta siempre', 'mal'));
+      else l.push(this.fila('rasguno', `Rasguño en ${NOMBRE_ZONA[h.zona]} · riesgo ${Math.round(h.riesgo)}%`, [h.limpia ? 'desinfectado' : 'sin desinfectar', h.pastilla ? 'con antibióticos' : 'sin antibióticos', `se sabe en ${Math.max(1, Math.round(h.falta / 40))} h`].join(' · '), 'ojo'));
+    }
+    if (!l.length) l.push(this.fila('vida', 'Estás entero', 'Sin heridas', 'sano'));
+    if (riesgo > 0) l.push(nuevo('p', 'ayuda', `Riesgo de infectarte por los rasguños: ${riesgo}%. Baja con alcohol, antibióticos y vendas.`));
+    const remedios = y.mochila.flatMap((c, i) => {
+      const o = objeto(c.o);
+      if (!(o.venda || o.cura || o.desinfecta || o.pastilla)) return [];
+      const b = renglon(c, sirve(c));
+      b.onclick = () => this.orden({ o: 'usar', i });
+      return [b];
+    });
+    const caja = nuevo('div', 'cosas');
+    caja.append(...remedios);
+    this.cajas.salud.replaceChildren(...l, nuevo('p', 'grupo', 'Tus remedios'), remedios.length ? caja : nuevo('p', 'ayuda', 'No tenés. Hay en farmacias, clínicas y baños.'));
+  }
+  private saber(y: Yo) {
+    const s = y.saber, cab = nuevo('div', 'puntos'), u = nuevo('u', 'desgaste');
+    u.style.setProperty('--v', `${(s.exp / POR_PUNTO) * 100}%`);
+    cab.append(nuevo('b', '', s.puntos === 1 ? '1 punto para gastar' : `${s.puntos} puntos para gastar`), u, nuevo('small', '', 'Matar zombis, tapiar puertas, fabricar y arreglar autos te da experiencia.'));
+    this.cajas.saber.replaceChildren(cab, ...(Object.keys(HABILIDADES) as Habilidad[]).map((h) => {
+      const q = HABILIDADES[h], n = s.niveles[h], d = this.fila(q.icono, q.nombre, q.hace), b = boton('mas', () => this.orden({ o: 'mejorar', h })), nivel = nuevo('span', 'nivel');
+      nivel.append(...Array.from({ length: NIVEL_MAXIMO }, (_, i) => nuevo('i', i < n ? 'si' : '')));
+      nivel.title = `Nivel ${n} de ${NIVEL_MAXIMO}`;
+      d.querySelector('.cosa')!.append(nivel);
+      b.textContent = n >= NIVEL_MAXIMO ? 'Máximo' : `Subir · ${cuesta(n)}`;
+      b.disabled = n >= NIVEL_MAXIMO || s.puntos < cuesta(n);
+      b.ariaLabel = `Mejorar ${q.nombre}: cuesta ${cuesta(n)}`;
+      d.append(b);
+      return d;
+    }));
+  }
   private fabricar(y: Yo) {
     this.cajas.fabricar.replaceChildren(...RECETAS.map((r) => {
-      const f = falta(r, y.mochila), d = nuevo('div', 'renglon'), b = boton('mas', () => this.orden({ o: 'fabricar', id: r.id }));
+      const f = falta(r, y.mochila), pide = [...r.pide.map((p) => `${p.n > 1 ? `${p.n} ` : ''}${objeto(p.o).nombre.toLowerCase()}`), ...(r.con ? [objeto(r.con).nombre.toLowerCase()] : [])].join(' + ');
+      const d = this.fila(r.icono, r.nombre, f.length ? `Te falta: ${f.join(', ')}` : r.ayuda ?? pide, f.length ? 'no' : ''), b = boton('mas', () => this.orden({ o: 'fabricar', id: r.id }));
       b.textContent = 'Hacer';
       b.disabled = f.length > 0;
-      const pide = [...r.pide.map((p) => `${p.n > 1 ? `${p.n} ` : ''}${objeto(p.o).nombre.toLowerCase()}`), ...(r.con ? [objeto(r.con).nombre.toLowerCase()] : [])].join(' + ');
-      d.append(nuevo('span', '', r.icono), nuevo('b', '', r.nombre), nuevo('small', f.length ? 'bajo' : '', f.length ? `Te falta: ${f.join(', ')}` : r.ayuda ?? pide), b);
       d.title = pide;
+      d.append(b);
       return d;
     }));
   }
 }
-

@@ -61,7 +61,7 @@ export const OBJETOS = {
   gorra: { nombre: 'Gorra', icono: '🧢', peso: 0.1, ropa: { parte: 'cabeza', cubre: ['cabeza'], rasguno: 0.2, mordida: 0.1 } },
   sombrero: { nombre: 'Sombrero de paja', icono: '👒', peso: 0.2, ropa: { parte: 'cabeza', cubre: ['cabeza'], rasguno: 0.3, mordida: 0.15 } },
   mochilita: { nombre: 'Mochila chica', icono: '🎒', peso: 0.5, ropa: { parte: 'espalda', cubre: [], rasguno: 0, mordida: 0, carga: 6 } },
-  mochila: { nombre: 'Mochila de viaje', icono: '🎒', peso: 1, ropa: { parte: 'espalda', cubre: [], rasguno: 0, mordida: 0, carga: 12 } },
+  mochilon: { nombre: 'Mochila de viaje', icono: '🎒', peso: 1, ropa: { parte: 'espalda', cubre: [], rasguno: 0, mordida: 0, carga: 12 } },
 } satisfies Record<string, Objeto>;
 
 export type IdObjeto = keyof typeof OBJETOS;
@@ -84,7 +84,7 @@ export const BOTIN: Record<string, { nombre: string; cantidad: [number, number];
   ferreteria: { nombre: 'Ferretería', cantidad: [3, 6], cosas: ['llave', 'machete', 'martillo', 'martillo', 'destornillador', 'destornillador', 'clavos', 'clavos', 'tabla', 'tabla', 'manguera', 'pilas', 'pilas', 'radio', 'bidonvacio', 'repuestos'] },
   policia: { nombre: 'Comisaría', cantidad: [2, 4], cosas: ['radio', 'radio', 'bate', 'botiquin', 'pilas', 'pilas', 'chaleco', 'borcegos'] },
   nafta: { nombre: 'Estación de servicio', cantidad: [2, 4], cosas: ['nafta', 'nafta', 'bidonvacio', 'manguera', 'rueda', 'repuestos', 'gaseosa', 'llave'] },
-  ropa: { nombre: 'Tienda', cantidad: [1, 3], cosas: ['remera', 'camisa', 'campera', 'pantalon', 'zapatillas', 'gorra', 'mochilita', 'mochila', 'agua', 'bate'] },
+  ropa: { nombre: 'Tienda', cantidad: [1, 3], cosas: ['remera', 'camisa', 'campera', 'pantalon', 'zapatillas', 'gorra', 'mochilita', 'mochilon', 'agua', 'bate'] },
   auto: { nombre: 'Auto abandonado', cantidad: [0, 3], cosas: ['agua', 'galletitas', 'rueda', 'llave', 'pilas', 'venda', 'palo', 'radio', 'destornillador', 'bidonvacio', 'trapo'] },
   tacho: { nombre: 'Tacho', cantidad: [0, 2], cosas: ['chipa', 'gaseosa', 'palo', 'pilas', 'trapo', 'tabla'] },
   // adentro de las casas

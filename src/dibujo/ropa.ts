@@ -11,11 +11,11 @@ import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBu
 import { CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 
 export type Tono = [number, number, number];
-export interface Estilo { remera?: Tono; pantalon?: Tono; tierra?: number; sangre?: number; gorra?: Tono; sombrero?: Tono; mochila?: Tono; calzado?: Tono; /** mochila grande */ grande?: boolean }
+export interface Estilo { remera?: Tono; pantalon?: Tono; tierra?: number; sangre?: number; gorra?: Tono; sombrero?: Tono; mochila?: Tono; calzado?: Tono; /** chaleco: los brazos quedan como estaban */ sinMangas?: boolean; /** mochila grande */ grande?: boolean }
 
 const TIERRA: Tono = [158, 66, 34], SANGRE: Tono = [88, 8, 8];
 /** Partes del cuerpo según el hueso que manda en cada vértice. */
-const PARTE: [RegExp, number][] = [[/Head|Neck|Hand/, 1], [/Spine|Clavicle|UpperArm|Forearm/, 2], [/Pelvis|Thigh/, 3], [/Calf/, 4], [/Foot|Toe/, 5]];
+const PARTE: [RegExp, number][] = [[/Head|Neck|Hand/, 1], [/Spine|Clavicle/, 2], [/UpperArm|Forearm/, 6], [/Pelvis|Thigh/, 3], [/Calf/, 4], [/Foot|Toe/, 5]];
 
 /** El hueso que más pesa en cada vértice. */
 function huesos(m: Mesh) {
@@ -49,13 +49,14 @@ export async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla:
   for (let i = 0; i < px.length; i += 4) if (parteDe(i) === 1 && px[i] + px[i + 1] + px[i + 2] > 240) { piel[0] += px[i]; piel[1] += px[i + 1]; piel[2] += px[i + 2]; np++; }
   const sp = piel[0] + piel[1] + piel[2] || 1, pr = piel[0] / sp, pg = piel[1] / sp;
   const esPiel = (i: number) => { const s = px[i] + px[i + 1] + px[i + 2] || 1; return np > 0 && s > 150 && Math.abs(px[i] / s - pr) < 0.035 && Math.abs(px[i + 1] / s - pg) < 0.028; };
-  const rojo = [0, 0, 0, 0, 0, 0], verde = [0, 0, 0, 0, 0, 0], medio = [0, 0, 0, 0, 0, 0], cuantos = [0, 0, 0, 0, 0, 0], luz = (i: number) => px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
-  for (let i = 0; i < px.length; i += 4) { const p = parteDe(i); medio[p] += luz(i); rojo[p] += px[i]; verde[p] += px[i + 1]; cuantos[p]++; }
+  const conMangas = (p: number) => (p === 6 && !e.sinMangas ? 2 : p);   // mangas y torso son una sola prenda, menos en el chaleco
+  const rojo = [0, 0, 0, 0, 0, 0, 0], verde = [0, 0, 0, 0, 0, 0, 0], medio = [0, 0, 0, 0, 0, 0, 0], cuantos = [0, 0, 0, 0, 0, 0, 0], luz = (i: number) => px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+  for (let i = 0; i < px.length; i += 4) { const p = conMangas(parteDe(i)); medio[p] += luz(i); rojo[p] += px[i]; verde[p] += px[i + 1]; cuantos[p]++; }
   const esSangre = (i: number, p: number) => rojo[p] < verde[p] * 1.6 && px[i] > px[i + 1] * 2 && px[i] > px[i + 2] * 1.8;
   let s = semilla * 7919 + 17; const azar = () => ((s = (s * 48271) % 2147483647) / 2147483647);
   const ruido = Array.from({ length: 33 * 33 }, azar), grano = (x: number, y: number) => { const u = (x * 32) / W, v = (y * 32) / H, a = u | 0, b = v | 0, fu = u - a, fv = v - b, n = (i: number, j: number) => ruido[j * 33 + i]; return (n(a, b) * (1 - fu) + n(a + 1, b) * fu) * (1 - fv) + (n(a, b + 1) * (1 - fu) + n(a + 1, b + 1) * fu) * fv; };
   for (let i = 0; i < px.length; i += 4) {
-    const p = parteDe(i); if (p < 2) continue;
+    const p = conMangas(parteDe(i)); if (p < 2 || p === 6) continue;
     const x = (i / 4) % W, y = (i / 4 / W) | 0, tono = p === 2 ? e.remera : p < 5 ? e.pantalon : e.calzado;
     if (tono && !esPiel(i) && !esSangre(i, p)) { const k = Math.min(1.6, luz(i) / Math.max(25, medio[p] / cuantos[p])); px[i] = tono[0] * k * 0.85; px[i + 1] = tono[1] * k * 0.85; px[i + 2] = tono[2] * k * 0.85; }
     // tierra colorada en los zapatos y las botamangas
@@ -63,7 +64,7 @@ export async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla:
   }
   // salpicaduras
   for (let n = 0; n < (e.sangre ?? 0); n++) {
-    let x = 0, y = 0; for (let k = 0; k < 60; k++) { x = (azar() * W) | 0; y = (azar() * H) | 0; const p = parteDe((y * W + x) * 4); if (p === 2 || p === 3) break; }
+    let x = 0, y = 0; for (let k = 0; k < 60; k++) { x = (azar() * W) | 0; y = (azar() * H) | 0; const p = conMangas(parteDe((y * W + x) * 4)); if (p === 2 || p === 3) break; }
     for (let g = 0; g < 10; g++) {
       const gx = x + (azar() - 0.5) * W * 0.06, gy = y + (azar() - 0.5) * H * 0.08, r = (azar() ** 2) * W * 0.008 + 1;
       for (let j = Math.max(0, (gy - r) | 0); j < Math.min(H, gy + r); j++) for (let q = Math.max(0, (gx - r) | 0); q < Math.min(W, gx + r); q++) {
@@ -94,6 +95,7 @@ export function accesorios(m: Mesh, e: Estilo) {
     ejes[0][lado] = medida[0]; ejes[1][arriba] = medida[1] * sa; ejes[2][frente] = medida[2] * sf;
     const p = [0, 0, 0]; p[lado] = lugar[0]; p[arriba] = lugar[1]; p[frente] = lugar[2];
     d.transform(Matrix.FromValues(...(ejes[0] as Tono), 0, ...(ejes[1] as Tono), 0, ...(ejes[2] as Tono), 0, ...(p as Tono), 1));
+    d.normals = new Float32Array(d.positions!.length); VertexData.ComputeNormals(d.positions, d.indices, d.normals);   // al estirar la pieza cambian
     extra.push({ d, hueso: huesosM.findIndex((b) => b.name === hueso || b.name.endsWith(' ' + hueso)), color });
   };
   const bola = () => CreateSphereVertexData({ diameter: 1, segments: 6 }),
@@ -112,6 +114,9 @@ export function accesorios(m: Mesh, e: Estilo) {
     const k = e.grande === false ? 0.74 : 1, espalda = sf > 0 ? pecho.min[frente] : pecho.max[frente], g = pecho.t[frente] * k, a = pecho.t[lado] * 0.62 * k, al = Math.abs(cabeza.c[arriba] - cadera.c[arriba]) * 0.42 * k, y = pecho.c[arriba] - sa * al * 0.1;
     sumar(bulto, 'Spine2', e.mochila, [pecho.c[lado], y, espalda - sf * g * 0.2], [a, al, g * 0.6]);
     sumar(bulto, 'Spine2', e.mochila.map((v) => v * 0.7) as Tono, [pecho.c[lado], y - sa * al * 0.2, espalda - sf * g * 0.56], [a * 0.72, al * 0.45, g * 0.2]);
+    // las tiras, por adelante de los hombros
+    const adelante = sf > 0 ? pecho.max[frente] : pecho.min[frente], tira = e.mochila.map((v) => v * 0.55) as Tono;
+    for (const l of [-1, 1]) sumar(bulto, 'Spine2', tira, [pecho.c[lado] + l * pecho.t[lado] * 0.2, pecho.c[arriba] - sa * (al / k) * 0.22, adelante - sf * pecho.t[frente] * 0.13], [pecho.t[lado] * 0.075, (al / k) * 0.62, pecho.t[frente] * 0.16]);
     sumar(tubo, 'Spine2', [96, 108, 74], [pecho.c[lado], y + sa * al * 0.6, espalda - sf * g * 0.22], [a * 1.1, al * 0.2, g * 0.45]);
   }
   const clases = [VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBuffer.UVKind, VertexBuffer.MatricesIndicesKind, VertexBuffer.MatricesWeightsKind];
@@ -120,7 +125,7 @@ export function accesorios(m: Mesh, e: Estilo) {
   for (const { d, hueso, color } of extra) {
     const base = datos[0].length / 3, n = d.positions!.length / 3;
     datos[0].push(...d.positions!); datos[1].push(...d.normals!);
-    for (let v = 0; v < n; v++) { datos[2].push(0.004, 0.004); datos[3].push(hueso, 0, 0, 0); datos[4].push(1, 0, 0, 0); colores.push(color[0] / 255, color[1] / 255, color[2] / 255, 1); }
+    for (let v = 0; v < n; v++) { datos[2].push(0.001 + d.uvs![v * 2] * 0.003, 0.001 + d.uvs![v * 2 + 1] * 0.003); datos[3].push(hueso, 0, 0, 0); datos[4].push(1, 0, 0, 0); colores.push(color[0] / 255, color[1] / 255, color[2] / 255, 1); }
     ind.push(...Array.from(d.indices!, (i) => i + base));
   }
   clases.forEach((k, i) => m.setVerticesData(k, datos[i])); m.setVerticesData(VertexBuffer.ColorKind, colores); m.setIndices(ind);
@@ -150,12 +155,12 @@ export function estiloDe(w: string): Estilo {
   const e: Estilo = {};
   for (const q of w.split(',')) {
     const [o, hex] = q.split(':'), n = parseInt(hex, 16), t: Tono = [n >> 16, (n >> 8) & 255, n & 255];
-    if (['remera', 'camisa', 'campera', 'chaleco'].includes(o)) e.remera = t;
+    if (['remera', 'camisa', 'campera', 'chaleco'].includes(o)) { e.remera = t; e.sinMangas = o === 'chaleco'; }
     else if (o === 'pantalon') e.pantalon = t;
     else if (o === 'zapatillas' || o === 'borcegos') e.calzado = t;
     else if (o === 'gorra') e.gorra = t;
     else if (o === 'sombrero') e.sombrero = t;
-    else if (o === 'mochila' || o === 'mochilita') { e.mochila = t; e.grande = o === 'mochila'; }
+    else if (o === 'mochilon' || o === 'mochilita') { e.mochila = t; e.grande = o === 'mochilon'; }
   }
   return e;
 }

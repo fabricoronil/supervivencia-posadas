@@ -7,11 +7,12 @@ import { desempacar, pinchadas, rinde } from '../reglas/averias';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { $ } from './hud';
+import { icono } from './iconos';
 import type { Sonido } from './sonido';
 import { verAuto } from './taller';
 
 type Yo = { x: number; z: number; r: number };
-const LEJOS = 25;            // la cámara se aleja para ver venir la calle
+const LEJOS = 22;            // la cámara se aleja para ver venir la calle
 const PARA_BAJAR = 4;        // metros por segundo: más rápido no se puede bajar
 const angulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -165,13 +166,13 @@ export class Manejo {
     const boton = $('t-auto');
     boton.hidden = !puede || (this.id < 0 && this.cerca < 0);
     $('t-taller').hidden = boton.hidden;
-    boton.textContent = this.id >= 0 ? '🚪' : '🚗';
-    boton.ariaLabel = this.id >= 0 ? 'Bajar del auto' : 'Subir al auto';
+    const hace = this.id >= 0 ? 'Bajar del auto' : 'Subir al auto';
+    if (boton.ariaLabel !== hace || boton.dataset.f !== hace) { boton.ariaLabel = boton.dataset.f = hace; boton.innerHTML = icono(this.id >= 0 ? 'puerta' : 'auto'); }
   }
   /** Va donde se ve el arma: manejando no se usa. */
   tablero(f: Foto) {
     if (this.id < 0) return;
     const e = f.autos.find((a) => a[0] === this.id), nafta = e?.[6] ?? 0, v = desempacar(e?.[7] ?? 0, 0, e?.[9] ?? 0), mal = pinchadas(v);
-    $('arma').textContent = `🚗 ${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · ⛽ ${nafta}% · 🔧 ${v.motor}%${mal ? ` · 🛞 ${mal} mal` : ''}${v.anda ? '' : ' · no arranca'}`;
+    $('arma').textContent = `${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · nafta ${nafta}% · motor ${v.motor}%${mal ? ` · ${mal === 1 ? '1 rueda' : `${mal} ruedas`} mal` : ''}${v.anda ? '' : ' · no arranca'}`;
   }
 }
