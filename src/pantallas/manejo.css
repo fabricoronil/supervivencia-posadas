@@ -11,3 +11,5 @@
 /* El dueño de un auto: tiene las llaves encima. */
 .duenio { position: absolute; left: 0; top: 0; padding: .1rem .45rem; border-radius: 2px; background: rgba(23, 24, 26, .78); color: var(--oro); font-size: .82rem; white-space: nowrap; }
 .duenio[hidden] { display: none; }
+/* Al volante, el tablero está donde iría el aviso de la T: va al costado del cartel. */
+body:not(.tactil).manejando #mas-acciones { left: calc(50% + 10rem); bottom: calc(22% + .3rem); transform: none; }

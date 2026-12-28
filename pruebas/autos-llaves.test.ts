@@ -93,7 +93,7 @@ describe('forzar, alarma y batería', () => {
   });
   it('el puente puede dar un chispazo', () => {
     const a = alLado(sinA); j.saber.niveles.mecanica = 1; dar('destornillador'); m.orden('a', { o: 'subir', id: sinA });
-    let v = 0.99; m.azar = () => (v === 0.99 ? ((v = 0.1), 0.99) : v); const vida = j.vida; hacer('puente', sinA, 8);
+    let v = 0.99; m.azar = () => (v === 0.99 ? ((v = 0.1), 0.99) : v); const vida = j.vida; m.orden('a', { o: 'auto', id: sinA, que: 'puente' }); j.tarea!.fin(); j.tarea = null; sucesos.push(...m.sacarSucesos());
     expect(a.puente).toBe(false); expect(j.vida).toBeLessThan(vida); expect(sucesos.some((s) => s.s === 'sis' && s.que === 'chispa')).toBe(true);
     m.azar = () => 0.1; hacer('puente', sinA, 9); expect(a.puente).toBe(true); expect(a.prendido).toBe(true);
   });

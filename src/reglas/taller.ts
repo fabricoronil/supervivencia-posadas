@@ -36,7 +36,7 @@ export function opciones(id: number, e: Mirado, nafta: number, mochila: Cosa[], 
     if (e.prendido) sumar('apagar', 'cerrar', 'Apagar el motor', '', 0);
     else sumar('arrancar', 'rayo', 'Arrancar el motor', queFalta(e, nafta, llave), 0);
     if (!llave && !e.puente && !e.contacto) sumar('puente', 'rayo', `Hacer el puente (${chancePuente(mecanica)}%)`, mecanica < 1 ? 'Te falta Mecánica nivel 1' : pide([hay('destornillador'), 'un destornillador']), 7);
-    sumar('bocina', 'sonido', 'Tocar bocina (atrae zombis)', e.bateria === CARGADA || e.prendido ? '' : 'Sin batería no suena', 0);
+    sumar('bocina', 'sonido', 'Tocar bocina', e.bateria === CARGADA || e.prendido ? '' : 'Sin batería no suena', 0);
     sumar('trabar', 'puerta', e.cerrado ? 'Destrabar las puertas' : 'Trabar las puertas', '', 0);
     if (e.contacto && !e.prendido) sumar('sacarLlave', 'llaveauto', 'Sacar la llave y guardarla', '', 0);
   }

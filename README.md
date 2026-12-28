@@ -18,7 +18,10 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Cuidar el hambre, la sed y el aire.
 - Ganar experiencia al matar zombis, construir y arreglar, y gastar los puntos en seis habilidades: pelea, fuerza, físico, curar, mecánica y construir.
 - Fabricar trapos, una lanza o un bate con clavos, tapiar puertas y rehacer las rotas.
-- Conseguir un auto: la mayoría está con llave. Se abre con su llave, forzando la cerradura o rompiendo el vidrio (suena la alarma). Sin llave hay que hacerle un puente. La nafta se saca con manguera y bidón vacío.
+- Conseguir un auto: la mayoría está con llave. Las llaves pueden estar puestas, en la visera o la guantera, en la casa del dueño o encima del dueño, un zombi al lado de su auto. El panel del auto te dice dónde buscar y qué falta para arrancar.
+- Sin llave: forzarlo con destornillador, palanca o alambre, o romper el vidrio, y después hacerle un puente. A los más nuevos les salta la alarma, que atrae zombis hasta que desconectás la batería.
+- Con la batería muerta: empujarlo o ponerle la de otro auto. La nafta se saca con manguera y bidón vacío.
+- Arrancar, apagar, tocar bocina, trabar las puertas y llevar hasta tres acompañantes.
 - Cuidar el auto: los choques rompen el motor, pinchan ruedas y te lastiman. Puede dejar de andar, y se arregla con repuestos.
 - Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
 - Ver cambiar el tiempo: nubes, lluvia con truenos y bruma al amanecer, con sus sonidos.
@@ -152,6 +155,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
 | Qué se guarda de la partida | `src/reglas/guardado.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
+| Dónde están las llaves de cada auto y cuáles tienen alarma | `src/reglas/llaves.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Qué se rompe de un auto, cuántos están cerrados y qué se les puede hacer | `src/reglas/averias.ts` y `taller.ts` |

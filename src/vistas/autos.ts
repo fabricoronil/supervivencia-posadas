@@ -86,9 +86,9 @@ export class VistaAutos implements Vista {
     return l;
   }
   private deAcompanante(f: Foto): Accion[] {
-    const { c } = this, l: Accion[] = [{ id: 'bajarse', texto: 'Bajar del auto', icono: 'puerta', d: 1, hacer: () => c.orden({ o: 'bajar' }) }];
-    if (!f.autos.find((a) => a[0] === this.va)?.[5]) l.push({ id: 'volante', texto: 'Pasarte al volante', icono: 'auto', d: 0.5, hacer: () => c.hacer('autos', 'pasar') });
-    return l;
+    // para bajar está la V (o su botón)
+    if (f.autos.find((a) => a[0] === this.va)?.[5]) return [];
+    return [{ id: 'volante', texto: 'Pasarte al volante', icono: 'auto', d: 0.5, hacer: () => this.c.hacer('autos', 'pasar') }];
   }
 
   suceso(s: SucesoDeSistema) {
