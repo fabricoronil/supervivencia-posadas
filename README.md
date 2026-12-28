@@ -61,6 +61,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | F | prender y apagar la linterna (en auto, los faros) |
 | M | mapa grande |
 | Enter | escribir en el chat, jugando con otros |
+| B | hablar con los que están cerca, jugando con otros: mantener apretada; dos toques, micrófono abierto |
 | N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
 | Clic derecho, mantener y arrastrar (touchpad: dos dedos) | girar la cámara en 360° e inclinarla; tiene un tope para que nunca se vea desde más arriba |
@@ -85,12 +86,19 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
 | En auto: pulgar izquierdo a los costados | doblar |
 | Los botones redondos | mochila · linterna · girar la vista · pausa e invitar |
+| Micrófono | mantener para hablar; dos toques lo dejan abierto |
 | 🔊 | silenciar |
 | Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
 | Pellizcar a la derecha | acercar o alejar |
 | Dos dedos juntos a la derecha | girar e inclinar la cámara |
 
 En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone, tocá *Compartir → Agregar a inicio* y abrilo desde ahí. Si creaste la partida desde el celular, no cambies de aplicación mientras juegan: el celular la frena.
+
+## Hablar con los demás
+
+Jugando con otros, mantené la **B** (en el celular, el botón del micrófono). La primera vez el juego te explica y recién ahí pide permiso. Te oyen los que estén a menos de 28 metros, más bajo cuanto más lejos y apagado detrás de una pared. **Los zombis también te oyen.** En la pausa, *Voz y micrófono* tiene el volumen, silenciar a alguien y apagar todo.
+
+La voz va directo entre los navegadores de los que hablan, sin pasar por el servidor y sin grabarse. Por eso la otra persona podría ver tu dirección de internet; si no aceptás, no te conectás con nadie. En algunas redes cerradas la voz no anda, y la partida sigue igual.
 
 ## Elegir dónde aparecer
 
@@ -174,6 +182,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
 | El servidor | `servidor/` (`sala.ts` lleva la partida, `principal.ts` atiende la red) |
+| Hablar con el micrófono | `src/vistas/voz.ts` (botones y ajustes), `src/pantallas/voces.ts` y `microfono.ts` (el audio), `src/red/senales.ts` (cómo se presentan) |
 | El chat y la lista de servidores | `src/pantallas/charla.ts` y `servidores.ts` |
 | Modelos, texturas y mapa ya listos | `public/` |
 

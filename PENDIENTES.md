@@ -16,7 +16,7 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] Más misiones: el puente a Encarnación, el Anfiteatro, el Mercado La Placita.
 - [ ] Levantar a un compañero caído en lugar de que muera enseguida.
 - [x] Escribirse dentro de la partida.
-- [ ] Hablar dentro de la partida.
+- [x] Hablar dentro de la partida.
 - [x] Servidor principal, con lista para buscar.
 - [ ] Que cualquiera pueda crear su propio servidor desde el menú.
 
