@@ -135,6 +135,38 @@ export class Sonido {
     if (!this.voces.tocar(grupo, 0.95 * v, lado, tono, 0.06) && v > 0.5) this.dolorArmado();
   }
   private dolorArmado() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
+  // ---------- armas, hacha y árboles
+  /** Un tiro: el chasquido, el golpe grave y la cola que rebota entre las casas. De lejos queda solo lo grave. */
+  tiro(v: number, escopeta = false, lado = 0) {
+    const cerca = v * v, k = escopeta ? 1.25 : 1;
+    this.soplo('highpass', 2600, 1.1 * cerca, 0.05, 1200, lado);
+    this.soplo('lowpass', escopeta ? 3200 : 4200, 1.5 * v * k, escopeta ? 0.32 : 0.2, 180, lado);
+    this.tono('sine', escopeta ? 120 : 165, 38, 1.1 * v * k, escopeta ? 0.3 : 0.2);
+    this.soplo('bandpass', 620, 0.55 * v, 0.9, 190, -lado, 0.07);
+    this.soplo('lowpass', 420, 0.35 * v, 1.5, 90, lado * 0.5, 0.22);
+    if (escopeta) { this.soplo('bandpass', 1500, 0.22 * cerca, 0.07, 900, lado, 0.42); this.soplo('bandpass', 1900, 0.26 * cerca, 0.06, 1200, lado, 0.58); }   // la corredera
+  }
+  clic(v = 1) { this.soplo('bandpass', 2600, 0.4 * v, 0.03, 1800); this.tono('square', 620, 300, 0.05 * v, 0.03); }
+  /** Sacar el cargador (o meter un cartucho). */
+  recarga(v: number, escopeta = false) {
+    if (escopeta) { this.soplo('bandpass', 1300, 0.3 * v, 0.06, 700, 0, 0.35); this.clicEn(0.45, 0.5 * v); return; }
+    this.clicEn(0.1, 0.6 * v); this.soplo('bandpass', 900, 0.16 * v, 0.16, 500, 0, 0.14); this.soplo('bandpass', 1100, 0.2 * v, 0.12, 1700, 0, 1.1);
+  }
+  /** Quedó lista: el cargador que entra y la corredera. */
+  lista(v: number) { this.tono('square', 240, 130, 0.12 * v, 0.05); this.clicEn(0, 0.9 * v); this.soplo('bandpass', 1500, 0.28 * v, 0.08, 900, 0, 0.13); this.clicEn(0.24, 0.8 * v); }
+  private clicEn(espera: number, v: number) { this.soplo('bandpass', 2300, 0.45 * v, 0.035, 1500, 0, espera); }
+  hachazo(v: number, lado = 0) { this.tono('triangle', 230, 88, 0.75 * v, 0.13); this.soplo('bandpass', 1250, 0.75 * v, 0.07, 480, lado); this.soplo('highpass', 2400, 0.22 * v, 0.09, 3400, lado, 0.03); }
+  /** El árbol que cede: cruje, silba entre las hojas y pega en el piso. */
+  arbol(v: number, lado = 0) {
+    for (let k = 0; k < 7; k++) this.soplo('bandpass', 700 + Math.random() * 900, (0.35 + Math.random() * 0.4) * v, 0.05, 400, lado, k * 0.11 + Math.random() * 0.06);
+    this.tono('sawtooth', 95, 52, 0.22 * v, 0.9);
+    this.soplo('bandpass', 1500, 0.4 * v, 1, 3200, lado, 0.55);
+    this.tono('sine', 82, 30, 1.2 * v, 0.55, 1.48);
+    this.soplo('lowpass', 1700, 1 * v, 0.7, 160, lado, 1.47);
+    this.soplo('highpass', 2200, 0.35 * v, 1.1, 1500, lado, 1.52);
+  }
+  /** Hierro contra hierro: hacer palanca en el armero. */
+  palanca(v: number, lado = 0) { this.tono('square', 520, 330, 0.16 * v, 0.16); this.soplo('bandpass', 2100, 0.7 * v, 0.1, 1300, lado); this.tono('sine', 160, 60, 0.6 * v, 0.12); }
   revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
   puerta(v: number, que: 'abre' | 'cierra' | 'golpe' | 'rompe') {
     if (que === 'abre') { this.tono('sawtooth', 190, 320, 0.05 * v, 0.3); this.soplo('bandpass', 700, 0.12 * v, 0.2); }

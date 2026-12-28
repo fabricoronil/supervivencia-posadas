@@ -171,7 +171,7 @@ export class Gente {
 }
 export class Persona3D {
   readonly nodo: TransformNode; mx = 0; mz = 0; mr = 0; x = 0; z = 0; private r = 0; private grupos = new Map<string, AnimationGroup>(); private actual = ''; private hastaGolpe = 0; private reloj = 0;
-  private mano: TransformNode | null; private armaId: IdObjeto | null = null; private armaMalla: Mesh | null = null; anim = 'quieto'; muerto = false; propio = false; private mallas: AbstractMesh[];
+  readonly mano: TransformNode | null; armaId: IdObjeto | null = null; armaMalla: Mesh | null = null; anim = 'quieto'; muerto = false; propio = false; private mallas: AbstractMesh[];
   constructor(i: ReturnType<AssetContainer['instantiateModelsToScene']>, private e: Escena, private hacer: (a: IdObjeto) => Mesh) {
     this.nodo = new TransformNode('persona', e.escena); for (const r of i.rootNodes) r.parent = this.nodo; for (const g of i.animationGroups) { g.stop(); g.enableBlending = true; g.blendingSpeed = 0.11; this.grupos.set(g.name, g); }
     this.mallas = this.nodo.getChildMeshes(); for (const m of this.mallas) { e.sombras.addShadowCaster(m); m.receiveShadows = true; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }

@@ -1,3 +1,4 @@
+import { balasPara } from '../reglas/sistemas/armas';
 import type { Ciudad } from '../reglas/ciudad';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from '../reglas/misiones';
 import type { Foto, Orden } from '../reglas/mundo';
@@ -15,7 +16,7 @@ import { clima } from '../reglas/clima';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 export const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
-export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho corto)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['G', 'mirar el auto: abrirlo, nafta, ruedas, motor'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila, ropa, salud, habilidades y fabricar'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Clic derecho', 'mantener y arrastrar: girar e inclinar la cámara (touchpad: dos dedos)'], ['Q / C', 'girar la vista'], ['Rueda o + −', 'acercar o alejar la cámara (touchpad: pellizcar)'], ['Esc', 'pausa e invitar']];
+export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho corto)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['H', 'recargar el arma de fuego'], ['V', 'subir o bajar del auto'], ['G', 'mirar el auto: abrirlo, nafta, ruedas, motor'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila, ropa, salud, habilidades y fabricar'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Clic derecho', 'mantener y arrastrar: girar e inclinar la cámara (touchpad: dos dedos)'], ['Q / C', 'girar la vista'], ['Rueda o + −', 'acercar o alejar la cámara (touchpad: pellizcar)'], ['Esc', 'pausa e invitar']];
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */
 export class Hud {
@@ -102,7 +103,7 @@ export class Hud {
     this.animos.actualizar(y);
     this.rapido.actualizar(y);
     const a = y.mochila[y.arma];
-    if (!document.body.classList.contains('manejando')) this.enMano(a);
+    if (!document.body.classList.contains('manejando')) this.enMano(a, y.mochila);
     this.abierto = y.abierto?.id ?? -1;
     $('bolsillos').hidden = !(this.mochilaAbierta || y.abierto);
     $('suelo').hidden = !y.abierto;
@@ -125,9 +126,9 @@ export class Hud {
     }
   }
   /** El arma que se tiene en la mano y cuánto le queda. */
-  private enMano(a: Cosa | undefined) {
-    const c = $('arma'), arma = a && objeto(a.o).arma, queda = arma ? Math.round(((a.uso ?? 0) / arma.golpes) * 100) : 0;
-    const dice = arma ? `${objeto(a.o).nombre} · ${queda}%` : 'A mano limpia';
+  private enMano(a: Cosa | undefined, mochila: Cosa[]) {
+    const c = $('arma'), arma = a && objeto(a.o).arma, fuego = a && objeto(a.o).fuego, queda = fuego ? ((a.b ?? 0) / fuego.caben) * 100 : arma ? Math.round(((a.uso ?? 0) / arma.golpes) * 100) : 0;
+    const dice = fuego ? `${objeto(a.o).nombre} · ${a.b ?? 0} | ${balasPara(mochila, fuego)}` : arma ? `${objeto(a.o).nombre} · ${queda}%` : 'A mano limpia';
     if (c.textContent === dice) return;
     c.replaceChildren(nuevo('span', '', dice));
     if (!arma) return;

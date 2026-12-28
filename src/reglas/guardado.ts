@@ -113,10 +113,10 @@ function cosasSanas(l: unknown): Cosa[] {
   const sanas: Cosa[] = [];
   for (const c of l) {
     if (!c || !esObjeto(c.o) || !entero(c.n) || c.n < 1) continue;
-    const golpes = objeto(c.o).arma?.golpes;
+    const golpes = objeto(c.o).arma?.golpes, caben = objeto(c.o).fuego?.caben ?? objeto(c.o).cargador, balas = caben ? { b: entero(c.b) ? Math.min(c.b, caben) : 0 } : {};
     if (objeto(c.o).ropa) sanas.push({ o: c.o, n: 1, uso: barra(c.uso, 100), ...(entero(c.c) ? { c: c.c } : {}) });
-    else if (golpes === undefined) sanas.push({ o: c.o, n: c.n, ...(entero(c.de) ? { de: c.de } : {}) });
-    else sanas.push({ o: c.o, n: 1, uso: entero(c.uso) && c.uso > 0 ? Math.min(c.uso, golpes) : golpes });
+    else if (golpes === undefined) sanas.push({ o: c.o, n: caben ? 1 : c.n, ...(entero(c.de) ? { de: c.de } : {}), ...balas });
+    else sanas.push({ o: c.o, n: 1, uso: entero(c.uso) && c.uso > 0 ? Math.min(c.uso, golpes) : golpes, ...balas });
   }
   return sanas;
 }
@@ -138,6 +138,7 @@ function saberSano(v?: Saber): Saber {
   if (!v || typeof v !== 'object') return s;
   if (numero(v.exp)) s.exp = Math.max(0, v.exp);
   if (entero(v.puntos)) s.puntos = v.puntos;
+  if (entero(v.tiros)) s.tiros = v.tiros;
   for (const h of Object.keys(s.niveles) as (keyof Saber['niveles'])[]) { const n = v.niveles?.[h]; if (entero(n)) s.niveles[h] = Math.min(5, n); }
   return s;
 }

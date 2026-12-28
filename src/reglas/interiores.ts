@@ -9,7 +9,7 @@ import { crearAzar, entre, type Azar } from './azar';
 import { CALLE, DENTRO, LLEGA, PASO, PEATONAL, PUERTA, SOLIDO, TAPA, type Ciudad, type Edificio } from './ciudad';
 
 export type Clase = 'casa' | 'comercio' | 'bar' | 'clinica' | 'comisaria' | 'oficina' | 'catedral';
-export type Uso = 'living' | 'cocina' | 'dormitorio' | 'banio' | 'ambiente' | 'deposito' | 'salon' | 'bar' | 'recepcion' | 'consultorio' | 'oficina' | 'calabozo' | 'nave';
+export type Uso = 'living' | 'cocina' | 'dormitorio' | 'banio' | 'ambiente' | 'deposito' | 'salon' | 'bar' | 'recepcion' | 'consultorio' | 'oficina' | 'calabozo' | 'nave' | 'guardia' | 'armeria';
 export interface Caja { cx: number; cz: number; ux: number; uz: number; largo: number; ancho: number }
 export interface Cuarto { u0: number; u1: number; v0: number; v1: number; uso: Uso; /** contorno en el mapa */ p: number[] }
 /** (ux, uz) va a lo largo de la pared y (nx, nz) hacia afuera. */
@@ -26,7 +26,7 @@ export const VANO = 1.3;                         // ancho de las puertas
 const PASA = 0.82, MURO = 0.5, TABIQUE = 0.27;   // en la grilla: medio vano, pared de afuera y media pared de adentro
 
 export type TipoMueble = 'sofa' | 'tele' | 'biblioteca' | 'planta' | 'mesa' | 'mesada' | 'hornalla' | 'heladera' | 'alacena' | 'cama' | 'mesaluz' | 'ropero' | 'inodoro' | 'lavabo' | 'ducha'
-  | 'estante' | 'cajas' | 'gondola' | 'mostrador' | 'exhibidora' | 'perchero' | 'camilla' | 'botiquinero' | 'escritorio' | 'archivo' | 'sillas' | 'catre' | 'banco' | 'altar' | 'velas' | 'torre';
+  | 'estante' | 'cajas' | 'gondola' | 'mostrador' | 'exhibidora' | 'perchero' | 'camilla' | 'botiquinero' | 'escritorio' | 'archivo' | 'sillas' | 'catre' | 'banco' | 'altar' | 'velas' | 'torre' | 'armero' | 'locker' | 'radiopolicial';
 /** [mueble, ancho, fondo, qué guarda ("comercio": lo del comercio), cuántos] */
 type Pedido = [t: TipoMueble, w: number, f: number, guarda?: string, n?: number];
 const PIEZAS: Record<Uso, { pared: Pedido[]; medio: Pedido[] }> = {
@@ -43,6 +43,9 @@ const PIEZAS: Record<Uso, { pared: Pedido[]; medio: Pedido[] }> = {
   oficina: { pared: [['escritorio', 1.5, 0.75, 'cajonera'], ['biblioteca', 1.6, 0.35], ['archivo', 1, 0.5, 'comercio'], ['escritorio', 1.5, 0.75], ['planta', 0.5, 0.5]], medio: [['escritorio', 1.6, 0.8, undefined, 3]] },
   calabozo: { pared: [['catre', 0.8, 1.9], ['inodoro', 0.45, 0.65], ['catre', 0.8, 1.9]], medio: [] },
   nave: { pared: [], medio: [] },
+  // la entrada y la sala de armas de una comisaría
+  guardia: { pared: [['mostrador', 2.4, 0.7, 'comercio'], ['radiopolicial', 1.3, 0.6], ['sillas', 2.2, 0.55, undefined, 2], ['locker', 1.2, 0.5, 'locker'], ['archivo', 1, 0.5, 'cajonera']], medio: [] },
+  armeria: { pared: [['armero', 1.7, 0.5, 'armero'], ['locker', 1.6, 0.5, 'locker'], ['mesa', 1.2, 0.7], ['locker', 1.6, 0.5, 'locker']], medio: [] },
 };
 const RUBROS: Record<string, Clase> = { policia: 'comisaria', clinica: 'clinica', farmacia: 'comercio', almacen: 'comercio', ferreteria: 'comercio', nafta: 'comercio', comida: 'bar', ropa: 'comercio' };
 /** Lo más importante primero: si en un edificio hay varios comercios, manda el que esté antes. */
@@ -188,7 +191,7 @@ function repartir(clase: Clase, lotes: Lote[], entrada: [number, number], r: Aza
     if (resto.length > 1) usos[resto[0]] = 'banio';
     if (clase === 'bar' && resto.length) usos[resto[resto.length - 1]] = 'cocina';
   } else if (clase === 'clinica') { usos[hall] = 'recepcion'; poner('consultorio'); if (resto.length > 2) usos[resto[0]] = 'banio'; }
-  else if (clase === 'comisaria') { usos[hall] = 'recepcion'; poner('oficina'); if (resto.length > 1) usos[resto[0]] = 'calabozo'; if (resto.length > 3) usos[resto[1]] = 'calabozo'; }
+  else if (clase === 'comisaria') { usos[hall] = 'guardia'; poner('oficina'); if (resto.length > 1) usos[resto[0]] = 'calabozo'; if (resto.length > 3) usos[resto[1]] = 'calabozo'; if (resto.length > 9) usos[resto[2]] = 'calabozo'; if (resto.length > 1) usos[resto[Math.min(3, resto.length - 1)]] = 'armeria'; }
   else if (clase === 'oficina') { usos[hall] = resto.length ? 'recepcion' : 'oficina'; poner('oficina'); if (resto.length > 2) usos[resto[0]] = 'banio'; }
   else usos[hall] = 'nave';
   return usos;
@@ -308,7 +311,7 @@ function armar(c: Ciudad, e: Edificio, k: number, clase: Clase, rubro: string) {
     const casa = c.interiores.length, puertas: number[] = [];
     const sumar = ({ x, z, ux, uz, nx, nz }: Omit<Entrada, 'antes' | 'despues'>, calle: boolean, dela: number[]) => {
       const id = c.puertas.length;
-      c.puertas.push({ id, casa, x, z, ux, uz, nx, nz, calle, celdas: dela, cerrada: r() < (calle ? 0.85 : 0.35) });
+      c.puertas.push({ id, casa, x, z, ux, uz, nx, nz, calle, celdas: dela, cerrada: r() < (calle ? 0.85 : 0.35) || (!calle && lotes.some((q, i) => (usos[i] === 'calabozo' || usos[i] === 'armeria') && contiene({ u0: q.u0 - 0.3, u1: q.u1 + 0.3, v0: q.v0 - 0.3, v1: q.v1 + 0.3 }, ...adentro(caja, x, z)))) });
       puertas.push(id);
     };
     sumar(en, true, terreno.lista.filter((q) => q.borde < MURO && q.vano).map((q) => q.i));

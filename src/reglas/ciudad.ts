@@ -242,6 +242,18 @@ export class Ciudad {
     });
   }
 
+  // ---------- árboles que se talan
+  readonly talados = new Set<number>();
+  /** Saca (o vuelve a poner) el árbol `id` de `adornos`: donde estaba el tronco ya se puede pasar. */
+  talar(id: number, cae: boolean) {
+    const a = this.adornos[id];
+    if (!a || this.talados.has(id) === cae) return;
+    if (cae) this.talados.add(id); else this.talados.delete(id);
+    this.marcarCirculo(a.x, a.z, a.t === 'palma' ? 0.35 : 0.4, cae ? 0 : SOLIDO);
+  }
+  /** Todos los árboles en pie, para empezar otra partida. */
+  reponerArboles() { for (const id of [...this.talados]) this.talar(id, false); }
+
   private marcarCirculo(x: number, z: number, r: number, v: number, nuevas?: number[]) {
     for (let j = Math.floor((z - r - this.z0) / PASO); j <= (z + r - this.z0) / PASO; j++)
       for (let i = Math.floor((x - r - this.x0) / PASO); i <= (x + r - this.x0) / PASO; i++)

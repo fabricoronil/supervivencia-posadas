@@ -3,7 +3,7 @@ import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 
 /** Gira un hueso alrededor de un eje del mundo (x: hacia adelante y atrás; z: hacia los costados). */
-function girar(n: TransformNode, eje: Vector3, angulo: number) {
+export function girar(n: TransformNode, eje: Vector3, angulo: number) {
   const padre = n.parent as TransformNode, p = padre.computeWorldMatrix(true), w = n.computeWorldMatrix(true), c = w.getTranslation();
   const local = w.multiply(Matrix.Translation(-c.x, -c.y, -c.z)).multiply(Matrix.RotationAxis(eje, angulo)).multiply(Matrix.Translation(c.x, c.y, c.z)).multiply(Matrix.Invert(p));
   const q = new Quaternion(); local.decompose(undefined, q); n.rotationQuaternion = q;
