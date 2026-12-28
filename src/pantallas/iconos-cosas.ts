@@ -34,6 +34,7 @@ export const MAS_COSAS: Record<string, string> = {
 
 const L = 'fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"';
 export const MAS_SIGNOS: Record<string, string> = {
+  charla: '<path d="M4 4h16a1.500 1.500 0 0 1 1.500 1.500v10A1.500 1.500 0 0 1 20 17h-8.500L6.500 21.500V17H4a1.500 1.500 0 0 1-1.500-1.500v-10A1.500 1.500 0 0 1 4 4zm2.500 4v1.800h11V8zm0 3.700v1.800h7.500v-1.800z" fill="currentColor" fill-rule="evenodd"/>',
   cruz: '<path d="M9.200 3.500h5.600v5.700h5.700v5.600h-5.700v5.700H9.200v-5.700H3.500V9.200h5.700z" fill="currentColor"/>',
   estrella: '<path d="M12 2.800l2.800 5.900 6.400.8-4.700 4.400 1.200 6.400-5.700-3.200-5.700 3.200 1.200-6.400L2.800 9.500l6.400-.8z" fill="currentColor"/>',
   fabricar: '<path d="M3.200 19.200l8.600-8.600 2.200 2.200-8.600 8.600c-.6.600-1.600.6-2.200 0s-.6-1.600 0-2.200z" fill="currentColor"/><path d="M9.500 7.500L13 4c2-1.200 4.300-.9 6 .6l-2.300 1 4.500 4.500-3.200 3.200-4.500-4.500-1.200 1.200z" fill="currentColor"/>',

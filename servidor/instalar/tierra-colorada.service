@@ -1,0 +1,21 @@
+# Para que el servidor quede prendido siempre en una máquina con Linux. Se instala en /etc/systemd/system/
+[Unit]
+Description=Tierra Colorada: servidor principal
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /opt/tierra-colorada/servidor.mjs
+Environment=PUERTO=5895 DESDE=127.0.0.1 MAPA=/opt/tierra-colorada/posadas.json GUARDADO=/var/lib/tierra-colorada/guardado.json CUPO=16
+StateDirectory=tierra-colorada
+DynamicUser=yes
+Restart=always
+RestartSec=3
+# topes, para que nunca moleste a lo demás que corra en la misma máquina
+MemoryMax=400M
+CPUQuota=60%
+Nice=10
+ProtectHome=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

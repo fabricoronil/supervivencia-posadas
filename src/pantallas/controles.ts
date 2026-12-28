@@ -31,6 +31,7 @@ export const CONTROLES: Control[] = [
   { hace: 'marcar un lugar', teclas: [], tactil: 'Tocar el mapa grande' },
   { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '{girar}' },
   { hace: 'acercar o alejar', teclas: [], tactil: 'Pellizcar a la derecha' },
+  { hace: 'escribir en el chat (jugando con otros)', teclas: ['Enter'], tactil: '{charla}' },
   { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '{pausa}' },
   { hace: 'gráficos y FPS', teclas: ['KeyP'], tactil: '{pausa} y Gráficos' },
 ];
