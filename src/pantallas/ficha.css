@@ -63,8 +63,9 @@
 
 /* celular */
 .tactil #mia { width: auto; }
-.tactil #bolsillos { width: min(36rem, 70vw); }
-.tactil #bolsillos:has(#suelo:not([hidden])) { width: min(46rem, 84vw); }
+.tactil #hud #bolsillos { width: min(40rem, 74vw); }
+.tactil #hud #t-cerrar { width: 44px; height: 44px; padding: 13px; right: 0; top: 0; }
+.tactil #hud #bolsillos:has(#suelo:not([hidden])) { width: min(46rem, 84vw); }
 .tactil #bolsillos:has(#suelo:not([hidden])) #puesto { display: none; }
 .tactil #bolsillos:has(#suelo:not([hidden])) .cuerpo { grid-template-columns: 1fr; }
 .tactil #bolsillos:has(#suelo:not([hidden])) #mia section { border-left: 0; }
@@ -84,12 +85,12 @@
 .tactil #tarea { bottom: 42%; }
 .tactil #hud:has(#taller:not([hidden])) #tarea { left: 26%; }
 @media (max-width: 44rem) and (orientation: landscape) {
-  .tactil #bolsillos { width: 80vw; }
+  .tactil #hud #bolsillos { width: 86vw; }
   .tactil #pestanias button { font-size: .84rem; }
 }
 @media (orientation: portrait) {
   .tactil #hud #accion { bottom: calc(var(--aba) + 14.6rem); }
-  .tactil #hud #bolsillos { width: auto; max-height: 80dvh; }
+  .tactil #hud #bolsillos, .tactil #hud #bolsillos:has(#suelo:not([hidden])) { width: auto; max-height: 80dvh; }
   .tactil #mia .cuerpo { grid-template-columns: 1fr; }
   .tactil #mia section { border-left: 0; border-top: 1px solid var(--linea); }
   .tactil #puesto { position: static; grid-template-columns: 62px 1fr 62px; }

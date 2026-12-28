@@ -77,7 +77,7 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | Puño: arrastrar | golpear hacia ese lado |
 | Cartel de la mano | revisar, con un solo toque |
 | 🚗 / 🚪 | subir o bajar del auto |
-| 🔧 | mirar el auto: abrirlo, nafta, ruedas y motor |
+| Llave 🔧 | mirar el auto: abrirlo, nafta, ruedas y motor |
 | En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
 | En auto: pulgar izquierdo a los costados | doblar |
 | Los botones redondos | mochila · linterna · girar la vista · pausa e invitar |

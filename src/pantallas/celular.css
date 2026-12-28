@@ -86,7 +86,7 @@ body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-completa, #t-compar
 /* parado */
 @media (orientation: portrait) {
   .tactil #misiones { left: calc(var(--izq) + .6rem); top: calc(var(--arr) + 7.6rem); width: min(15rem, 58vw); }
-  .tactil #t-pausa { right: calc(var(--der) + 1.4rem); top: calc(var(--arr) + 6.6rem); }
+  .tactil #tactil #t-pausa { right: calc(var(--der) + 1.4rem); top: calc(var(--arr) + 6.6rem); }
   .tactil #animos { top: calc(var(--arr) + 14.5rem); }
   .tactil #avisos { top: calc(var(--arr) + 13rem); max-width: 88vw; }
   .tactil #accion { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--aba) + 13rem); width: max-content; max-width: 92vw; }
