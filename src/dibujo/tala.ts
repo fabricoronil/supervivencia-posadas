@@ -26,6 +26,7 @@ export class Tala {
   private estado = new Map<number, { r: number; n: number; puestos: InstancedMesh[] }>();
   private tocon: Mesh;
   private tronco: Mesh;
+  private solidos = new Map<StandardMaterial, StandardMaterial>();
   private espera = 0;
   constructor(private e: Escena, private ciudad: Ciudad, private alPegar: (id: number, r: number) => void) {
     const m = new StandardMaterial('madera cortada', e.escena), corteza = new Color4(0.36, 0.3, 0.25, 1), claro = new Color4(0.86, 0.68, 0.44, 1);
@@ -66,6 +67,24 @@ export class Tala {
       m.thinInstanceSetBuffer('matrix', b, 16, true);
     });
   }
+  /** El mismo material, sin volverse transparente al tapar al personaje: el que cae se tiene que ver entero. */
+  private entero(m: StandardMaterial) {
+    let q = this.solidos.get(m);
+    if (q) return q;
+    q = new StandardMaterial(`${m.name} entero`, this.e.escena);
+    q.diffuseTexture = m.diffuseTexture;
+    q.diffuseColor = m.diffuseColor;
+    q.specularColor = m.specularColor;
+    q.emissiveColor = m.emissiveColor;
+    q.useAlphaFromDiffuseTexture = m.useAlphaFromDiffuseTexture;
+    q.transparencyMode = m.transparencyMode;
+    q.alphaCutOff = m.alphaCutOff;
+    q.backFaceCulling = m.backFaceCulling;
+    q.twoSidedLighting = m.twoSidedLighting;
+    q.maxSimultaneousLights = m.maxSimultaneousLights;
+    this.solidos.set(m, q);
+    return q;
+  }
   /** `cayendo`: se lo ve caer. Si no, ya estaba en el piso. */
   poner(id: number, r: number, n: number, cayendo: boolean) {
     const antes = this.estado.get(id);
@@ -75,6 +94,7 @@ export class Tala {
       this.caidas.set(id, { r, t: 0, golpeo: false, copias: l.map(({ m }, k) => {
         const c = copiar(m, 'arbol que cae', this.e), b = new Float32Array(enteras[k]);
         c.thinInstanceSetBuffer('matrix', b, 16, false);
+        c.material = this.entero(m.material as StandardMaterial);
         c.isPickable = false;
         c.receiveShadows = true;
         c.alwaysSelectAsActiveMesh = true;

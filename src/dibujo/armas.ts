@@ -23,9 +23,10 @@ export function armarArma(a: IdObjeto, e: Scene): Mesh {
   const en = (width: number, height: number, depth: number, mat: StandardMaterial, x: number, y: number, z: number, gira = 0) => { const m = CreateBox('c', { width, height, depth }, e); pieza(m, mat, y); m.position.x = x; m.position.z = z; m.rotation.x = gira; };
   if (a === 'hacha') {
     palo(0.74, 0.032, madera, 0.22, 0.038);
-    en(0.036, 0.09, 0.09, fierro, 0, 0.55, 0.01);
-    en(0.022, 0.13, 0.07, fierro, 0, 0.55, 0.075);
-    en(0.01, 0.19, 0.05, acero, 0, 0.55, 0.125);
+    const cabeza = color('cabeza del hacha', 0.24, 0.25, 0.27, 0.1);
+    en(0.036, 0.09, 0.09, cabeza, 0, 0.55, 0.01);
+    en(0.022, 0.13, 0.07, cabeza, 0, 0.55, 0.075);
+    en(0.01, 0.19, 0.05, color('filo del hacha', 0.36, 0.38, 0.4, 0.12), 0, 0.55, 0.125);
   } else if (a === 'pistola') {
     const negro = color('pavonado', 0.1, 0.105, 0.115, 0.45), cacha = color('cacha', 0.2, 0.14, 0.1);
     en(0.036, 0.25, 0.042, negro, 0, 0.11, -0.035);

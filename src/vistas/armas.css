@@ -3,8 +3,9 @@
 .tactil #t-recargar:not([hidden]) { display: block; position: absolute; right: calc(var(--der) + 5.4rem); bottom: calc(var(--aba) + 10.6rem); width: 54px; height: 54px; padding: 13px; border-radius: 50%; background: rgba(14, 15, 16, .66); border: 1px solid rgba(233, 223, 205, .35); touch-action: none; pointer-events: auto; }
 .tactil #t-recargar.pide { border: 2px solid var(--mal); background: rgba(168, 67, 42, .7); }
 .tactil #hud:has(#bolsillos:not([hidden])) #t-recargar, .tactil #hud:has(#taller:not([hidden])) #t-recargar, .manejando #t-recargar { display: none !important; }
-#labor { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); min-width: 11rem; padding: .45rem 1rem .55rem; text-align: center; background: var(--caja); border: 1px solid var(--linea); border-radius: 3px; overflow: hidden; z-index: 4; pointer-events: none; }
+#labor { position: absolute; left: 50%; bottom: 27.5%; transform: translateX(-50%); min-width: 11rem; padding: .45rem 1rem .55rem; text-align: center; background: var(--caja); border: 1px solid var(--linea); border-radius: 3px; overflow: hidden; z-index: 4; pointer-events: none; }
 #labor[hidden] { display: none; }
 #labor u { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--oro); }
-.tactil #labor { bottom: 42%; }
+/* bajo los pies: con la pantalla acostada, más arriba taparía al personaje */
+.tactil #labor { bottom: calc(var(--aba) + .8rem); padding: .3rem .9rem .4rem; }
 @media (orientation: portrait) { .tactil #labor { bottom: auto; top: 13rem; } }

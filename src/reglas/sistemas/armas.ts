@@ -53,6 +53,9 @@ export class Armas implements Sistema {
   readonly talados = new Map<number, { r: number; n: number }>();
   /** Armeros que ya se abrieron, por su número de saqueable. */
   readonly abiertos = new Set<number>();
+  private reloj = 0;
+  /** Cuándo fue el último clic sin balas de cada uno. */
+  private avisado = new Map<string, number>();
   private marcas = new Map<number, number>();   // hachazos que ya tiene cada árbol
   private cayendo: { id: number; r: number; falta: number; de: string }[] = [];
   private trabajos = new Map<string, Trabajo>();
@@ -94,7 +97,9 @@ export class Armas implements Sistema {
     if (!c.b) {
       j.pausaGolpe = 0.4;
       this.suceso('clic', j.x, j.z, 0, 0, j.id);
-      m.avisar(j, balasPara(j.mochila, f) ? 'Sin balas: recargá' : 'Te quedaste sin balas', 'mal');
+      // con el botón apretado sigue haciendo clic, pero el aviso no se repite
+      if (this.reloj - (this.avisado.get(j.id) ?? -9) > 4) m.avisar(j, balasPara(j.mochila, f) ? 'Sin balas: recargá' : 'Te quedaste sin balas', 'mal');
+      this.avisado.set(j.id, this.reloj);
       return true;
     }
     c.b--;
@@ -407,6 +412,7 @@ export class Armas implements Sistema {
 
   // ---------- el tiempo
   paso(dt: number) {
+    this.reloj += dt;
     const { m } = this;
     // el cuerpo aparece recién después de morir
     for (const { z, cosas } of this.bolsillos.splice(0)) {

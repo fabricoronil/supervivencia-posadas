@@ -46,11 +46,14 @@ export class Disparos {
       m.fogEnabled = false;
       return m;
     };
-    const boca = encendido('fogonazo', 1), piso = encendido('luz del fogonazo', 0.6), linea = new StandardMaterial('estela', s);
+    const boca = encendido('fogonazo', 1), piso = encendido('luz del fogonazo', 0), linea = new StandardMaterial('estela', s);
     linea.emissiveColor = new Color3(1, 0.82, 0.5);
     linea.disableLighting = true;
     linea.alpha = 0.4;
     linea.alphaMode = 1;
+    // en el piso es apenas un reflejo naranja: sin el blanco del centro
+    piso.emissiveTexture = null;
+    piso.emissiveColor = new Color3(0.42, 0.25, 0.1);
     piso.zOffset = -2;
     const listo = (m: Mesh) => { m.isPickable = false; m.setEnabled(false); return m; };
     for (let i = 0; i < 3; i++) {
