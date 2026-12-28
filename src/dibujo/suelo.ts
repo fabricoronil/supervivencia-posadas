@@ -142,7 +142,7 @@ function fueraDeCalles(ciudad: Ciudad) {
         for (let j = Math.floor((Math.min(az, bz) - margen) / G); j <= Math.floor((Math.max(az, bz) + margen) / G); j++) { const q = `${i},${j}`; (grilla.get(q) ?? grilla.set(q, []).get(q)!).push(s); }
     }
   }
-  return (x: number, z: number) => !(ciudad.en(x, z) & (CALLE | SOLIDO)) && !grilla.get(`${Math.floor(x / G)},${Math.floor(z / G)}`)?.some(([ax, az, bx, bz, m]) => {
+  return (x: number, z: number) => !(ciudad.en(x, z) & (CALLE | SOLIDO)) && ciudad.paseos.libre(x, z) && !ciudad.paseos.enVereda(x, z) && !grilla.get(`${Math.floor(x / G)},${Math.floor(z / G)}`)?.some(([ax, az, bx, bz, m]) => {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < m;
   });

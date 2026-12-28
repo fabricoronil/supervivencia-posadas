@@ -12,6 +12,7 @@ import { CALLE, PEATONAL, TAPA, type Ciudad, type Edificio } from '../../reglas/
 import { CARTELES, type Atlas } from './atlas';
 import { CHAPAS, claro, deHex, MODULO, PINTURAS, PISO_ALTO, PLANTA_BAJA, sortear, TEJA, TERRAZA, TORRES, ZOCALOS, type RGB } from './ajustes';
 import { alturas } from '../corte';
+import { frenteConocido } from './conocidos';
 import { Lado, Malla, obra, Trozos } from './malla';
 
 export interface Capas { revoque: Trozos; ladrillo: Trozos; detalle: Trozos; chapa: Trozos; chapaVieja: Trozos; teja: Trozos; terraza: Trozos; }
@@ -162,6 +163,7 @@ export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: 
     const r = crearAzar(e.e * 31 + k + 11), p = e.p, [cx, cz] = centro(p), torre = e.t === 'edificio' ? sortear(r, TORRES) : null, propio = e.c ? deHex(e.c) : null;
     const pared: RGB = propio ?? torre?.pared ?? elegir(r, PINTURAS as RGB[]), conLadrillo = !propio && (torre ? torre.ladrillo : e.t !== 'antigua' && e.t !== 'publico' && r() < 0.13), capa = conLadrillo ? capas.ladrillo : capas.revoque;
     const o: Obra = { e, r, atlas, muro: capa.en(cx, cz), metros: conLadrillo ? 1.9 : 5, d: capas.detalle.en(cx, cz), pared: conLadrillo && !torre ? [0.98, 0.9, 0.84] : pared, losa: torre?.losa ?? (r() < 0.6 ? [0.95, 0.94, 0.9] : claro(pared, 0.82)), zocalo: elegir(r, ZOCALOS as RGB[]), blanco, cerca: 99 };
+    const frente = frenteConocido(e) ?? FRENTES[e.t];
     const A = area(p), b = caja(p), regular = A / b.area > 0.82 && b.ancho > 3.5 && b.ancho < 16, q = r() * 100, tj = TEJA[e.t as 'casa'] ?? 0, tr = TERRAZA[e.t as 'casa'] ?? 20;
     const plana = e.n > 3 || e.t === 'publico' || (q >= tj && q < tj + tr), dosAguas = !plana && regular && (e.t === 'casa' || e.t === 'galpon' || q < tj);
     const alto = e.h, fondoColor: RGB = conLadrillo ? o.pared : r() < 0.5 ? claro(o.pared, 0.88) : [0.7, 0.68, 0.64];
@@ -179,7 +181,7 @@ export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: 
       if (desde < 1.2) { l.pared(m, 0, l.largo, desde, 1.2, met, sucio, c); l.pared(m, 0, l.largo, 1.2, alto, met, c); } else l.pared(m, 0, l.largo, medianera, alto, met, c, claro(c, 0.95));
       o.cerca = Math.min(calle, aire2);
       if (esFrente) franjas.push([l, Math.min(calle, aire2) < 9.5 ? Math.min(calle, aire2) : 1.6]);
-      if (l.largo > 1.7) { if (esFrente) FRENTES[e.t]?.(o, l); else if (aire2 > 3) fondo(o, l, desde); }
+      if (l.largo > 1.7) { if (esFrente) frente?.(o, l); else if (aire2 > 3) fondo(o, l, desde); }
     }
     // --- techo
     const gx = b.ux, gz = b.uz, uvEn = (m: number) => (x: number, z: number): [number, number] => [((x - b.cx) * gx + (z - b.cz) * gz) / m, (-(x - b.cx) * gz + (z - b.cz) * gx) / m];

@@ -145,8 +145,9 @@ for i, e in enumerate(sat['edificios']):
 
 # Correcciones a mano: valen siempre, aunque se rearme el mapa
 for c in json.load(open(os.path.join(RAIZ, 'herramientas', 'correcciones.json')))['edificios']:
-    for e in edificios:
+    for i, e in enumerate(edificios):
         if dentro(c['x'], c['z'], [(e['p'][i], e['p'][i+1]) for i in range(0, len(e['p']), 2)]):
+            if c.get('borrar'): edificios[i] = edificios[-1]; edificios.pop(); break   # el último ocupa su lugar: así los demás se siguen viendo igual
             if 'pisos' in c: e['n'] = c['pisos']; e['h'] = round(3.4*c['pisos'] if c['pisos'] < 4 else 3.0*c['pisos'] + 1, 1)
             if 'alto' in c: e['h'] = c['alto']
             if 'tipo' in c: e['t'] = c['tipo']; e['fijo'] = 1

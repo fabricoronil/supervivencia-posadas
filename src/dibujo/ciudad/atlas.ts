@@ -3,6 +3,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import type { Scene } from '@babylonjs/core/scene';
 import { crearAzar, elegir, entre } from '../../reglas/azar';
 import { lienzo, type G } from '../pintura';
+import { LETREROS } from './conocidos';
 import type { UV } from './malla';
 
 const LADO = 2048, PX = 110;   // puntos por metro
@@ -10,14 +11,14 @@ type Pintar = (g: G, w: number, h: number, r: () => number) => void;
 
 export const CARTELES: Record<string, [string, string, string][]> = {
   farmacia: [['FARMACIA', '#f4f6f2', '#127a3d'], ['✚ FARMACIA', '#0f7a43', '#ffffff']],
-  almacen: [['DESPENSA', '#8e2f22', '#7fb6e8'], ['KIOSCO', '#f2c230', '#b3201a'], ['PANADERÍA', '#f3e2bd', '#7a3b16'], ['VERDULERÍA', '#2f7a3a', '#ffffff'], ['ALMACÉN', '#1f4f94', '#ffffff'], ['BEBIDAS', '#c8241d', '#ffffff']],
+  almacen: [['DESPENSA', '#8e2f22', '#7fb6e8'], ['KIOSCO', '#f2c230', '#b3201a'], ['PANADERÍA', '#f3e2bd', '#7a3b16'], ['VERDULERÍA', '#2f7a3a', '#ffffff'], ['CHIPA Y MBEJÚ', '#f0b429', '#7a1f1a'], ['TERERÉ · HIELO', '#1f7a5c', '#ffffff'], ['ALMACÉN', '#1f4f94', '#ffffff'], ['BEBIDAS', '#c8241d', '#ffffff']],
   comida: [['CHIPA CALIENTE', '#c43a1d', '#ffe9b0'], ['ROTISERÍA', '#7a1f1a', '#f7e2b0'], ['PIZZERÍA', '#1f6a3a', '#ffffff'], ['HELADERÍA', '#e87aa6', '#ffffff'], ['CAFÉ', '#3a2418', '#f0dfc2'], ['PARRILLA', '#1c1c1c', '#e9b44a']],
   ropa: [['INDUMENTARIA', '#ececec', '#222222'], ['ZAPATERÍA', '#20262e', '#e9e4d8'], ['TIENDA', '#a3203a', '#ffffff'], ['DEPORTES', '#1b57a8', '#ffffff']],
   clinica: [['CONSULTORIOS', '#e9f1f4', '#1a5f86'], ['LABORATORIO', '#ffffff', '#1c7a6b']],
   ferreteria: [['FERRETERÍA', '#e0a11c', '#1f1f1f']],
   policia: [['POLICÍA', '#12305e', '#ffffff']],
   nafta: [['ESTACIÓN', '#1b57a8', '#ffffff']],
-  varios: [['LIBRERÍA', '#f5f0e2', '#1f4f94'], ['PELUQUERÍA', '#191919', '#e8b7c8'], ['LOTERÍA', '#f3f3f3', '#c02222'], ['ÓPTICA', '#ffffff', '#14467c'], ['CELULARES', '#5b2a83', '#ffffff'], ['FOTOCOPIAS', '#f4d23c', '#222222'], ['REMISES', '#f0c419', '#1c1c1c'], ['INMOBILIARIA', '#16324f', '#ffffff'], ['YERBA MATE', '#2f5b2b', '#f1ead2'], ['MUEBLES', '#6b3b20', '#f3e6cf'], ['VIAJES', '#0f86a8', '#ffffff'], ['SE ALQUILA', '#ffffff', '#c8241d']],
+  varios: [['LIBRERÍA', '#f5f0e2', '#1f4f94'], ['PELUQUERÍA', '#191919', '#e8b7c8'], ['LOTERÍA', '#f3f3f3', '#c02222'], ['ÓPTICA', '#ffffff', '#14467c'], ['CELULARES', '#5b2a83', '#ffffff'], ['FOTOCOPIAS', '#f4d23c', '#222222'], ['REMISES', '#f0c419', '#1c1c1c'], ['INMOBILIARIA', '#16324f', '#ffffff'], ['YERBA MATE', '#2f5b2b', '#f1ead2'], ['MUEBLES', '#6b3b20', '#f3e6cf'], ['PASAJES A ENCARNACIÓN', '#0f86a8', '#ffffff'], ['CAMBIO · GUARANÍES', '#ffffff', '#1b6b3a'], ['ARTESANÍAS MBYA', '#7a4a22', '#f4e2b8'], ['SE ALQUILA', '#ffffff', '#c8241d']],
 };
 
 export interface Atlas { textura: Texture; en: (n: string) => UV; hay: (prefijo: string) => string[]; }
@@ -60,6 +61,16 @@ export function crearAtlas(e: Scene): Atlas {
     const c = ['#c8c8c4', '#2d2d2d', '#7a2a22', '#c8c8c4', '#24506e'][i]; g.fillStyle = c; g.fillRect(w * 0.64, 0, 7, h); g.fillRect(0, h * 0.18, w, 6); g.fillRect(0, h * 0.93, w * 0.64, h * 0.07); marco(g, 0, 0, w, h, c, 9); g.fillStyle = '#c8c8c4'; g.fillRect(w * 0.7, h * 0.5, 5, 40);
     if (i === 3) for (let k = 0; k < 4; k++) { g.save(); g.translate(w * 0.33, h * (0.25 + k * 0.2)); g.rotate(entre(r, -0.1, 0.1)); g.fillStyle = elegir(r, ['#7a5a3a', '#8b6a46', '#5f452d']); g.fillRect(-w * 0.32, -11, w * 0.64, 22); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-w * 0.32, 9, w * 0.64, 2); g.restore(); } mugre(g, w, h, r, 0.3); });
   for (const [t, l] of Object.entries(CARTELES)) l.forEach(([texto, fondo, letra], i) => poner(`cartel-${t}${i}`, 3, 0.72, (g, w, h, r) => { g.fillStyle = fondo; g.fillRect(0, 0, w, h); let p = 52; do { g.font = `800 ${p}px "Avenir Next Condensed", "Arial Narrow", Arial, sans-serif`; p -= 2; } while (g.measureText(texto).width > w * 0.9); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = letra; g.fillText(texto, w / 2, h / 2 + 2); marco(g, 0, 0, w, h, 'rgba(0,0,0,.35)', 4); mugre(g, w, h, r, 0.25); }));
+  for (const [n, [texto, fondo, letra, metros]] of Object.entries(LETREROS)) poner(`letrero-${n}`, metros * 0.64, 0.32, (g, w, h) => {
+    g.fillStyle = fondo;
+    g.fillRect(0, 0, w, h);
+    let p = 33;
+    do g.font = `800 ${p--}px "Avenir Next Condensed", "Arial Narrow", Arial, sans-serif`; while (g.measureText(texto).width > w * 0.94);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = letra;
+    g.fillText(texto, w / 2, h / 2 + 1);
+  });
   // --- piezas sueltas
   poner('aire', 0.8, 0.55, (g, w, h) => { g.fillStyle = '#d9d9d3'; g.fillRect(0, 0, w, h); g.fillStyle = '#5b5e5f'; g.beginPath(); g.arc(w * 0.4, h / 2, h * 0.38, 0, 6.29); g.fill(); g.strokeStyle = '#c9c9c4'; g.lineWidth = 2; for (let k = 1; k < 5; k++) { g.beginPath(); g.arc(w * 0.4, h / 2, h * 0.08 * k, 0, 6.29); g.stroke(); } for (let k = 0; k < 7; k++) { g.fillStyle = '#9a9a95'; g.fillRect(w * 0.76, h * 0.14 + k * 7, w * 0.17, 3); } });
   poner('baranda', 2, 1, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#2b2c2d'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 11, w, 7); for (let k = 0; k < w; k += 13.75) g.fillRect(k, 0, 5, h); });
