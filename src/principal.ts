@@ -112,6 +112,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const acciones = new Acciones(() => tactil.activo);
   const contexto: Contexto = {
     ciudad, escena, ciudad3d, horda, gente, autos, sangre, sonido, hud, yo,
+    get etiquetas() { return etiquetas; },
     get partida() { return partida; },
     get foto() { return foto; },
     get jugando() { return jugando(); },

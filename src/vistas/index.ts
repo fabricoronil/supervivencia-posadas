@@ -13,9 +13,12 @@ import type { Sonido } from '../pantallas/sonido';
 import type { Partida } from '../red/partida';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
+import { VistaVoz } from './voz';
 
 export interface Contexto {
   ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
+  /** El nombre que se ve sobre cada uno de los demás. */
+  etiquetas: ReadonlyMap<string, HTMLElement>;
   /** Dónde está el personaje de esta pantalla. */
   yo: { x: number; z: number; r: number; anim: string; luz: boolean };
   readonly partida: Partida | null;
@@ -53,4 +56,5 @@ export interface Vista {
 
 export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
+  voz: new VistaVoz(_c),
 });

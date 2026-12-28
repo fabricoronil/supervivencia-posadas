@@ -33,6 +33,7 @@ export const CONTROLES: Control[] = [
   { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '{girar}' },
   { hace: 'girar e inclinar la cámara', teclas: [], tactil: 'Dos dedos a la derecha' },
   { hace: 'acercar o alejar', teclas: [], tactil: 'Pellizcar a la derecha' },
+  { hace: 'hablar (jugando con otros): mantener; dos toques, micrófono abierto', teclas: ['KeyB'], tactil: '{microfono} Mantener' },
   { hace: 'escribir en el chat (jugando con otros)', teclas: ['Enter'], tactil: '{charla}' },
   { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '{pausa}' },
   { hace: 'gráficos y FPS', teclas: ['KeyP'], tactil: '{pausa} y Gráficos' },
