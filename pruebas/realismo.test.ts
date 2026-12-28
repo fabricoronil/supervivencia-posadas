@@ -9,6 +9,7 @@ import { aprender, cuesta, mejorar, POR_PUNTO, sinSaber } from '../src/reglas/ha
 import { CICATRIZA, HASTA_MORIR, lastimar, pasoSalud, riesgoTotal, sano, tratar, zarpazo } from '../src/reglas/heridas';
 import { CERRADA, ROTA } from '../src/reglas/interiores';
 import { capacidad, Mundo, type Jugador } from '../src/reglas/mundo';
+import { AGONIA } from '../src/reglas/sistemas/agonia';
 import { BOTIN, cuantas, OBJETOS, type IdObjeto } from '../src/reglas/objetos';
 import { RECETAS } from '../src/reglas/recetas';
 import { cuida, encimaDe } from '../src/reglas/ropa';
@@ -32,7 +33,7 @@ describe('empezar sin nada', () => {
       expect(j.arma).toBe(-1);
       expect(j.ropa).toEqual({});
       j.mochila.push({ o: 'bate', n: 1 }); j.ropa = { cabeza: { o: 'gorra', n: 1 } }; j.saber.puntos = 3; j.vida = -1;
-      correr(0.1);
+      correr(AGONIA + 1);
       expect(j.muerto).toBe(true);
       expect([...m.sueltos.values()].at(-1)!.cosas.map((c) => c.o).sort()).toEqual(['bate', 'gorra']);
       m.orden('a', { o: 'revivir' });

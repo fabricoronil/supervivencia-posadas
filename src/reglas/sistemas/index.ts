@@ -8,6 +8,9 @@
  * se revisa siempre (distancia, que exista, que esté vivo).
  */
 import type { Jugador, Mundo, Zombi } from '../mundo';
+import { Agonia } from './agonia';
+import { Cuerpos } from './cuerpos';
+import { SangreEnElPiso } from './sangre';
 
 export interface Pedido { que: string; id: number; v: number }
 export interface Sistema {
@@ -28,8 +31,11 @@ export interface Sistema {
   muere?(z: Zombi, j: Jugador): void;
 }
 
-export const crearSistemas = (_m: Mundo) => ({
-  // nombre: new Clase(_m),
+export const crearSistemas = (m: Mundo) => ({
+  // nombre: new Clase(m),
+  cuerpos: new Cuerpos(m),
+  sangre: new SangreEnElPiso(m),
+  agonia: new Agonia(m),
 });
 export type Sistemas = ReturnType<typeof crearSistemas>;
 export const listaDe = (s: Sistemas) => Object.entries(s) as [string, Sistema][];

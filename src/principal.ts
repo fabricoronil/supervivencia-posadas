@@ -198,8 +198,10 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const apuntar = () => { const rayo = escena.escena.createPickingRay(raton.x, raton.y, Matrix.Identity(), escena.camara), k = (1 - rayo.origin.y) / rayo.direction.y; return Math.atan2(rayo.origin.x + rayo.direction.x * k - yo.x, rayo.origin.z + rayo.direction.z * k - yo.z); };
 
   const alaVista = () => [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled());
+  /** Lleva algo a la rastra o está en el piso: no pega ni revisa. */
+  const ocupadas = () => listaVistas.some((v) => v.manos?.());
   function empujar() {
-    if (!partida || manejo.id >= 0 || t < golpeHasta) return;
+    if (!partida || ocupadas() || manejo.id >= 0 || t < golpeHasta) return;
     yo.r = tactil.activo ? tactil.golpear(yo, escena.giro, alaVista()) ?? yo.r : apuntar();
     golpeHasta = t + 0.45;
     partida.orden({ o: 'empujar', r: yo.r });
@@ -216,7 +218,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     manejo.suceso(s, partida?.yo ?? '', vol);
     if (s.s === 'sis') { vistas[s.de]?.suceso?.(s); return; }
     if (s.s === 'llevar') { yo.x = s.x; yo.z = s.z; if (s.r !== undefined) yo.r = s.r; deAcuerdo = performance.now(); return; }
-    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte, lado(s.x, s.z), s.id); const mio = s.de === partida?.yo; escena.temblar(mio ? (s.fuerte ? 0.26 : 0.16) : 0.05); horda.vivos.get(s.id)?.sacudir(); if (mio) golpes.pego(s); } else if (s.s === 'empujon') { horda.vivos.get(s.id)?.sacudir(); const z = horda.vivos.get(s.id); if (z) sonido.impacto(0.45 * vol(z.x, z.z), false, lado(z.x, z.z), s.id); } else if (s.s === 'muerte') { sangre.charco(s.x, s.z); sonido.muerte(vol(s.x, s.z), lado(s.x, s.z), s.id); }
+    if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte, lado(s.x, s.z), s.id); const mio = s.de === partida?.yo; escena.temblar(mio ? (s.fuerte ? 0.26 : 0.16) : 0.05); horda.vivos.get(s.id)?.sacudir(); if (mio) golpes.pego(s); } else if (s.s === 'empujon') { horda.vivos.get(s.id)?.sacudir(); const z = horda.vivos.get(s.id); if (z) sonido.impacto(0.45 * vol(z.x, z.z), false, lado(z.x, z.z), s.id); } else if (s.s === 'muerte') { sonido.muerte(vol(s.x, s.z), lado(s.x, s.z), s.id); }
     else if (s.s === 'golpe') { if (s.id !== partida?.yo) gente.vivos.get(s.id)?.golpe(); } else if (s.s === 'mordida') { sangre.salpicar(s.x, s.z, Math.random() * 6.28, false); if (s.id === partida?.yo) { dolor = 1; golpes.mordieron(s.r); escena.temblar(0.45); sonido.mordida(); } else quejarse(s.id, vol(s.x, s.z), lado(s.x, s.z)); }
     else if (s.s === 'cae') sonido.caida(vol(s.x, s.z));
     else if (s.s === 'puerta') sonido.puerta(vol(s.x, s.z), s.que);
@@ -236,7 +238,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     const ids = new Set(f.jugadores.map((j) => j.id)); for (const id of [...gente.vivos.keys()]) if (!ids.has(id)) { gente.quitar(id); etiquetas.get(id)?.remove(); etiquetas.delete(id); }
     for (const j of f.jugadores) {
       const p = gente.vivos.get(j.id) ?? gente.crear(j); p.muerto = j.muerto; p.armar(j.arma); gente.vestir(p, j.m, j.w); if (j.id === partida.yo) { p.propio = true; if (j.a === 'saquear') p.anim = 'saquear'; continue; } p.mx = j.x; p.mz = j.z; p.mr = j.r; p.anim = j.a === 'manejar' ? 'quieto' : j.a;
-      let e = etiquetas.get(j.id); if (!e) { e = document.createElement('div'); $('nombres').append(e); etiquetas.set(j.id, e); } e.textContent = j.muerto ? `${j.n} ✝` : j.n;
+      let e = etiquetas.get(j.id); if (!e) { e = document.createElement('div'); $('nombres').append(e); etiquetas.set(j.id, e); } e.textContent = j.muerto ? `${j.n} ✝` : j.cae ? `${j.n}: ¡ayuda!` : j.n;
     }
     tablones.recibir(f.tapias);
     for (const [n, v] of Object.entries(vistas)) v.recibir?.(f.extra[n], f);
@@ -261,9 +263,9 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
         const camina = listaVistas.reduce((k, v) => Math.min(k, v.paso?.() ?? 1), 1);
         if ((ad || la) && camina > 0) {
           const l = Math.hypot(ad, la), dx = (Math.sin(g) * ad + Math.cos(g) * la) / l, dz = (Math.cos(g) * ad - Math.sin(g) * la) / l, corre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || tactil.corre) && foto.yo!.aguante > 3, golpea = t < golpeHasta, v = (corre ? VEL_CORRER : VEL_CAMINAR) * (golpea ? 0.35 : 1) * camina;
-          ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre, adentro ? 'madera' : ciudad.en(yo.x, yo.z) & VERDE && !(ciudad.en(yo.x, yo.z) & CALLE) ? 'tierra' : 'duro'); if (foto.yo!.sangra) sangre.mancha(yo.x, yo.z, 0.12 + Math.random() * 0.12); }
+          ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre, adentro ? 'madera' : ciudad.en(yo.x, yo.z) & VERDE && !(ciudad.en(yo.x, yo.z) & CALLE) ? 'tierra' : 'duro'); }
         }
-        if ((raton.abajo || golpePedido > t || teclas.has('Space') || tactil.golpea) && t > golpeHasta + 0.12 && (!foto.yo!.saqueo || tactil.golpea)) { const conRaton = raton.abajo || golpePedido > t; golpePedido = 0; if (tactil.golpea) yo.r = tactil.golpear(yo, escena.giro, [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled())) ?? yo.r; else if (conRaton) yo.r = apuntar(); golpeHasta = t + 0.6; partida.orden({ o: 'golpe', r: yo.r }); if (foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
+        if ((raton.abajo || golpePedido > t || teclas.has('Space') || tactil.golpea) && t > golpeHasta + 0.12 && !ocupadas() && (!foto.yo!.saqueo || tactil.golpea)) { const conRaton = raton.abajo || golpePedido > t; golpePedido = 0; if (tactil.golpea) yo.r = tactil.golpear(yo, escena.giro, [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled())) ?? yo.r; else if (conRaton) yo.r = apuntar(); golpeHasta = t + 0.6; partida.orden({ o: 'golpe', r: yo.r }); if (foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
         // se mira hacia donde está el mouse (así se puede vigilar la espalda); corriendo, hacia donde se corre
         if (tactil.activo) { if (tactil.mira !== null && anim !== 'correr' && t > golpeHasta) yo.r = escena.giro + tactil.mira; }
         else if (raton.movido && anim !== 'correr' && t > golpeHasta) yo.r = apuntar();
@@ -276,12 +278,12 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       // lo que está del otro lado de una pared no se alcanza; si la puerta está más cerca que lo demás, la tecla es para la puerta
       if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.seVe(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
       puerta = jugando() && manejo.id < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
-      const puedo = jugando() && manejo.id < 0 && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
+      const puedo = jugando() && manejo.id < 0 && !foto.yo?.saqueo && !foto.yo?.abierto && !(foto.yo && foto.yo.agonia >= 0), hay: Accion[] = [];
       if (puedo && puerta) {
         const { id, x, z } = puerta, cerrada = ciudad.estadoPuerta(id) === CERRADA, tapiada = foto.tapias.some(([k]) => k === id);
         hay.push({ id: `puerta ${id}`, texto: tapiada ? 'Sacar las tablas' : `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`, icono: 'puerta', d: Math.hypot(x - yo.x, z - yo.z), hacer: () => partida?.orden({ o: 'puerta', id }) });
       }
-      if (puedo && cercano) {
+      if (puedo && cercano && !ocupadas()) {
         const { id, tipo } = cercano;
         hay.push({ id: `revisar ${id}`, texto: `Revisar: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
       }

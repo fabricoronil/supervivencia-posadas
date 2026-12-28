@@ -17,6 +17,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { MODELOS, MODELOS_ZOMBI, type FotoJugador } from '../reglas/mundo';
 import type { IdObjeto } from '../reglas/objetos';
+import type { Zona } from '../reglas/ropa';
 import { accesorios, estiloDe, pintar, ROPA_ZOMBI, vestir } from './ropa';
 import { armarArma } from './armas';
 import { deformar } from './gestos';
@@ -88,7 +89,7 @@ export class Horda {
     this.t += dt;
     for (const m of this.modelos) m.manager.time = this.t;
     for (const z of this.vivos.values()) {
-      if (z.tendido) continue;
+      if (z.tendido && Math.hypot(z.mx - z.x, z.mz - z.z) < 0.02) continue;   // si alguien lo arrastra, se mueve
       z.animar(dt, this.t);
       // ya en el piso no se mueve más y casi no hace sombra: deja de dibujarse por segunda vez
       if (z.tendido) this.e.sombras.removeShadowCaster(z.malla, false);
@@ -106,7 +107,7 @@ export class Zombi3D {
     const fase = bucle ? (this.id * 13) % N : (N - ((t * FPS * vel) % N)) % N; (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c.de, c.a, fase, FPS * vel);
   }
   estado(e: number, t: number) {
-    if (e === 4) { if (!this.muerto) { this.muerto = true; if (this.clip !== 'morir') this.poner(this.id % 2 ? 'morir' : 'morir2', 1, false, t); } return; }
+    if (e === 4) { if (!this.muerto) { this.muerto = true; if (!this.clip) { this.poner(this.id % 2 ? 'morir' : 'morir2', 1, false, t); this.desde = -99; this.cayo = 1; this.r = this.mr; } if (this.clip !== 'morir') this.poner(this.id % 2 ? 'morir' : 'morir2', 1, false, t); } return; }
     if (e === 5) { this.poner('morir', 1.7, false, t); return; }
     if (e === 6) { const c = this.m.clips.levantarse; this.poner('levantarse', (c.a - c.de) / FPS, false, t); return; }
     const paso = ['caminar', 'caminar2', 'brazos', 'encorvado'][this.id % 4];
@@ -170,7 +171,7 @@ export class Gente {
   animar(dt: number) { for (const p of this.vivos.values()) p.animar(dt); }
 }
 export class Persona3D {
-  readonly nodo: TransformNode; mx = 0; mz = 0; mr = 0; x = 0; z = 0; private r = 0; private grupos = new Map<string, AnimationGroup>(); private actual = ''; private hastaGolpe = 0; private reloj = 0;
+  readonly nodo: TransformNode; mx = 0; mz = 0; mr = 0; x = 0; z = 0; private r = 0; private grupos = new Map<string, AnimationGroup>(); private actual = ''; private hastaGolpe = 0; reloj = 0;
   private mano: TransformNode | null; private armaId: IdObjeto | null = null; private armaMalla: Mesh | null = null; anim = 'quieto'; muerto = false; propio = false; private mallas: AbstractMesh[];
   constructor(i: ReturnType<AssetContainer['instantiateModelsToScene']>, private e: Escena, private hacer: (a: IdObjeto) => Mesh) {
     this.nodo = new TransformNode('persona', e.escena); for (const r of i.rootNodes) r.parent = this.nodo; for (const g of i.animationGroups) { g.stop(); g.enableBlending = true; g.blendingSpeed = 0.11; this.grupos.set(g.name, g); }
@@ -184,6 +185,10 @@ export class Persona3D {
   private antesX = 0; private antesZ = 0; private atras = false;
   golpe() { this.actual = ''; this.poner('golpear', 1.15, false); this.hastaGolpe = this.reloj + 0.52; }
   private inclina = 0;
+  /** Lo que se ve de cómo está (lo ponen las vistas): 1 renguea, 2 apenas camina · dónde se agarra · tira de un cuerpo · está en el piso. */
+  cojo = 0; toca: Zona | '' = ''; tira = false; tirado = false; anda = false;
+  /** De 0 (parado) a 1 (boca abajo en el piso). */
+  acostado = 0;
   armar(a: IdObjeto | null) {
     if (a === this.armaId) return; this.armaId = a; if (this.armaMalla) { for (const m of this.armaMalla.getChildMeshes()) this.e.sombras.removeShadowCaster(m); this.armaMalla.dispose(); } this.armaMalla = null; if (!a || !this.mano) return;
     const m = (this.armaMalla = this.hacer(a)); m.parent = this.mano; m.position.set(0.09, 0.02, 0); m.rotation.set(Math.PI / 2, 0, 0); for (const q of m.getChildMeshes()) { this.e.sombras.addShadowCaster(q); q.isPickable = false; }
@@ -194,9 +199,24 @@ export class Persona3D {
     const g = this.muerto ? 0 : Math.max(0, (this.hastaGolpe - this.reloj) / 0.52), envion = Math.sin((1 - g) * Math.PI) * (g > 0 ? 1 : 0);
     this.inclina += ((this.muerto ? 0 : this.anim === 'correr' ? (this.atras ? -0.08 : 0.13) : 0) - this.inclina) * Math.min(1, dt * 8);
     this.nodo.position.set(this.x + Math.sin(this.r) * envion * 0.2, 0.06, this.z + Math.cos(this.r) * envion * 0.2); this.nodo.rotation.y = this.r + Math.sin((1 - g) * Math.PI * 2) * (g > 0 ? 0.3 : 0); this.nodo.rotation.x = this.inclina + envion * 0.14;
+    this.enElPiso(dt);
     // si camina para un lado mirando al otro, da los pasos para atrás
     const dx = this.x - this.antesX, dz = this.z - this.antesZ, paso = Math.hypot(dx, dz); this.antesX = this.x; this.antesZ = this.z; if (paso > 0.002) this.atras = dx * Math.sin(this.mr) + dz * Math.cos(this.mr) < -0.25 * paso;
-    if (this.muerto) this.poner('morir', 1, false); else if (this.reloj > this.hastaGolpe) this.poner(this.anim, this.anim === 'caminar' ? (this.atras ? -1.35 : 1.35) : 1.05);
+    if (this.acostado > 0.5) this.arrastrarse(); else if (this.muerto) this.poner('morir', 1, false); else if (this.reloj > this.hastaGolpe) this.poner(this.anim, this.anim === 'caminar' ? (this.atras ? -1.35 : 1.35) : 1.05);
+  }
+  /** Se va al piso o se levanta de a poco; y si está lastimado, renguea. */
+  private enElPiso(dt: number) {
+    this.acostado = Math.max(0, Math.min(1, this.acostado + (this.tirado ? 1.7 : -1.5) * dt));
+    const k = this.acostado * this.acostado * (3 - 2 * this.acostado), n = this.nodo, paso = this.cojo && this.anim === 'caminar' ? Math.max(0, Math.sin(this.reloj * 5.6)) : 0;
+    n.rotation.z = paso * 0.07 * this.cojo * (1 - k);
+    n.rotation.x += (this.cojo * 0.07 + (this.tira ? 0.16 : 0)) * (1 - k) + k * 1.5;
+    n.position.x -= Math.sin(this.r) * 0.85 * k; n.position.z -= Math.cos(this.r) * 0.85 * k;
+    n.position.y += k * 0.13 - paso * 0.03 * this.cojo * (1 - k);
+  }
+  private arrastrarse() {
+    this.anda = !this.muerto && this.anim === 'caminar';
+    this.poner(this.anda ? 'caminar' : 'quieto', this.anda ? 0.7 : 0.5);
+    const g = this.grupos.get(this.actual); if (g) g.speedRatio = this.muerto ? 0 : this.anda ? 0.7 : 0.5;
   }
   soltar() { for (const m of this.nodo.getChildMeshes()) this.e.sombras.removeShadowCaster(m); for (const g of this.grupos.values()) g.dispose(); this.nodo.dispose(); }
 }

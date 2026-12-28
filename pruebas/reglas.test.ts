@@ -10,6 +10,7 @@ import { esGuardado, guardar, restaurar } from '../src/reglas/guardado';
 import { MISIONES } from '../src/reglas/misiones';
 import { capacidad, MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, pesoDe } from '../src/reglas/objetos';
+import { AGONIA } from '../src/reglas/sistemas/agonia';
 import { alAzar } from '../src/reglas/salidas';
 import { enVision } from '../src/reglas/vision';
 
@@ -146,7 +147,7 @@ describe('sobrevivir', () => {
     m.hora = 12; quieto(); const dia = contar(); m.hora = 1; quieto(); expect(contar()).toBeGreaterThan(dia);
   });
   it('al morir deja sus cosas en el piso y puede volver', () => {
-    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.mochila = [{ o: 'agua', n: 1 }]; j.vida = 0.01; j.sangra = true; correr(1); expect(j.muerto).toBe(true); expect(m.sueltos.size).toBe(1);
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.mochila = [{ o: 'agua', n: 1 }]; j.vida = 0.01; j.sangra = true; correr(1); expect(j.muerto).toBe(false); expect(j.agonia).toBeGreaterThan(30); correr(AGONIA); expect(j.muerto).toBe(true); expect(m.sueltos.size).toBe(1);
     m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(j.vida).toBe(100);
   });
 });
@@ -243,7 +244,7 @@ describe('guardar la partida', () => {
     sinZombis();
     j.vida = 0.01;
     j.sangra = true;
-    correr(1);
+    correr(AGONIA + 1);
     const otro = volver();
     expect(otro.jugadores.get('a')!.muerto).toBe(true);
     otro.orden('a', { o: 'revivir' });
@@ -400,7 +401,7 @@ describe('los autos', () => {
   });
   it('sin nafta no acelera, y otra partida empieza con todo en su lugar', () => {
     const e = ciudad.autos[3], q = { x: e.x, z: e.z, r: e.r, vel: 0, giro: 0 }; conducir(ciudad, AUTOS[0], q, { pedal: 1, volante: 0, freno: false }, 0.1, false); expect(q.vel).toBe(0);
-    const { j } = subir(3); j.vida = -5; m.paso(0.05); expect(j.muerto).toBe(true); expect(j.auto).toBe(-1);
+    const { j } = subir(3); j.vida = -5; m.paso(0.05); expect(j.agonia).toBeGreaterThan(0); expect(j.auto).toBe(-1);
     ciudad.dejarAuto(3, 0, 0, 0); new Mundo(ciudad, 1); expect(ciudad.solido(e.x, e.z)).toBe(true); expect(ciudad.saqueables).toEqual(new Ciudad(ciudad.mapa).saqueables);
   }, 40000);
 });

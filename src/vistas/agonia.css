@@ -1,0 +1,13 @@
+/* El cartel de la agonía: arriba al medio, lejos de los controles. */
+#agonia { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); z-index: 2; width: min(23rem, 80vw); display: grid; justify-items: center; gap: .45rem; text-align: center; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+#agonia[hidden] { display: none; }
+#agonia b { font: 700 1.9rem/1 var(--angosta); color: #ff9d87; }
+#agonia i { display: block; width: 100%; height: 8px; background: rgba(0, 0, 0, .6); border: 1px solid rgba(233, 223, 205, .4); border-radius: 3px; overflow: hidden; }
+#agonia u { display: block; height: 100%; background: var(--mal); }
+#agonia p { margin: 0; font-size: 1rem; line-height: 1.3; }
+#agonia button { display: flex; align-items: center; gap: .55rem; min-height: 48px; padding: .4rem 1.1rem; pointer-events: auto; touch-action: none; font: 700 1.2rem/1 var(--angosta); border-color: var(--oro); background: rgba(60, 14, 8, .92); }
+#agonia button .ico { width: 28px; height: 28px; }
+.tactil #agonia { top: calc(var(--arr) + 3.6rem); width: min(19rem, 44vw); gap: .3rem; }
+.tactil #agonia b { font-size: 1.4rem; }
+.tactil #agonia p { font-size: .88rem; }
+@media (orientation: portrait) { .tactil #agonia { top: 30%; width: 62vw; } }

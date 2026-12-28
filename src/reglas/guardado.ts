@@ -108,7 +108,7 @@ const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const entero = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 const barra = (v: unknown, siFalta: number) => (numero(v) ? Math.max(0, Math.min(100, v)) : siFalta);
 
-function cosasSanas(l: unknown): Cosa[] {
+export function cosasSanas(l: unknown): Cosa[] {
   if (!esLista(l)) return [];
   const sanas: Cosa[] = [];
   for (const c of l) {

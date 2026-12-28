@@ -1,6 +1,7 @@
 import type { Clima } from '../reglas/clima';
 import { MODELOS } from '../reglas/mundo';
 import { Ambiente } from './ambiente';
+import { Dolencias } from './dolencias';
 import { Grabados } from './grabados';
 import { Musica } from './musica';
 const vozDe = (id: number) => 0.8 + ((id * 7) % 10) * 0.032;   // de grave a casi normal
@@ -13,6 +14,9 @@ export class Sonido {
   private vivo = false;
   private espera = 0;
   private voces!: Grabados;
+  private tapa!: BiquadFilterNode;
+  /** Quejidos, tos, latidos, moscas y el oído tapado. */
+  readonly dolencias = new Dolencias(() => (this.c && (!this.vivo || this.c.state === 'running') ? { c: this.c, g: this.g, ruido: this.ruidoB, voces: this.voces, tapa: this.tapa } : null));
   private proximaQueja = 3;
   private ultimoDolor = -1;
   musica = localStorage.getItem('musica') !== 'no';
@@ -23,7 +27,7 @@ export class Sonido {
   /** `otro` sirve para las pruebas: arma los sonidos en un archivo, sin parlantes. */
   arrancar(otro?: AudioContext) {
     if (this.c) { this.despertar(); return; } const c = (this.c = otro ?? new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0;
-    const tope = c.createDynamicsCompressor(), final = c.createGain(); final.gain.value = 0.7; this.g.connect(tope).connect(final).connect(c.destination);   // para que muchos juntos no saturen
+    const tope = c.createDynamicsCompressor(), final = c.createGain(); final.gain.value = 0.7; const tapa = (this.tapa = c.createBiquadFilter()); tapa.type = 'lowpass'; tapa.frequency.value = 20000; tapa.Q.value = 0.3; this.g.connect(tapa).connect(tope).connect(final).connect(c.destination);   // para que muchos juntos no saturen
     this.ruidoB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.ambiente = new Ambiente(c, this.g, this.ruidoB);
     this.voces = new Grabados(c, this.g);
