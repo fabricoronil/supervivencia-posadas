@@ -29,7 +29,8 @@ const HOJAS: RGB[] = [[0.42, 0.25, 0.14], [0.2, 0.36, 0.3], [0.55, 0.18, 0.13], 
 /** Paredes con el dato que necesitan para bajar (ver MuroQueBaja en ../corte.ts). */
 class Paredes extends Malla {
   dato: number[] = []; ahora: [number, number, number] = [0, 0, 0];
-  override punto(...a: Parameters<Malla['punto']>) { this.dato.push(...this.ahora); return super.punto(...a); }
+  largos: number[] = []; largo: [number, number] = [0, 0];
+  override punto(...a: Parameters<Malla['punto']>) { this.dato.push(...this.ahora); this.largos.push(...this.largo); return super.punto(...a); }
 }
 interface Armada { mallas: Mesh[]; dentro: boolean; cortada: boolean }
 interface Hoja { nodo: TransformNode; malla: Mesh; giro: number; cae: number }
@@ -135,16 +136,16 @@ export class Interiores3D {
       const lado = Math.sign(p.ux * -p.nz + p.uz * p.nx) || 1;
       h.malla.rotation.y = lado * -h.giro * 1.5;
       h.malla.rotation.x = -lado * h.cae * 1.52; h.malla.position.y = h.cae * 0.05;
-      const tope = mia ? topeDeMuro(...this.medio(c, p), p.calle) : a?.cortada ? BAJA : p.calle ? alturas.tope(alturas.de(c.p)) : ALTA;
+      const tope = mia ? topeDeMuro(...this.medio(c, p)) : a?.cortada ? BAJA : p.calle ? alturas.tope(alturas.de(c.p)) : ALTA;
       h.malla.scaling.y = h.cae > 0.5 ? 1 : Math.min(1, tope / ALTO_PUERTA);
       h.nodo.setEnabled(p.calle ? tope > 2 || h.giro < 0.1 || mia || !!a?.cortada : !!a?.dentro);   // en un edificio que bajó, una puerta abierta asomaría por el techo
     }
   }
   /** Por dónde se mide la pared de una puerta: hacia dónde mira si es de calle, o su medio. */
-  private medio(c: Interior, p: Puerta): [number, number] {
-    if (p.calle) return [p.nx, p.nz];
+  private medio(c: Interior, p: Puerta): Parameters<typeof topeDeMuro> {
+    if (p.calle) return [p.nx, p.nz, true];
     const [ax, az, bx, bz] = c.tabiques[c.puertas.indexOf(p.id) - 1];
-    return [(ax + bx) / 2, (az + bz) / 2];
+    return [(ax + bx) / 2, (az + bz) / 2, false, (bx - ax) / 2, (bz - az) / 2];
   }
 
   // ---------- armar una casa
@@ -162,6 +163,7 @@ export class Interiores3D {
     }
     for (const m of c.muebles) dibujarMueble(cosas, m, PISO, c.rubro === 'farmacia' || c.clase === 'clinica');
     const dato = new Float32Array(muros.dato), mm = this.malla('paredes', muros, this.muro); mm.setVerticesData('muroDato', dato, false, 3);
+    mm.setVerticesData('muroLargo', new Float32Array(muros.largos), false, 2);
     const mallas = [mm, this.malla('muebles', cosas, this.mueble), ...(Object.keys(pisos) as Suelo[]).filter((k) => pisos[k].i.length).map((k) => this.malla(`piso ${k}`, pisos[k], this.suelos[k]))];
     for (const m of mallas) { m.setEnabled(false); m.layerMask |= BAJO_TECHO; }
     this.armadas.set(c.id, { mallas, dentro: false, cortada: false });
@@ -177,6 +179,7 @@ export class Interiores3D {
     const ux = (bx - ax) / largo, uz = (bz - az) / largo, nx = -uz * gira, nz = ux * gira, mx = (ax + bx) / 2, mz = (az + bz) / 2;   // n: hacia el cuarto
     const calle = alBorde(c.p, mx, mz) < 0.15, tab = calle ? null : c.tabiques.find(([px, pz, qx, qz]) => { const l = Math.hypot(qx - px, qz - pz); return Math.abs(((mx - px) * (qz - pz) - (mz - pz) * (qx - px)) / l) < 0.15 && Math.hypot(mx - (px + qx) / 2, mz - (pz + qz) / 2) < l / 2 + 0.2; });
     const dato = (dintel: number): [number, number, number] => (calle || !tab ? [-nx, -nz, 2 + dintel] : [(tab[0] + tab[2]) / 2, (tab[1] + tab[3]) / 2, dintel]);
+    m.largo = calle || !tab ? [0, 0] : [(tab[2] - tab[0]) / 2, (tab[3] - tab[1]) / 2];
     const g = calle ? 0.14 : 0.07, en = (s: number, y: number, o: number): [number, number, number] => [ax + ux * s + nx * o, y, az + uz * s + nz * o];
     const cara = (s0: number, s1: number, y0: number, y1: number, o: number, q: RGB, arriba = q) => { if (s1 - s0 > 0.01) m.cuadro([en(s0, y0, o), en(s1, y0, o), en(s1, y1, o), en(s0, y1, o)], [nx, 0, nz], NADA, q, arriba); };
     const oscuro: RGB = [color[0] * 0.72, color[1] * 0.68, color[2] * 0.62], canto: RGB = [0.83, 0.8, 0.74], tramo = (s0: number, s1: number) => {

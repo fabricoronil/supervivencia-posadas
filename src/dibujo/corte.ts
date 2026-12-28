@@ -172,14 +172,14 @@ export class CorteDeVista extends MaterialPluginBase {
 
 /**
  * Las paredes de adentro. Cada punto lleva "muroDato": en las de adentro, el medio de la pared; en las de afuera, hacia
- * dónde miran. La que queda entre la cámara y el personaje baja entera. El tercer número es 0 o 2 (pared de adentro o de
+ * dónde miran, y "muroLargo" va del medio a una punta. La que queda entre la cámara y el personaje baja entera. El tercer número es 0 o 2 (pared de adentro o de
  * afuera), más 1 si es el dintel de una puerta, que al bajar la pared desaparece.
  */
 export class MuroQueBaja extends MaterialPluginBase {
   constructor(m: Material, nombre = 'MuroQueBaja') { super(m, nombre, 201, {}, true, true); }
   getClassName() { return 'MuroQueBaja'; }
   protected tope() { return `mix(${ALTA.toFixed(2)}, ${BAJA.toFixed(2)}, smoothstep(0.0, 0.7, adelante))`; }
-  getAttributes(a: string[]) { a.push('muroDato'); }
+  getAttributes(a: string[]) { a.push('muroDato', 'muroLargo'); }
   getUniforms() { return { ubo: [{ name: 'muroOjo', size: 4, type: 'vec4' }], vertex: 'uniform vec4 muroOjo;' }; }
   bindForSubMesh(u: UniformBuffer) {
     const dx = corte.camara.x - corte.jugador.x, dz = corte.camara.z - corte.jugador.z, d = Math.hypot(dx, dz) || 1;
@@ -188,9 +188,14 @@ export class MuroQueBaja extends MaterialPluginBase {
   getCustomCode(tipo: string): { [k: string]: string } | null {
     if (tipo !== 'vertex') return null;
     return {
-      CUSTOM_VERTEX_DEFINITIONS: 'attribute vec3 muroDato;',
+      CUSTOM_VERTEX_DEFINITIONS: 'attribute vec3 muroDato; attribute vec2 muroLargo;',
       CUSTOM_VERTEX_UPDATE_POSITION: `
       { float adelante = muroDato.z < 1.5 ? dot(muroDato.xy - muroOjo.xy, muroOjo.zw) : dot(muroDato.xy, muroOjo.zw) * 6.0 - 0.6;
+        if (muroDato.z < 1.5) {   // una pared larga puede tapar con una punta aunque su medio quede atrás
+          vec2 m = muroDato.xy - muroOjo.xy, w = vec2(-muroOjo.w, muroOjo.z); float l0 = dot(m, w), l1 = dot(muroLargo, w);
+          float t = abs(l1) < 0.01 ? 0.0 : clamp(-l0 / l1, -1.0, 1.0);
+          adelante = max(adelante, mix(dot(m + muroLargo * t, muroOjo.zw) * 2.0, -1.0, smoothstep(0.8, 1.6, abs(l0 + l1 * t))));
+        }
         float tope = ${this.tope()}; bool dintel = mod(muroDato.z, 2.0) > 0.5;
         if (dintel && tope < 2.2) positionUpdated.y = -4.0; else positionUpdated.y = min(positionUpdated.y, tope); }`,
     };
@@ -211,8 +216,15 @@ export class MuebleCortado extends MaterialPluginBase {
   }
 }
 /** A qué altura queda una puerta de adentro o de calle con la casa abierta: la misma cuenta que hace la placa de video. */
-export function topeDeMuro(a: number, b: number, deAfuera: boolean) {
+export function topeDeMuro(a: number, b: number, deAfuera: boolean, hx = 0, hz = 0) {
   const dx = corte.camara.x - corte.jugador.x, dz = corte.camara.z - corte.jugador.z, d = Math.hypot(dx, dz) || 1;
-  const k = deAfuera ? ((a * dx + b * dz) / d) * 6 - 0.6 : ((a - corte.jugador.x) * dx + (b - corte.jugador.z) * dz) / d, t = Math.max(0, Math.min(1, k / 0.7));
+  let k = deAfuera ? ((a * dx + b * dz) / d) * 6 - 0.6 : ((a - corte.jugador.x) * dx + (b - corte.jugador.z) * dz) / d;
+  if (!deAfuera) {
+    const mx = a - corte.jugador.x, mz = b - corte.jugador.z, l0 = (mz * dx - mx * dz) / d, l1 = (hz * dx - hx * dz) / d;
+    const p = Math.abs(l1) < 0.01 ? 0 : Math.max(-1, Math.min(1, -l0 / l1));
+    const q = Math.max(0, Math.min(1, (Math.abs(l0 + l1 * p) - 0.8) / 0.8)), lejos = q * q * (3 - 2 * q);
+    k = Math.max(k, (((mx + hx * p) * dx + (mz + hz * p) * dz) / d) * 2 * (1 - lejos) - lejos);
+  }
+  const t = Math.max(0, Math.min(1, k / 0.7));
   return ALTA + (BAJA - ALTA) * t * t * (3 - 2 * t);
 }
