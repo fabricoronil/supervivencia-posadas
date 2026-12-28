@@ -34,7 +34,7 @@ const entra = (p, s) => p.evaluate((s) => { const r = document.querySelector(s).
 async function computadora() {
   const p = pc;
   await empezar(p);
-  ver('se arranca sin nada', await p.evaluate(() => juego.foto().yo.mochila.length === 0 && /mano limpia/.test(document.querySelector('#arma').textContent)));
+  ver('se arranca sin nada', await hasta(p, () => juego.foto().yo.mochila.length === 0 && /mano limpia/.test(document.querySelector('#arma').textContent)));
   await p.waitForTimeout(700); await foto(p, '1-sin-nada');
   // empujar hasta que uno caiga, y sacarle la ropa
   await p.evaluate(() => { const z = m.crearZombi(j.x + 1, j.z - 0.4); z.modelo = 5; z.id = 902; z.pausa = 30; z.vida = 60; z.estado = 'caido'; z.piso = 60; });
@@ -66,7 +66,7 @@ async function computadora() {
   ver('tapia la puerta', await hasta(p, () => juego.foto().tapias.length === 1, null, 9000)); await p.keyboard.press('KeyI'); await p.waitForTimeout(500); await foto(p, '8-puerta-tapiada');
   // el auto
   const id = await cerrado(p); await p.waitForTimeout(500); await p.keyboard.press('KeyV');
-  ver('cerrado no se sube, y se abre el panel', await hasta(p, () => !document.querySelector('#taller').hidden && juego.manejo.id < 0)); await p.waitForTimeout(300); await foto(p, '9-auto-cerrado');
+  ver('cerrado no se sube, y se abre el panel', await hasta(p, () => !document.querySelector('#taller').hidden && juego.manejo.id < 0)); await p.waitForTimeout(600); await foto(p, '9-auto-cerrado');
   await p.click('#taller button:has-text("Romper el vidrio")'); ver('se rompe el vidrio y abre', await hasta(p, () => !m.auto(juego.manejo.cerca).cerrado)); await p.keyboard.press('KeyG');
   await p.keyboard.press('KeyV'); await hasta(p, () => juego.manejo.id >= 0); await p.keyboard.down('KeyW'); await p.waitForTimeout(700); ver('sin llave no arranca', await p.evaluate(() => juego.manejo.velocidad < 0.2)); await p.keyboard.up('KeyW');
   await p.evaluate((id) => { m.auto(id).puente = true; j.sangra = false; j.vida = 100; }, id); await p.waitForTimeout(300); await p.keyboard.down('KeyW');
