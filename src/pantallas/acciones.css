@@ -1,0 +1,16 @@
+/* La lista de cosas para hacer (T). El cartel de la E está en estilo.css. */
+#acciones { position: absolute; left: 50%; bottom: calc(22% + 3.2rem); transform: translateX(-50%); z-index: 2; display: grid; gap: 2px; min-width: 15rem; padding: .35rem; background: var(--caja); border: 1px solid var(--linea); border-radius: 3px; pointer-events: auto; }
+#acciones[hidden], #mas-acciones[hidden] { display: none; }
+#acciones button { display: flex; align-items: center; gap: .6rem; padding: .3rem .5rem; text-align: left; background: none; border: 0; }
+#acciones button:hover { background: rgba(233, 223, 205, .14); }
+#acciones b, #mas-acciones b { min-width: 1.5rem; height: 1.5rem; padding: 0 .3rem; display: inline-grid; place-items: center; border-radius: 2px; background: var(--papel); color: #17181a; font: 700 .95rem/1 var(--angosta); }
+#acciones .ico { width: 1.2rem; height: 1.2rem; }
+#mas-acciones { position: absolute; left: 50%; bottom: calc(22% - 2.3rem); transform: translateX(-50%); padding: .2rem .6rem .2rem .25rem; font-size: .85rem; background: var(--caja); border: 1px solid var(--linea); border-radius: 3px; pointer-events: auto; }
+
+.tactil #mas-acciones { left: auto; transform: none; right: calc(var(--der) + 14.6rem); bottom: calc(var(--aba) + 5rem); width: 48px; height: 48px; padding: 0; font-size: 1.6rem; line-height: 1; touch-action: none; }
+.tactil #acciones { left: 50%; bottom: calc(var(--aba) + 5rem); max-height: calc(100dvh - 7rem); overflow: auto; }
+.tactil #acciones button { min-height: 44px; }
+@media (orientation: portrait) {
+  .tactil #mas-acciones { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--aba) + 18.2rem); }
+  .tactil #acciones { bottom: calc(var(--aba) + 18.2rem); }
+}

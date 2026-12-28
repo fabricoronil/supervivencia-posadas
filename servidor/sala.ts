@@ -13,7 +13,7 @@ const SE_ACUERDA = 30 * 24 * 3600_000, RECUERDOS = 3000;   // cuánto tiempo, y 
 const POR_SEGUNDO = 60;         // mensajes que se le aceptan a cada uno
 
 export interface Cable { mandar(texto: string): void; atascado(): boolean; cerrar(): void }
-interface Conectado { cable: Cable; id: string; clave: string; senal: number; ultimo: number; sucesos: Suceso[]; visto: Partial<Record<(typeof LENTOS)[number], string>>; cuenta: number; desde: number }
+interface Conectado { cable: Cable; id: string; clave: string; senal: number; ultimo: number; sucesos: Suceso[]; visto: Partial<Record<(typeof LENTOS)[number], string>>; vistoExtra: Record<string, string>; cuenta: number; desde: number }
 
 /** Cómo quedó alguien que se fue: por la clave de su navegador. */
 export type Recuerdos = [clave: string, r: { cuando: number; j: Jugador }][];
@@ -24,9 +24,9 @@ const ordenSana = (o: unknown): o is Orden => {
   if (!o || typeof o !== 'object') return false;
   const q = o as Record<string, unknown>;
   return typeof q.o === 'string'
-    && ['id', 'i', 'r', 'f'].every((k) => !(k in q) || (typeof q[k] === 'number' && Number.isFinite(q[k])) || (k === 'id' && q.o === 'fabricar' && typeof q[k] === 'string'))
+    && ['id', 'i', 'r', 'f', 'v'].every((k) => !(k in q) || (typeof q[k] === 'number' && Number.isFinite(q[k])) || (k === 'id' && q.o === 'fabricar' && typeof q[k] === 'string'))
     && ['id', 'i'].every((k) => typeof q[k] !== 'number' || Number.isInteger(q[k]))
-    && ['cosa', 'que', 'h', 'parte', 'texto'].every((k) => !(k in q) || typeof q[k] === 'string');
+    && ['cosa', 'que', 'h', 'parte', 'texto', 's'].every((k) => !(k in q) || typeof q[k] === 'string');
 };
 
 export class Sala {
@@ -66,7 +66,7 @@ export class Sala {
   /** Alguien abrió la conexión. Devuelve qué hacer con cada mensaje y cuándo se va. */
   conectar(cable: Cable) {
     const t = this.ahora();
-    const k: Conectado = { cable, id: '', clave: '', senal: t, ultimo: t, sucesos: [], visto: {}, cuenta: 0, desde: t };
+    const k: Conectado = { cable, id: '', clave: '', senal: t, ultimo: t, sucesos: [], visto: {}, vistoExtra: {}, cuenta: 0, desde: t };
     this.con.add(k);
     return {
       recibir: (texto: string) => { try { this.recibir(k, JSON.parse(texto) as AlAnfitrion); } catch (e) { if (!(e instanceof SyntaxError)) console.error('mensaje que no se entendió:', e); } },
@@ -159,6 +159,11 @@ export class Sala {
         const va = JSON.stringify(f[c]);
         if (k.visto[c] === va) delete f[c];
         else k.visto[c] = va;
+      }
+      for (const [n, dato] of Object.entries(f.extra)) {
+        const va = JSON.stringify(dato) ?? '';
+        if (k.vistoExtra[n] === va) delete f.extra[n];
+        else k.vistoExtra[n] = va;
       }
       k.sucesos = [];
       this.decir(k, { t: 'foto', f });

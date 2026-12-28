@@ -2,7 +2,8 @@
 import { AUTOS, PINTURAS_POR_MODELO, type AutoEstacionado } from './autos';
 import { crearAzar, entre } from './azar';
 import { Paseos } from './lugares';
-import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Puerta } from './interiores';
+import { levantarVallas, sumarAberturas, type Valla } from './aberturas';
+import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Escondite, type Interior, type Mueble, type Puerta, type Ventana } from './interiores';
 
 export interface MapaCrudo {
   limites: [number, number, number, number];
@@ -21,7 +22,7 @@ export interface MapaCrudo {
 export interface Calle { n: string; t: string; a: number; p: number[]; s: 'asfalto' | 'hormigon' | 'adoquin' | 'tierra'; m: number; k: number }
 /** p contorno · h alto · n pisos · t tipo · e número para sortear detalles · s comercio · c color */
 export interface Edificio { p: number[]; h: number; n: number; e: number; s?: string; c?: string; t: 'antigua' | 'casa' | 'local' | 'edificio' | 'publico' | 'galpon' | 'rosadita' | 'catedral' }
-export interface Saqueable { id: number; tipo: string; x: number; z: number }
+export interface Saqueable { id: number; tipo: string; x: number; z: number; /** adentro: de qué casa y de cuál de sus muebles */ casa?: number; mueble?: number }
 export interface Adorno { t: 'auto' | 'arbol' | 'lapacho' | 'farol' | 'tacho' | 'banco' | 'barrera' | 'bolsa' | 'goma' | 'estatua' | 'palma' | 'semaforo' | 'poste' | 'bolardo' | 'cartel'; x: number; z: number; r: number; e: number }
 
 export const PASO = 0.5;   // cada casillero mide medio metro
@@ -39,9 +40,17 @@ export class Ciudad {
   /** Casas y edificios a los que se puede entrar, y todas sus puertas (ver interiores.ts). */
   readonly interiores: Interior[] = [];
   readonly puertas: Puerta[] = [];
+  readonly ventanas: Ventana[] = [];
+  /** Cercos bajos que se trepan (ver aberturas.ts). */
+  readonly vallas: Valla[] = [];
+  private estadosVentana: number[] = [];
+  private ventanasMovidas_ = new Set<number>();
+  private ventanasTapadas = new Set<number>();
+  /** Muebles corridos contra una puerta: puerta → mueble y dónde estaba. */
+  private trabas = new Map<number, { mueble: Mueble; i: number; antes: { x: number; z: number; r: number }; celdas: number[]; libres: number[] }>();
   private estados: number[] = [];
   private movidas = new Set<number>();
-  private cercanas = new Map<string, { casas: Set<number>; puertas: number[] }>();
+  private cercanas = new Map<string, { casas: Set<number>; puertas: number[]; ventanas: number[]; vallas: number[] }>();
   /** Autos que se pueden manejar. Los que tienen lona encima no están acá. */
   readonly autos: AutoEstacionado[] = [];
   /** Lo que ocupa cada auto en el piso, y dónde se revisa. */
@@ -74,6 +83,8 @@ export class Ciudad {
     yield 0.1;
     this.marcarAlcanzable();
     for (const va of hacerInteriores(this)) yield 0.2 + 0.75 * va;
+    sumarAberturas(this);
+    levantarVallas(this);
     this.ordenarInteriores();
     this.ubicarSaqueables();
     yield 1;
@@ -85,6 +96,7 @@ export class Ciudad {
     if (i < 2 || j < 2 || i >= this.ancho - 2 || j >= this.alto - 2) return SOLIDO;
     return this.celdas[j * this.ancho + i];
   }
+  celda(x: number, z: number) { return Math.floor((z - this.z0) / PASO) * this.ancho + Math.floor((x - this.x0) / PASO); }
   solido(x: number, z: number) { return (this.en(x, z) & SOLIDO) !== 0; }
   entra(x: number, z: number, radio = 0.32) {
     const d = radio * 0.7;
@@ -99,7 +111,7 @@ export class Ciudad {
 
   // ---------- casas y puertas
   private ordenarInteriores() {
-    const de = (x: number, z: number) => { const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; let q = this.cercanas.get(k); if (!q) this.cercanas.set(k, (q = { casas: new Set(), puertas: [] })); return q; };
+    const de = (x: number, z: number) => { const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; let q = this.cercanas.get(k); if (!q) this.cercanas.set(k, (q = { casas: new Set(), puertas: [], ventanas: [], vallas: [] })); return q; };
     for (const c of this.interiores) {
       const { cx, cz, ux, uz, largo, ancho } = c.caja;
       for (let u = -largo / 2; ; u = Math.min(largo / 2, u + 5)) {
@@ -108,6 +120,8 @@ export class Ciudad {
       }
     }
     for (const p of this.puertas) { de(p.x, p.z).puertas.push(p.id); this.estados.push(ABIERTA); }
+    for (const v of this.ventanas) { de(v.x, v.z).ventanas.push(v.id); this.estadosVentana.push(v.cerrada ? CERRADA : ABIERTA); }
+    for (const v of this.vallas) de(v.x, v.z).vallas.push(v.id);
     this.reiniciarPuertas();
   }
   private *alrededor(x: number, z: number, radio: number) {
@@ -150,7 +164,100 @@ export class Ciudad {
     for (const id of [...this.movidas]) if (!van.has(id)) this.ponerPuerta(id, this.puertas[id].cerrada ? CERRADA : ABIERTA);
     for (const [id, e] of l) this.ponerPuerta(id, e);
   }
-  reiniciarPuertas() { for (const p of this.puertas) this.ponerPuerta(p.id, p.cerrada ? CERRADA : ABIERTA); }
+  reiniciarPuertas() {
+    this.acomodarTrabas([]);
+    for (const p of this.puertas) this.ponerPuerta(p.id, p.cerrada ? CERRADA : ABIERTA);
+    this.acomodarVentanas([], []);
+  }
+
+  // ---------- ventanas y vallas
+  ventanasCerca(x: number, z: number, radio: number) {
+    const l: Ventana[] = [];
+    for (const q of this.alrededor(x, z, radio)) for (const k of q.ventanas) { const v = this.ventanas[k]; if (Math.hypot(v.x - x, v.z - z) < radio) l.push(v); }
+    return l;
+  }
+  vallasCerca(x: number, z: number, radio: number) {
+    const l: Valla[] = [];
+    for (const q of this.alrededor(x, z, radio + 1.5)) for (const k of q.vallas) {
+      const v = this.vallas[k], s = Math.max(-v.largo / 2, Math.min(v.largo / 2, (x - v.x) * v.ux + (z - v.z) * v.uz));
+      if (Math.hypot(v.x + v.ux * s - x, v.z + v.uz * s - z) < radio) l.push(v);
+    }
+    return l;
+  }
+  /** seVe, pero para las manos: un vidrio cerrado deja ver y no deja tocar. */
+  alcanza(ax: number, az: number, bx: number, bz: number) {
+    if (!this.seVe(ax, az, bx, bz)) return false;
+    return !this.ventanasCerca((ax + bx) / 2, (az + bz) / 2, 3).some((v) => {
+      if (this.estadosVentana[v.id] !== CERRADA) return false;
+      const a = (ax - v.x) * v.nx + (az - v.z) * v.nz, b = (bx - v.x) * v.nx + (bz - v.z) * v.nz;
+      if (a * b >= 0) return false;
+      const t = a / (a - b);
+      return Math.abs((ax + (bx - ax) * t - v.x) * v.ux + (az + (bz - az) * t - v.z) * v.uz) < 1.1;
+    });
+  }
+  estadoVentana(id: number) { return this.estadosVentana[id]; }
+  /** Nunca se pasa caminando: abierta o rota, se trepa. */
+  ponerVentana(id: number, estado: number) {
+    const v = this.ventanas[id];
+    if (!v) return;
+    this.estadosVentana[id] = estado;
+    if (estado === (v.cerrada ? CERRADA : ABIERTA)) this.ventanasMovidas_.delete(id); else this.ventanasMovidas_.add(id);
+  }
+  /** Con tablas no se ve de un lado al otro. */
+  taparVentana(id: number, si: boolean) {
+    if (!this.ventanas[id] || this.ventanasTapadas.has(id) === si) return;
+    if (si) this.ventanasTapadas.add(id); else this.ventanasTapadas.delete(id);
+    for (const c of this.ventanas[id].celdas) if (si) this.celdas[c] |= TAPA; else this.celdas[c] &= ~TAPA;
+  }
+  ventanaTapada(id: number) { return this.ventanasTapadas.has(id); }
+  ventanasMovidas(): [id: number, estado: number][] { return [...this.ventanasMovidas_].map((id) => [id, this.estadosVentana[id]]); }
+  acomodarVentanas(l: [number, number][], tapadas: number[]) {
+    const van = new Set(l.map(([id]) => id)), tapa = new Set(tapadas);
+    for (const id of [...this.ventanasMovidas_]) if (!van.has(id)) this.ponerVentana(id, this.ventanas[id].cerrada ? CERRADA : ABIERTA);
+    for (const [id, e] of l) this.ponerVentana(id, e);
+    for (const id of [...this.ventanasTapadas]) if (!tapa.has(id)) this.taparVentana(id, false);
+    for (const id of tapadas) this.taparVentana(id, true);
+  }
+  // ---------- trabar una puerta con un mueble
+  private celdasDeMueble(m: Mueble) {
+    const l: number[] = [], s = Math.sin(m.r), c = Math.cos(m.r), R = Math.hypot(m.w, m.f) / 2;
+    this.celdasDeCirculo(m.x, m.z, R + 0.3, (k) => {
+      const i = k % this.ancho, x = this.x0 + (i + 0.5) * PASO - m.x, z = this.z0 + ((k - i) / this.ancho + 0.5) * PASO - m.z;
+      if (Math.abs(x * c - z * s) < m.w / 2 && Math.abs(x * s + z * c) < m.f / 2 && (this.celdas[k] & (DENTRO | TAPA | PUERTA)) === DENTRO) l.push(k);
+    });
+    return l;
+  }
+  /** Corre el mueble `i` de la casa contra la puerta. Los demás muebles no se tocan. */
+  trabarPuerta(id: number, i: number) {
+    const p = this.puertas[id], mueble = p && this.interiores[p.casa].muebles[i];
+    if (!mueble || this.trabas.has(id) || [...this.trabas.values()].some((t) => t.mueble === mueble)) return false;
+    const antes = { x: mueble.x, z: mueble.z, r: mueble.r }, libres = this.celdasDeMueble(mueble).filter((k) => this.celdas[k] & SOLIDO), o = mueble.f / 2 + (p.calle ? 0.3 : 0.2);
+    for (const k of libres) this.celdas[k] = (this.celdas[k] & ~SOLIDO) | LLEGA;
+    mueble.x = p.x - p.nx * o;
+    mueble.z = p.z - p.nz * o;
+    mueble.r = Math.atan2(-p.nx, -p.nz);
+    const celdas = this.celdasDeMueble(mueble).filter((k) => !(this.celdas[k] & SOLIDO));
+    for (const k of celdas) this.celdas[k] |= SOLIDO | PUERTA;   // para los zombis es parte de la puerta
+    this.trabas.set(id, { mueble, i, antes, celdas, libres });
+    return true;
+  }
+  destrabarPuerta(id: number) {
+    const t = this.trabas.get(id);
+    if (!t) return;
+    for (const k of t.celdas) this.celdas[k] &= ~(SOLIDO | PUERTA);
+    for (const k of t.libres) this.celdas[k] |= SOLIDO;
+    Object.assign(t.mueble, t.antes);
+    this.trabas.delete(id);
+  }
+  puertaTrabada(id: number) { return this.trabas.has(id); }
+  puertasTrabadas(): [puerta: number, mueble: number][] { return [...this.trabas].map(([id, t]) => [id, t.i]); }
+  /** Devuelve las casas donde se corrió algo, para volver a dibujarlas. */
+  acomodarTrabas(l: [number, number][]) {
+    const casas = new Set<number>(), van = new Map(l);
+    for (const [id, t] of [...this.trabas]) if (van.get(id) !== t.i) { this.destrabarPuerta(id); casas.add(this.puertas[id].casa); }
+    for (const [id, i] of l) if (!this.trabas.has(id) && this.trabarPuerta(id, i)) casas.add(this.puertas[id].casa);
+    return casas;
+  }
 
   /** Mueve algo resbalando contra las paredes. */
   mover(p: { x: number; z: number }, dx: number, dz: number, radio = 0.32) {
@@ -241,6 +348,23 @@ export class Ciudad {
     });
   }
 
+  // ---------- árboles que se talan
+  readonly talados = new Set<number>();
+  /** Saca (o vuelve a poner) el árbol `id` de `adornos`: donde estaba el tronco ya se puede pasar. */
+  talar(id: number, cae: boolean) {
+    const a = this.adornos[id];
+    if (!a || this.talados.has(id) === cae) return;
+    if (cae) this.talados.add(id); else this.talados.delete(id);
+    this.marcarCirculo(a.x, a.z, a.t === 'palma' ? 0.35 : 0.4, cae ? 0 : SOLIDO);
+  }
+  /** Todos los árboles en pie, para empezar otra partida. */
+  reponerArboles() { for (const id of [...this.talados]) this.talar(id, false); }
+
+  celdasDeCirculo(x: number, z: number, r: number, f: (celda: number) => void) {
+    for (let j = Math.floor((z - r - this.z0) / PASO); j <= (z + r - this.z0) / PASO; j++)
+      for (let i = Math.floor((x - r - this.x0) / PASO); i <= (x + r - this.x0) / PASO; i++)
+        if (i >= 0 && j >= 0 && i < this.ancho && j < this.alto && Math.hypot((i + 0.5) * PASO + this.x0 - x, (j + 0.5) * PASO + this.z0 - z) <= r) f(j * this.ancho + i);
+  }
   private marcarCirculo(x: number, z: number, r: number, v: number, nuevas?: number[]) {
     for (let j = Math.floor((z - r - this.z0) / PASO); j <= (z + r - this.z0) / PASO; j++)
       for (let i = Math.floor((x - r - this.x0) / PASO); i <= (x + r - this.x0) / PASO; i++)
@@ -386,7 +510,7 @@ export class Ciudad {
       const s: Saqueable = { id: this.saqueables.length, tipo, x: p.x, z: p.z };
       this.saqueables.push(s); return s;
     };
-    const adentro = (tipo: string, p: { x: number; z: number }) => this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z });
+    const adentro = (tipo: string, p: Escondite) => this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z, casa: p.casa, mueble: p.mueble });
     // los comercios a los que se puede entrar tienen lo suyo adentro, en el mostrador o en los estantes
     const huecos = new Map(this.interiores.map((c) => [c.id, c.escondites.filter((q) => !q.tipo)]));
     for (const l of this.mapa.lugares) {

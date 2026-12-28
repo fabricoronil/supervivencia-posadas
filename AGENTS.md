@@ -21,6 +21,8 @@ La persona puede no ser programadora: hablale en español simple y hacé vos los
 - En lo nuevo, una cosa por línea. Si es una función grande, en un archivo propio y conectada con pocas líneas.
 - `src/principal.ts`, `src/reglas/mundo.ts`, `index.html` y `src/pantallas/estilo.css` los toca casi todo el mundo: cambiá ahí lo mínimo.
 - No agregues ni actualices dependencias sin decirlo en el pedido. Si `package-lock.json` choca, no lo arregles a mano: quedate con el de `origin/main` y corré `npm install`.
+- Una parte nueva del juego va como **sistema**: las reglas en `src/reglas/sistemas/`, y lo que se ve, suena y se puede hacer en `src/vistas/`, con el mismo nombre. Se anota con una línea en el `index.ts` de cada carpeta, sin tocar `mundo.ts` ni `principal.ts` más de lo necesario.
+- Lo que se hace al lado de algo se ofrece con `acciones()` de la vista: lo más cercano sale en la E y el resto en la lista de la T, también en el celular.
 - Las reglas (`src/reglas/`) no usan nada del dibujo (`src/dibujo/`). El mapa de archivos está en el [README](README.md).
 
 ## Celular y computadora, siempre los dos
