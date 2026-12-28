@@ -28,6 +28,7 @@ import { MODELOS, VEL_CAMINAR, VEL_CORRER, type Foto, type Suceso } from './regl
 import { CERRADA, type Puerta } from './reglas/interiores';
 import { BOTIN } from './reglas/objetos';
 import { enVision } from './reglas/vision';
+import './pantallas/tablet.css';   // último: ajusta lo de los demás
 
 for (const c of document.querySelectorAll('.teclas')) for (const [t, q] of TECLAS) { const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t; s.textContent = q; c.append(b, s); }
 const avisoMenu = (t: string) => { $('menu-aviso').textContent = t; };
