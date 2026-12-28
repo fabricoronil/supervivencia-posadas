@@ -20,7 +20,7 @@ export const RECETAS: Receta[] = [
   { id: 'trapos2', nombre: 'Trapos (cortando una camisa)', icono: 'trapo', pide: [{ o: 'camisa', n: 1 }], da: { o: 'trapo', n: 3 }, segundos: 2 },
   { id: 'lanza', nombre: 'Lanza', icono: 'lanza', pide: [{ o: 'palo', n: 1 }, { o: 'cuchillo', n: 1 }, { o: 'trapo', n: 1 }], da: { o: 'lanza', n: 1 }, segundos: 4 },
   { id: 'batepuas', nombre: 'Bate con clavos', icono: 'batepuas', pide: [{ o: 'bate', n: 1 }, { o: 'clavos', n: 1 }], con: 'martillo', da: { o: 'batepuas', n: 1 }, segundos: 4 },
-  { id: 'tapiar', nombre: 'Tapiar la puerta', icono: 'tabla', pide: [{ o: 'tabla', n: 2 }, { o: 'clavos', n: 1 }], con: 'martillo', obra: 'tapiar', segundos: 5, ayuda: 'Parate al lado de una puerta cerrada. Hasta 3 capas.' },
+  { id: 'tapiar', nombre: 'Tapiar una puerta o ventana', icono: 'tabla', pide: [{ o: 'tabla', n: 2 }, { o: 'clavos', n: 1 }], con: 'martillo', obra: 'tapiar', segundos: 5, ayuda: 'Parate al lado de una ventana o de una puerta cerrada. Hasta 3 capas.' },
   { id: 'reparar', nombre: 'Rehacer una puerta rota', icono: 'puerta', pide: [{ o: 'tabla', n: 3 }, { o: 'clavos', n: 1 }], con: 'martillo', obra: 'reparar', segundos: 7, ayuda: 'Parate donde estaba la puerta.' },
 ];
 /** Lo que falta para hacerla, en palabras. Vacío: se puede. */
