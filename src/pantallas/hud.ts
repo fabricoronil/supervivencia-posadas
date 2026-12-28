@@ -107,13 +107,13 @@ export class Hud {
     this.abierto = y.abierto?.id ?? -1;
     $('bolsillos').hidden = !(this.mochilaAbierta || y.abierto);
     $('suelo').hidden = !y.abierto;
-    const fi = JSON.stringify([y.mochila, y.arma, y.abierto]);
+    const fi = JSON.stringify([y.mochila, y.arma, y.abierto, !!y.saqueo]);
     this.ficha.actualizar(y, f.jugadores.find((j) => j.id === yoId)?.m ?? 0);
     if (fi === this.firma) return;
     this.firma = fi;
     if (y.abierto) {
       const id = y.abierto.id, cosas = y.abierto.cosas;
-      $('suelo-nombre').textContent = BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso';
+      $('suelo-nombre').textContent = `${BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso'}${y.saqueo ? ' · buscando…' : ''}`;
       $('suelo-cosas').replaceChildren(...cosas.map((q) => {
         const pide = this.pide.includes(q.o), mejor = !!objeto(q.o).arma && mejora(q.o, a);
         const b = renglon(q, mejor ? `mejor que la tuya · ${sirve(q)}` : pide ? `para la misión · ${sirve(q)}` : sirve(q));

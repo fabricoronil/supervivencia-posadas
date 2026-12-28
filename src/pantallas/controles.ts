@@ -20,6 +20,7 @@ export const CONTROLES: Control[] = [
   { hace: 'mirar (atrás no se ve)', teclas: [], tactil: 'Pulgar derecho' },
   { hace: 'revisar y agarrar todo', teclas: ['KeyE'], tactil: 'Cartel {mano}' },
   { hace: 'abrir o cerrar una puerta', teclas: ['KeyE'], tactil: 'Cartel {puerta}' },
+  { hace: 'usar los muebles: luz, sofá, cama, cocina, canilla, tele', teclas: ['KeyE', 'KeyT'], tactil: 'Cartel y ⋯' },
   { hace: 'ver todo lo que se puede hacer acá', teclas: ['KeyT'], tactil: '⋯ al lado del cartel' },
   { hace: 'en el auto: arrancar y tocar bocina', teclas: ['KeyE'], tactil: 'Cartel {rayo} / {sonido}' },
   { hace: 'subir de acompañante, cuando maneja otro', teclas: ['KeyE'], tactil: 'Cartel {auto}' },

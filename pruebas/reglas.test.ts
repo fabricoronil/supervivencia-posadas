@@ -153,7 +153,7 @@ describe('sobrevivir', () => {
 describe('saquear', () => {
   it('se abre, se saca y no se repite', () => {
     const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!; ir('a', s);
-    m.orden('a', { o: 'saquear', id: s.id }); correr(2); const f = m.foto('a', []); expect(f.yo!.abierto!.cosas.length).toBeGreaterThan(0);
+    m.orden('a', { o: 'saquear', id: s.id }); correr(8); const f = m.foto('a', []); expect(f.yo!.abierto!.cosas.length).toBeGreaterThan(0);
     const antes = pesoDe(j.mochila); m.orden('a', { o: 'tomarTodo', id: s.id }); expect(pesoDe(j.mochila)).toBeGreaterThan(antes); expect(m.foto('a', []).vacios).toContain(s.id);
   });
   it('no se puede desde lejos ni cargar de más', () => {
@@ -194,7 +194,7 @@ describe('guardar la partida', () => {
     const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!;
     ir('a', s);
     m.orden('a', { o: 'saquear', id: s.id });
-    correr(2);
+    correr(8);
     m.orden('a', { o: 'tomarTodo', id: s.id });
     expect(volver().foto('a', []).vacios).toContain(s.id);
   });

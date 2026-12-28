@@ -17,6 +17,7 @@ import { VistaAutos } from './autos';
 import { VistaArmas } from './armas';
 
 import { VistaAberturas } from './aberturas';
+import { VistaVida } from './vida';
 
 export interface Contexto {
   ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
@@ -62,4 +63,5 @@ export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   armas: new VistaArmas(_c),
   aberturas: new VistaAberturas(_c),
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
+  vida: new VistaVida(_c),
 });

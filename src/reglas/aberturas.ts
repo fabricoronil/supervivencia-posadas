@@ -76,6 +76,7 @@ export function sumarAberturas(c: Ciudad) {
       const k = casa.cuartos.findIndex((h) => h.p.length > 5 && dentroDe(h.p, q.x - q.nx * 0.9, q.z - q.nz * 0.9)), uso = casa.cuartos[k]?.uso;
       if (!uso || (cuantas.get(k) ?? 0) >= (VENTANAS[uso] ?? 0)) continue;
       const celdas = celdasDe(c, q), antes = celdas.map((n) => c.celdas[n]);
+      if (casa.escondites.some((e) => celdas.includes(c.celda(e.x, e.z)))) continue;
       if (!abrirPaso(c, q, celdas)) continue;
       // se ve de un lado al otro, pero no se camina: hay que treparla
       celdas.forEach((n, i) => { c.celdas[n] = (antes[i] & ~TAPA) | SOLIDO | PUERTA; });
@@ -95,6 +96,8 @@ function puertaDeAtras(c: Ciudad, casa: Interior, r: () => number) {
     .map((q) => ({ q, nota: Math.hypot(q.x - f.x, q.z - f.z) + r() * 3 })).sort((a, b) => b.nota - a.nota);
   for (const { q } of l) {
     const celdas = celdasDe(c, q);
+    // con la puerta cerrada, lo que quedara en el umbral no se podría revisar
+    if (casa.escondites.some((e) => celdas.includes(c.celda(e.x, e.z)))) continue;
     if (!abrirPaso(c, q, celdas)) continue;
     const id = c.puertas.length, { x, z, ux, uz, nx, nz } = q, cerrada = r() < 0.92;
     c.puertas.push({ id, casa: casa.id, x, z, ux, uz, nx, nz, calle: true, celdas, cerrada, llave: cerrada && r() < 0.45 });
@@ -107,6 +110,13 @@ function puertaDeAtras(c: Ciudad, casa: Interior, r: () => number) {
 const VEREDA = 4.9, TRAMO = 2.2, GRUESO = 0.37;
 /** Cercos bajos en los frentes y patios que tienen lugar. Siempre queda una entrada: nada se vuelve inalcanzable. */
 export function levantarVallas(c: Ciudad) {
+  // con las puertas cerradas: si no, una valla que tapa la salida de atrás parece dejar paso, dando la vuelta por adentro
+  const hojas = c.puertas.flatMap((p) => p.celdas).filter((k) => !(c.celdas[k] & SOLIDO));
+  for (const k of hojas) c.celdas[k] |= SOLIDO;
+  cercarPatios(c);
+  for (const k of hojas) c.celdas[k] &= ~SOLIDO;
+}
+function cercarPatios(c: Ciudad) {
   for (const casa of c.interiores) {
     if (casa.clase !== 'casa') continue;
     const r = crearAzar(casa.edificio * 71 + 3), p = casa.p, gira = superficie(p) > 0 ? 1 : -1, sorteo = r();

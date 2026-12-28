@@ -5,6 +5,7 @@
  */
 import { ALCANCE_AUTO, AUTOS, BIDON, desdeElAuto, GOLPE_FUERTE, hastaElAuto, NAFTA_POR_METRO, VEL_AUTO, type AutoUsado } from './autos';
 import { limpiarTexto, Turnos } from './charla';
+import { COMIDAS } from './comidas';
 import { CARGADA, comoEsta, empacar, FUNDIDO, MUERTA, romper, rueda } from './averias';
 import { crearAzar, entre, type Azar } from './azar';
 import { aprender, DA, esHabilidad, mejorar, sinSaber, type Habilidad, type Saber } from './habilidades';
@@ -15,7 +16,7 @@ import { apagar, darArranque, desgastar, dondeQueda, prender, queFalta, tieneLla
 import { CALLE, DENTRO, LLEGA, SOLIDO, type Ciudad } from './ciudad';
 import { ABIERTA, CERRADA, ROTA, type Puerta } from './interiores';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from './misiones';
-import { armarBotin, cuantas, esObjeto, esUnica, nueva, objeto, PESO_BASE, pesoDe, PUNOS, restarCosa, sumarCosa, type Cosa, type IdObjeto } from './objetos';
+import { cuantas, esObjeto, esUnica, nueva, objeto, PESO_BASE, pesoDe, PUNOS, restarCosa, sumarCosa, type Cosa, type IdObjeto } from './objetos';
 import { avisoDe, CASI_NADA, conviene, FALTA, NECESIDADES, SOBRA, type Necesidad } from './necesidades';
 import { APURO, BUSQUEDAS, dondeBuscar, MEMORIA, PIERDE, rumbo, ZARPAZO } from './persecucion';
 import { alAzar, OTRO_LADO } from './salidas';
@@ -25,7 +26,6 @@ export const PASOS_POR_SEGUNDO = 20;
 export const MAX_JUGADORES = 8;
 export const VEL_CAMINAR = 2.1, VEL_CORRER = 5;
 export const SEGUNDOS_POR_HORA = 40;          // una hora del juego: 40 segundos (un día entero: 16 minutos)
-export const TIEMPO_SAQUEO = 1.6;
 const AGUANTA_CALLE = 170, AGUANTA_ADENTRO = 80;   // un golpe de zombi saca unos 11 puntos cada segundo y pico
 export const MODELOS = ['campera', 'rosa', 'celeste', 'violeta', 'rayada', 'oficina'] as const;
 export const MODELOS_ZOMBI = ['campera', 'rosa', 'celeste', 'violeta', 'rayada', 'oficina', 'policia'] as const;
@@ -34,7 +34,7 @@ export interface Jugador {
   id: string; nombre: string; modelo: number; x: number; z: number; r: number; anim: string; luz: boolean;
   vida: number; hambre: number; sed: number; aguante: number; sangra: boolean; muerto: boolean; matados: number;
   mochila: Cosa[]; arma: number;                // arma: lugar en la mochila, o -1 con las manos
-  saqueo: { id: number; falta: number } | null; abierto: number;   // abierto: lo que está revisando, o -1
+  saqueo: { id: number; falta: number; total?: number } | null; abierto: number;   // abierto: lo que está revisando, o -1
   pausaGolpe: number; pisada: number; vistoEn: number;
   /** Dónde eligió aparecer. null: en la plaza. */
   salida: Punto | null;
@@ -105,7 +105,7 @@ export interface Foto {
   extra: Record<string, unknown>;
   /** Puertas tapiadas, con cuántas capas de tablas. */
   tapias: [id: number, capas: number][];
-  yo: { vida: number; hambre: number; sed: number; aguante: number; sangra: boolean; mochila: Cosa[]; arma: number; saqueo: { id: number; falta: number } | null; abierto: { id: number; tipo: string; cosas: Cosa[] } | null;
+  yo: { vida: number; hambre: number; sed: number; aguante: number; sangra: boolean; mochila: Cosa[]; arma: number; saqueo: { id: number; falta: number; total?: number } | null; abierto: { id: number; tipo: string; cosas: Cosa[] } | null;
     salud: Salud; saber: Saber; ropa: Puesto; carga: number; tarea: { nombre: string; falta: number; total: number } | null } | null;
 }
 /** Cuántos cuerpos quedan en el piso, como mucho. */
@@ -252,7 +252,7 @@ export class Mundo {
       case 'saquear': {
         const c = this.contenedor(q.id);
         if (c && this.bajoLlave(j, q.id)) break;
-        if (c && Math.hypot(c.x - j.x, c.z - j.z) < 2.6 && this.ciudad.alcanza(j.x, j.z, c.x, c.z) && j.saqueo?.id !== q.id) { j.saqueo = { id: q.id, falta: this.sueltos.get(q.id)?.tipo ? 0.9 : this.contenidos.has(q.id) || this.sueltos.has(q.id) ? 0.3 : TIEMPO_SAQUEO }; j.abierto = -1; j.tarea = null; }
+        if (c && Math.hypot(c.x - j.x, c.z - j.z) < 2.6 && this.ciudad.alcanza(j.x, j.z, c.x, c.z) && j.saqueo?.id !== q.id) { const t = this.sistemas.vida.tiempo(j, q.id); j.saqueo = { id: q.id, falta: t, total: t }; j.abierto = -1; j.tarea = null; }
         break;
       }
       case 'soltarSaqueo': j.saqueo = null; break;
@@ -370,12 +370,14 @@ export class Mundo {
     if (c.o === 'llavecasa') { this.avisar(j, 'Es la llave de una casa: sirve para abrirla y cerrarla desde afuera'); return; }
     if (c.o === 'llaveauto') { this.avisar(j, dondeQueda(this, j, c.de!)); return; }
     if (o.desinfecta || o.pastilla) { this.medicar(j, i); return; }
-    if (!(o.come || o.toma || o.cura || o.venda)) { this.avisar(j, c.o === 'nafta' ? 'Bidón de nafta: cargalo en un auto o guardalo para una misión' : `${o.nombre}: te sirve para fabricar, arreglar o una misión`); return; }
+    if (!(o.come || o.toma || o.cura || o.venda)) { this.avisar(j, c.o === 'nafta' ? 'Bidón de nafta: cargalo en un auto o guardalo para una misión' : COMIDAS.some((k) => k.pide.includes(c.o)) ? `${o.nombre}: cocinalo en una hornalla` : `${o.nombre}: te sirve para fabricar, arreglar o una misión`); return; }
     const m = (v: number, s = 0) => Math.max(0, Math.min(100, v + s));
     j.hambre = m(j.hambre, o.come); j.sed = m(j.sed, o.toma); j.vida = m(j.vida, o.cura && o.cura * (1 + 0.15 * j.saber.niveles.curar)); j.aguante = m(j.aguante, o.aguante);
     if (o.venda) { if (j.sangra) this.ganar(j, DA.curar); j.sangra = false; tratar(j.salud, 'tapada', j.saber.niveles.curar); }
     this.avisar(j, `${o.cura || o.venda ? 'Te curaste' : (o.toma ?? 0) > (o.come ?? 0) ? 'Tomaste' : 'Comiste'}: ${o.nombre}`, 'bien');
+    const vacia = c.o === 'agua';   // después de quitar, el lugar puede ser de otra cosa
     this.quitarDeMochila(j, i);
+    if (vacia) this.darle(j, 'botella');
   }
   /** Un solo botón para comer, tomar o curarse: elige lo que conviene. */
   usarRapido(j: Jugador, que: Necesidad) {
@@ -689,6 +691,7 @@ export class Mundo {
   }
   zona(x: number, z: number) { return `${Math.floor(x / 60)},${Math.floor(z / 60)}`; }
   ruido(x: number, z: number, radio: number) {
+    for (const [, s] of this.listaSistemas) s.ruido?.(x, z, radio);
     for (const q of this.zombis) if (q.estado !== 'muerto' && !q.blanco && Math.hypot(q.x - x, q.z - z) < radio) q.destino = { x: x + entre(this.r, -2, 2), z: z + entre(this.r, -2, 2) };
   }
 
@@ -743,14 +746,7 @@ export class Mundo {
       j.tarea = null;
       fin();
     }
-    if (j.saqueo && (j.saqueo.falta -= dt) <= 0) {
-      const id = j.saqueo.id; j.saqueo = null;
-      if (!this.sueltos.has(id) && !this.contenidos.has(id)) {
-        const s = this.ciudad.saqueables[id], l = armarBotin(s.tipo, this.r);
-        this.contenidos.set(id, [...l, ...this.sistemas.autos.llavesEn(id)]);
-      }
-      if (this.contenedor(id)) { j.abierto = id; if (!this.cosasDe(id).length) { this.avisar(j, 'No quedó nada'); j.abierto = -1; } }
-    }
+    if (j.saqueo && (j.saqueo.falta -= dt) <= 0) this.sistemas.vida.encontrar(j);
     if (j.vida <= 0 || j.salud.fiebre >= 100) this.caer(j);
   }
   caer(j: Jugador) {
@@ -770,6 +766,7 @@ export class Mundo {
   poblar(dt: number) {
     if ((this.tSpawn -= dt) > 0) return; this.tSpawn = 0.35;
     const vivos = [...this.jugadores.values()].filter((j) => !j.muerto); if (!vivos.length) return;
+    this.sistemas.vida.poblar(vivos);
     for (let i = this.zombis.length - 1; i >= 0; i--) { const z = this.zombis[i]; if (vivos.every((j) => Math.hypot(j.x - z.x, j.z - z.z) > 95)) this.sacarZombi(i); }
     this.sistemas.autos.poblar(vivos);
     const osc = oscuridad(this.hora), total = this.zombis.filter((z) => z.estado !== 'muerto').length;
@@ -947,7 +944,7 @@ export class Mundo {
       sucesos: sucesos.filter((s) => !('para' in s && s.para && s.para !== para)),
       extra: Object.fromEntries(this.listaSistemas.filter(([, s]) => s.foto).map(([n, s]) => [n, s.foto!(j)])),
       misiones: this.misiones.map((m) => ({ ...m, cuenta: Math.floor(m.cuenta) })),
-      vacios: [...this.contenidos].filter(([, c]) => !c.length).map(([id]) => id),
+      vacios: [...this.contenidos].filter(([id, c]) => !c.length && !this.sistemas.vida.resto.has(id)).map(([id]) => id),
       puertas: this.ciudad.puertasMovidas(),
       tapias: [...this.tapias],
       bolsos: [...this.sueltos.values()].map(({ id, x, z, tipo }) => ({ id, x: redondo(x), z: redondo(z), ...(tipo ? { c: 1 as const } : {}) })),

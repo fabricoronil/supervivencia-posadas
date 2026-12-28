@@ -3,7 +3,7 @@ import { AUTOS, PINTURAS_POR_MODELO, type AutoEstacionado } from './autos';
 import { crearAzar, entre } from './azar';
 import { Paseos } from './lugares';
 import { levantarVallas, sumarAberturas, type Valla } from './aberturas';
-import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Mueble, type Puerta, type Ventana } from './interiores';
+import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Escondite, type Interior, type Mueble, type Puerta, type Ventana } from './interiores';
 
 export interface MapaCrudo {
   limites: [number, number, number, number];
@@ -22,7 +22,7 @@ export interface MapaCrudo {
 export interface Calle { n: string; t: string; a: number; p: number[]; s: 'asfalto' | 'hormigon' | 'adoquin' | 'tierra'; m: number; k: number }
 /** p contorno · h alto · n pisos · t tipo · e número para sortear detalles · s comercio · c color */
 export interface Edificio { p: number[]; h: number; n: number; e: number; s?: string; c?: string; t: 'antigua' | 'casa' | 'local' | 'edificio' | 'publico' | 'galpon' | 'rosadita' | 'catedral' }
-export interface Saqueable { id: number; tipo: string; x: number; z: number }
+export interface Saqueable { id: number; tipo: string; x: number; z: number; /** adentro: de qué casa y de cuál de sus muebles */ casa?: number; mueble?: number }
 export interface Adorno { t: 'auto' | 'arbol' | 'lapacho' | 'farol' | 'tacho' | 'banco' | 'barrera' | 'bolsa' | 'goma' | 'estatua' | 'palma' | 'semaforo' | 'poste' | 'bolardo' | 'cartel'; x: number; z: number; r: number; e: number }
 
 export const PASO = 0.5;   // cada casillero mide medio metro
@@ -510,7 +510,7 @@ export class Ciudad {
       const s: Saqueable = { id: this.saqueables.length, tipo, x: p.x, z: p.z };
       this.saqueables.push(s); return s;
     };
-    const adentro = (tipo: string, p: { x: number; z: number }) => this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z });
+    const adentro = (tipo: string, p: Escondite) => this.saqueables.push({ id: this.saqueables.length, tipo, x: p.x, z: p.z, casa: p.casa, mueble: p.mueble });
     // los comercios a los que se puede entrar tienen lo suyo adentro, en el mostrador o en los estantes
     const huecos = new Map(this.interiores.map((c) => [c.id, c.escondites.filter((q) => !q.tipo)]));
     for (const l of this.mapa.lugares) {
