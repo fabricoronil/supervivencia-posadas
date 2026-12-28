@@ -4,6 +4,7 @@
  * Por eso el mismo mundo sirve para jugar solo, para varios en línea o para otra forma de dibujarlo.
  */
 import { ALCANCE_AUTO, AUTOS, BIDON, desdeElAuto, GOLPE_FUERTE, hastaElAuto, NAFTA_POR_METRO, VEL_AUTO, type AutoUsado } from './autos';
+import { limpiarTexto, Turnos } from './charla';
 import { comoEsta, empacar, FUNDIDO, romper, rueda } from './averias';
 import { crearAzar, entre, type Azar } from './azar';
 import { aprender, DA, esHabilidad, mejorar, sinSaber, type Habilidad, type Saber } from './habilidades';
@@ -56,6 +57,7 @@ export type Orden =
   | { o: 'tomar'; id: number; cosa: IdObjeto } | { o: 'tomarTodo'; id: number } | { o: 'dejar'; i: number }
   | { o: 'empujar'; r: number } | { o: 'rapido'; que: Necesidad } | { o: 'cambiarArma' }
   | { o: 'usar'; i: number } | { o: 'puerta'; id: number } | { o: 'revivir'; salida?: Punto | null }
+  | { o: 'decir'; texto: string }
   | { o: 'subir'; id: number } | { o: 'bajar' } | { o: 'choque'; f: number }
   | { o: 'auto'; id: number; que: QueAuto } | { o: 'fabricar'; id: string } | { o: 'mejorar'; h: Habilidad } | { o: 'desvestir'; parte: Parte };
 
@@ -73,6 +75,7 @@ export type Suceso =
   | { s: 'sangre'; x: number; z: number; r: number; fuerte: boolean; id: number; queda: number; sorpresa: boolean; de: string }
   | { s: 'empujon'; id: number; r: number } | { s: 'muerte'; id: number; x: number; z: number }
   | { s: 'golpe'; id: string } | { s: 'mordida'; id: string; x: number; z: number; r: number } | { s: 'aviso'; texto: string; para?: string; clase?: 'bien' | 'mal' }
+  | { s: 'charla'; texto: string; /** quién lo escribió; sin esto, es un aviso de quién entra o sale */ n?: string; id?: string }
   | { s: 'mision'; id: string } | { s: 'gemido'; x: number; z: number } | { s: 'rompe'; id: string }
   | { s: 'puerta'; x: number; z: number; que: 'abre' | 'cierra' | 'golpe' | 'rompe' }
   | { s: 'choque'; id: string; x: number; z: number; f: number } | { s: 'atropello'; id: string; x: number; z: number } | { s: 'puertaAuto'; x: number; z: number }
@@ -120,7 +123,9 @@ export class Mundo {
   private limpieza = new Map<string, number>();
   private aguantan = new Map<number, number>();   // cuánto le falta a cada puerta golpeada para romperse
 
-  constructor(readonly ciudad: Ciudad, semilla = 1) {
+  private turnos = new Turnos();
+
+  constructor(readonly ciudad: Ciudad, semilla = 1, readonly cupo = MAX_JUGADORES) {
     this.r = crearAzar(semilla);
     ciudad.reiniciarPuertas();
     ciudad.reponerAutos();
@@ -129,10 +134,10 @@ export class Mundo {
 
   // ---------- jugadores
   sumar(id: string, nombre: string, modelo: number, donde?: Punto | null) {
-    if (this.jugadores.size >= MAX_JUGADORES || this.jugadores.has(id)) return null;
+    if (this.jugadores.size >= this.cupo || this.jugadores.has(id)) return null;
     const salida = this.salidaValida(donde), p = this.puntoDeSalida(salida);
     const j: Jugador = {
-      id, nombre: String(nombre).slice(0, 16) || 'Alguien', modelo: Math.abs(Math.trunc(modelo) || 0) % MODELOS.length, ...p, r: 0, anim: 'quieto', luz: false,
+      id, nombre: limpiarTexto(nombre, 16) || 'Alguien', modelo: Math.abs(Math.trunc(modelo) || 0) % MODELOS.length, ...p, r: 0, anim: 'quieto', luz: false,
       ...nuevoCuerpo(),
       vida: 100, hambre: 80, sed: 75, aguante: 100, sangra: false, muerto: false, matados: 0,
       mochila: [], arma: -1,   // se arranca sin nada: a mano limpia
@@ -140,17 +145,26 @@ export class Mundo {
       salida,
       auto: -1,
     };
-    this.jugadores.set(id, j); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} llegó a la ${salida ? 'ciudad' : 'plaza'}` });
+    this.jugadores.set(id, j); this.sucesos.push({ s: 'charla', texto: `${j.nombre} se conectó` });
     return j;
   }
   presentes(): Presente[] {
     return [...this.jugadores.values()].filter((j) => !j.muerto).map((j) => ({ n: j.nombre, x: redondo(j.x), z: redondo(j.z) }));
   }
-  sacar(id: string) {
+  /** Con `vuelve` se lleva sus cosas, para seguir después con `volver`. Si no, quedan en un bolso. */
+  sacar(id: string, vuelve = false) {
     const j = this.jugadores.get(id); if (!j) return;
     this.bajar(j);
-    if (!j.muerto) this.soltarBolso(j);
-    this.jugadores.delete(id); this.rutas.delete(id); this.sucesos.push({ s: 'aviso', texto: `${j.nombre} se fue` });
+    if (!j.muerto && !vuelve) this.soltarBolso(j);
+    this.jugadores.delete(id); this.rutas.delete(id); this.turnos.olvidar(id); this.sucesos.push({ s: 'charla', texto: `${j.nombre} se desconectó` });
+  }
+  /** Alguien que ya había jugado sigue donde quedó, como estaba. */
+  volver(id: string, antes: Jugador, nombre: string, modelo: number) {
+    const j = this.sumar(id, nombre, modelo);
+    if (!j) return null;
+    const p = this.ciudad.entra(antes.x, antes.z) ? antes : this.ciudad.libreCerca(antes.x, antes.z);
+    // unos segundos sin que lo muerdan: puede haber alguno justo ahí y todavía está cargando
+    return Object.assign(j, antes, { id, nombre: j.nombre, modelo: j.modelo, x: p.x, z: p.z, anim: 'quieto', auto: -1, saqueo: null, abierto: -1, tarea: null, gracia: 4 });
   }
   /** Lo elegido puede venir de otra computadora: se acomoda a un lugar pisable, y si no hay ninguno cerca vale la plaza. */
   private salidaValida(q?: Punto | null): Punto | null {
@@ -195,6 +209,7 @@ export class Mundo {
 
   orden(id: string, q: Orden) {
     const j = this.jugadores.get(id); if (!j || !q || typeof q !== 'object') return;
+    if (q.o === 'decir') { this.decir(j, q.texto); return; }   // también se puede escribir caído
     if (j.muerto) { if (q.o === 'revivir') { j.salida = this.otroLado(j, q.salida); this.revivir(j); } return; }
     if (j.auto >= 0 && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar'].includes(q.o)) return;   // manejando, las manos en el volante
     switch (q.o) {
@@ -223,6 +238,20 @@ export class Mundo {
       case 'rapido': if (NECESIDADES.includes(q.que)) this.usarRapido(j, q.que); break;
       case 'cambiarArma': this.cambiarArma(j); break;
     }
+  }
+  private get segundos() { return (this.dia * 24 + this.hora) * SEGUNDOS_POR_HORA; }
+  private decir(j: Jugador, dicho: string) {
+    const texto = limpiarTexto(dicho);
+    if (!texto) return;
+    if (!this.turnos.puede(j.id, this.segundos)) { this.avisar(j, 'Esperá un poco para escribir de nuevo', 'mal'); return; }
+    this.sucesos.push({ s: 'charla', texto, n: j.nombre, id: j.id });
+  }
+  /** Para un servidor que no se apaga: vuelve a haber cosas donde no hay nadie cerca, y se juntan los bolsos viejos. */
+  renovar() {
+    const lejos = (p: Punto) => [...this.jugadores.values()].every((j) => Math.hypot(j.x - p.x, j.z - p.z) > 60);
+    for (const id of [...this.contenidos.keys()]) if (lejos(this.ciudad.saqueables[id])) this.contenidos.delete(id);
+    const bolsos = [...this.sueltos.values()].filter((b) => !b.tipo && lejos(b));
+    for (const b of bolsos.slice(0, Math.max(0, bolsos.length - 150))) this.sueltos.delete(b.id);
   }
   private moverPuerta(j: Jugador, id: number) {
     const p = this.ciudad.puertas[id], estado = this.ciudad.estadoPuerta(id);
@@ -468,6 +497,7 @@ export class Mundo {
       : !rueda(a) ? 'Le falta una rueda: así no se mueve' : a.nafta <= 0 ? 'No tiene nafta: cargale un bidón' : '';
     if (no) this.avisar(j, no, 'mal');
   }
+  bajarDelAuto(id: string) { const j = this.jugadores.get(id); if (j) this.bajar(j); }
   private bajar(j: Jugador) {
     const a = this.autos.get(j.auto);
     j.auto = -1;

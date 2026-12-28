@@ -1,0 +1,21 @@
+/* La lista de servidores del menú. */
+#servidores-boton { display: flex; justify-content: space-between; gap: .6rem; }
+#servidores-cuantos { font-weight: 400; color: #b4d18f; white-space: nowrap; }
+#servidores { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px)); background: rgba(10, 11, 12, .82); }
+#servidores .cuadro { width: min(38rem, 100%); max-height: 100%; display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.2rem 1.2rem; background: #18191b; border: 1px solid var(--linea); border-radius: 3px; }
+#servidores header { display: flex; align-items: center; }
+#servidores h2 { margin: 0; flex: 1; font: 700 1.7rem/1 var(--angosta); }
+#servidores-cerrar { width: 44px; height: 44px; padding: 11px; }
+#servidores-lista { overflow: auto; display: grid; gap: .5rem; min-height: 5rem; align-content: start; touch-action: pan-y; }
+#servidores article { display: flex; align-items: center; gap: 1rem; padding: .8rem .9rem; background: rgba(255, 255, 255, .05); border: 1px solid var(--linea); border-radius: 3px; }
+#servidores article div { flex: 1; min-width: 0; display: grid; gap: .15rem; }
+#servidores article b { font: 600 1.2rem/1.2 var(--angosta); }
+#servidores article small { color: var(--tenue); font-size: .88rem; }
+#servidores article span { font-size: .95rem; color: var(--tenue); font-variant-numeric: tabular-nums; }
+#servidores article span::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .4rem; border-radius: 50%; background: currentColor; }
+#servidores article .hay { color: #b4d18f; }
+#servidores-aviso { margin: 0; color: var(--oro); }
+#servidores-aviso:empty { display: none; }
+@media (max-height: 30rem) and (orientation: landscape) {
+  .tactil #menu #servidores-boton { grid-area: 6 / 1 / 7 / 3; }
+}

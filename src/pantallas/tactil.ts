@@ -107,6 +107,11 @@ export class Tactil {
       this.alTocar(b, () => tecla(code));
       zona.append(b);
     }
+    // el chat, al levantar el dedo: antes de eso el iPhone no deja abrir el teclado
+    const charla = boton('t-charla', 'charla', 'Escribir en el chat');
+    charla.addEventListener('pointerdown', (e) => e.preventDefault());
+    charla.addEventListener('pointerup', () => tecla('Enter'));
+    zona.append(charla);
     // los pedales se mantienen apretados, como la W y la S
     for (const [id, dibujo, nombre, code] of [['t-acelera', 'sube', 'Acelerar', 'KeyW'], ['t-frena', 'baja', 'Frenar o marcha atrás', 'KeyS']]) {
       const b = boton(id, dibujo, nombre);

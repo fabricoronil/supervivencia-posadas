@@ -4,6 +4,8 @@ import { Mundo, PASOS_POR_SEGUNDO, type Foto, type Orden, type Punto, type Suces
 
 export interface Partida {
   readonly yo: string; readonly codigo: string | null;
+  /** El nombre del servidor, si se juega en uno. */
+  readonly servidor?: string;
   mover(x: number, z: number, r: number, anim: string, luz: boolean): void;
   orden(o: Orden): void;
   alFoto: (f: Foto) => void; alCortar: (motivo: string) => void;

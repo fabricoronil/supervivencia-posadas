@@ -23,6 +23,7 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
 - Ver cambiar el tiempo: nubes, lluvia con truenos y bruma al amanecer, con sus sonidos.
 - Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
+- Entrar a un servidor en línea, con chat, y al volver seguir donde quedaste.
 - Jugar en línea hasta 8 personas, cada una desde su computadora o su celular, mezclados.
 
 ## Cómo correrlo en tu computadora
@@ -59,6 +60,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | En auto | W acelerar · S frenar y marcha atrás · A y D doblar · espacio: freno |
 | F | prender y apagar la linterna (en auto, los faros) |
 | M | mapa grande |
+| Enter | escribir en el chat, jugando con otros |
 | N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
 | Clic derecho, mantener y arrastrar (touchpad: dos dedos) | girar la cámara en 360° e inclinarla; tiene un tope para que nunca se vea desde más arriba |
@@ -93,6 +95,18 @@ En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone,
 ## Elegir dónde aparecer
 
 Elegís vos: **Al azar** o **Elegir en el mapa**. Si tocás Jugar sin haber elegido, te pregunta antes de empezar; cada partida se elige de nuevo. En el mapa, marcá un punto. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. Al morir se aparece siempre en otro lado, a más de 120 metros: al azar o donde marques.
+
+## Servidores en línea
+
+En el menú, **Servidores en línea** muestra los que están prendidos y cuántos hay conectados en cada uno. Se busca por nombre y se toca **Entrar**. Por ahora hay uno, el principal, para 16 personas.
+
+- **Chat:** `Enter` (en el celular, el botón del globito). Avisa quién se conecta y quién se va. También anda en las partidas con código.
+- **Al volver aparecés donde quedaste**, con tu mochila y tu salud. Te reconoce por el navegador, no por el nombre: desde otra computadora empezás de nuevo. Si te fuiste muerto, volvés a elegir el lugar.
+- El mundo es de todos y no se frena mientras haya alguien. Si queda vacío 10 minutos, arranca uno nuevo (cada uno conserva lo suyo).
+
+**Probarlo en tu computadora:** `npm run servidor` en una terminal y `npm run jugar` en otra.
+
+**Dejarlo prendido en internet:** hace falta una máquina con Node 22 o más y una dirección con `https`. Se arma con `npm run construir-servidor`, se copian `dist-servidor/servidor.mjs` y `public/mapa/posadas.json`, y se deja andando con `servidor/instalar/tierra-colorada.service`, detrás de un proxy. Después se escribe la dirección en `.env.production` (`VITE_SERVIDOR=https://…`) y se publica la página. Lleno usa unos 50 MB de memoria y 4 Mbit/s. Si un cambio sube `VERSION`, hay que actualizar el servidor y la página juntos.
 
 ## Cómo jugar con otros
 
@@ -150,6 +164,8 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Golpes, zombis y quejidos grabados | `herramientas/armar-sonidos.py` arma el archivo; `src/pantallas/grabados.ts` lo toca |
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
+| El servidor | `servidor/` (`sala.ts` lleva la partida, `principal.ts` atiende la red) |
+| El chat y la lista de servidores | `src/pantallas/charla.ts` y `servidores.ts` |
 | Modelos, texturas y mapa ya listos | `public/` |
 
 Las **reglas** no saben nada del **dibujo**. Por eso se puede cambiar cómo se ve (por ejemplo, pasar a primera persona) sin tocar cómo se juega.
