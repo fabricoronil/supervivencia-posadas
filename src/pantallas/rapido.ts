@@ -32,8 +32,6 @@ export class Rapido {
     this.caja.id = 'rapido';
     for (const [id, code, dibujo, nombre] of BOTONES) this.caja.append(this.boton(id, code, dibujo, nombre));
     $('hud').append(this.caja, this.boton('t-empujar', 'KeyR', 'mano', 'Empujar'));
-    // en la computadora, el clic derecho también empuja
-    $('lienzo').addEventListener('pointerdown', (e) => { if (e.button === 2 && e.pointerType === 'mouse') this.mandar('KeyR'); });
   }
   private mandar(code: string) {
     dispatchEvent(new KeyboardEvent('keydown', { code }));

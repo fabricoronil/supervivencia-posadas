@@ -155,6 +155,22 @@ export class Vecinos {
   en(x: number, z: number) { return this.g[Math.floor(z - this.c.z0) * this.w + Math.floor(x - this.c.x0)] ?? -1; }
 }
 
+type Plano = (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => void;
+/** Cómo se ve por dentro cuando se corta a la cintura: el espesor de las paredes, su cara de adentro y el piso. */
+export function seccion(m: Malla, p: number[], plano: Plano) {
+  const GRUESO = 0.2, CANTO: RGB = [0.74, 0.71, 0.65], CARA: RGB = [0.5, 0.47, 0.43], PISO: RGB = [0.34, 0.32, 0.3], NADA = [0, 0, 0, 0] as const;
+  obra.seccion = true;
+  for (let i = 0; i < p.length; i += 2) {
+    const l = Lado.entre(p[i], p[i + 1], p[(i + 2) % p.length], p[(i + 3) % p.length]);
+    if (!(l.largo > 0.05)) continue;
+    // la altura de verdad la pone la placa de video: acá alcanza con que sea más de medio metro
+    m.cuadro([l.p(0, 1, 0.07), l.p(l.largo, 1, 0.07), l.p(l.largo, 1, -GRUESO), l.p(0, 1, -GRUESO)], [0, 1, 0], NADA, CANTO);
+    m.cuadro([l.p(0, 0, -GRUESO), l.p(l.largo, 0, -GRUESO), l.p(l.largo, 1, -GRUESO), l.p(0, 1, -GRUESO)], [-l.nx, 0, -l.nz], NADA, CARA);
+  }
+  plano(m, p, 0.05, PISO, (x, z) => [x / 5, z / 5]);
+  obra.seccion = false;
+}
+
 export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => void) {
   const vecinos = new Vecinos(ciudad), tanques: { x: number; y: number; z: number; dato: number }[] = [], franjas: [Lado, number][] = [], blanco = atlas.en('blanco'), lista = ciudad.mapa.edificios;
   lista.forEach((e, k) => {
@@ -183,6 +199,7 @@ export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: 
       if (esFrente) franjas.push([l, Math.min(calle, aire2) < 9.5 ? Math.min(calle, aire2) : 1.6]);
       if (l.largo > 1.7) { if (esFrente) frente?.(o, l); else if (aire2 > 3) fondo(o, l, desde); }
     }
+    seccion(capas.revoque.en(cx, cz), p, plano);
     // --- techo
     const gx = b.ux, gz = b.uz, uvEn = (m: number) => (x: number, z: number): [number, number] => [((x - b.cx) * gx + (z - b.cz) * gz) / m, (-(x - b.cx) * gz + (z - b.cz) * gx) / m];
     if (dosAguas) {

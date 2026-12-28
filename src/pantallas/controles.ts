@@ -30,10 +30,22 @@ export const CONTROLES: Control[] = [
   { hace: 'mapa grande', teclas: ['KeyM'], tactil: 'Tocar el mapita' },
   { hace: 'marcar un lugar', teclas: [], tactil: 'Tocar el mapa grande' },
   { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '{girar}' },
+  { hace: 'girar e inclinar la cámara', teclas: [], tactil: 'Dos dedos a la derecha' },
   { hace: 'acercar o alejar', teclas: [], tactil: 'Pellizcar a la derecha' },
   { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '{pausa}' },
   { hace: 'gráficos y FPS', teclas: ['KeyP'], tactil: '{pausa} y Gráficos' },
 ];
+
+/**
+ * ¿Esto lo mandó un touchpad (o un mouse táctil) y no una rueda? El navegador no lo dice. Una rueda va solo para arriba y
+ * para abajo y avanza de a escalones de 120; en Mac, además, manda números con decimales.
+ */
+export function esTouchpad(e: { deltaX: number; deltaY: number; deltaMode: number; shiftKey?: boolean }) {
+  if (e.deltaMode !== 0) return false;
+  if (e.deltaX !== 0) return !e.shiftKey;   // con Shift, la rueda común va de costado
+  const escalones = (e as { wheelDeltaY?: number }).wheelDeltaY;
+  return escalones !== undefined && escalones % 120 !== 0 && Number.isInteger(e.deltaY);
+}
 
 export const RADIO = 52;             // píxeles del centro al borde de la palanca
 const MUERTA = 9;                    // menos que esto es el temblor del dedo
