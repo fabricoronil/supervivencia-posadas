@@ -142,6 +142,8 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Minimapa y mapa grande | `src/pantallas/mapas.ts`; cómo se pinta la ciudad, en `cartografia.ts` |
 | Los dibujitos de la interfaz (cosas, botones, comercios) | `src/pantallas/iconos.ts` |
 | Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
+| La banda sonora | las notas, en `herramientas/partitura.js`; se graba con `node herramientas/armar-musica.mjs` y la hace sonar `src/pantallas/musica.ts` |
+| Golpes, zombis y quejidos grabados | `herramientas/armar-sonidos.py` arma el archivo; `src/pantallas/grabados.ts` lo toca |
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
 | Modelos, texturas y mapa ya listos | `public/` |
@@ -224,6 +226,8 @@ La lista está en [PENDIENTES.md](PENDIENTES.md).
 - **Árboles:** mapa de copas de Meta y World Resources Institute, CC BY 4.0.
 - **Personas y zombis:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT. La versión zombi, los golpes y las caídas se hicieron para este juego.
 - **Texturas y objetos:** [Poly Haven](https://polyhaven.com), licencia CC0.
-- Los frentes, los árboles, la sangre y los sonidos se generan por código.
+- **Golpes, zombis y quejidos:** grabaciones de OpenGameArt, licencia CC0 (la lista, en [LICENCIAS.md](LICENCIAS.md)).
+- **Banda sonora:** propia, escrita para este juego.
+- Los frentes, los árboles, la sangre y los demás sonidos se generan por código.
 
 Los comercios aparecen sin su nombre real ("Farmacia", "Almacén"). **Es real:** el trazado de las calles, el contorno, el lugar y la altura aproximada de los edificios, dónde hay árboles, semáforos, sendas y calles de una mano. **Es inventado:** el color, las ventanas y el estilo de casi todos los frentes, que se sortean según el tipo de edificio. Solo la Catedral, la Casa de Gobierno y lo que figura en `correcciones.json` se hicieron mirando fotos.

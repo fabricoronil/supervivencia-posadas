@@ -10,6 +10,10 @@
 | Ropa de otros colores, manchas, gorras, sombreros y mochilas de los personajes | Propias, hechas al cargar (`src/dibujo/ropa.ts`) | Del juego |
 | `public/texturas/` de pasto, tierra, asfalto, hormigón, adoquín y cemento | Propias, pintadas con `herramientas/pintar-suelo.py` | Del juego |
 | El resto de `public/modelos/` y `public/texturas/` | Poly Haven | CC0 |
+| `public/sonidos/menu.m4a`, `calle.m4a`, `caza.m4a` (banda sonora) | Propias, escritas en `herramientas/partitura.js` | Del juego |
+| `public/sonidos/voces.m4a`, zombis | OpenGameArt: [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) y [Undead moans](https://opengameart.org/content/undead-moans) | CC0 |
+| `public/sonidos/voces.m4a`, golpes | OpenGameArt: [37 hits/punches](https://opengameart.org/content/37-hitspunches) | CC0 |
+| `public/sonidos/voces.m4a`, quejidos | OpenGameArt: [grunts of male death and pain](https://opengameart.org/content/grunts-male-death-and-pain) y [Female hurt grunts & groans](https://opengameart.org/content/female-hurt-grunts-groans) | CC0 |
 | `public/letras/` | Barlow y Barlow Condensed, de Jeremy Tribby | SIL Open Font License 1.1 (en `public/letras/OFL.txt`) |
 | Dibujos de la interfaz y del mapa (`src/pantallas/iconos.ts`, `cartografia.ts`) | Propios | Del juego |
 | Babylon.js | babylonjs.com | Apache 2.0 |

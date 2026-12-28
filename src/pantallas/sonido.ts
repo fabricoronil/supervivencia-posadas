@@ -1,23 +1,59 @@
 import type { Clima } from '../reglas/clima';
+import { MODELOS } from '../reglas/mundo';
 import { Ambiente } from './ambiente';
-/** Sonidos armados por código (no hay archivos de audio). Arranca recién cuando el jugador toca "Jugar". */
+import { Grabados } from './grabados';
+import { Musica } from './musica';
+const vozDe = (id: number) => 0.8 + ((id * 7) % 10) * 0.032;   // de grave a casi normal
+
+/** Golpes y voces grabados (`grabados.ts`); lo demás se arma por código. Arranca con el menú; si el navegador no deja sonar todavía, con el primer toque o tecla. */
 export class Sonido {
   private c: AudioContext | null = null; private g!: GainNode; private ruidoB!: AudioBuffer; private ambiente!: Ambiente; si = localStorage.getItem('sonido') !== 'no';
+  private banda!: Musica;
+  private volumenBanda!: GainNode;
+  private vivo = false;
+  private voces!: Grabados;
+  private proximaQueja = 3;
+  private ultimoDolor = -1;
+  musica = localStorage.getItem('musica') !== 'no';
+  /** Para la música: cuánto peligro hay cerca (de 0 a 1) y si uno está muerto. */
+  riesgo = 0;
+  caido = false;
   private mojado = 0; private pie = 1; private arrastrado = 0;
   /** `otro` sirve para las pruebas: arma los sonidos en un archivo, sin parlantes. */
   arrancar(otro?: AudioContext) {
-    if (this.c) return; const c = (this.c = otro ?? new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0;
+    if (this.c) { this.despertar(); return; } const c = (this.c = otro ?? new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0;
     const tope = c.createDynamicsCompressor(), final = c.createGain(); final.gain.value = 0.7; this.g.connect(tope).connect(final).connect(c.destination);   // para que muchos juntos no saturen
     this.ruidoB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.ambiente = new Ambiente(c, this.g, this.ruidoB);
+    this.voces = new Grabados(c, this.g);
+    this.voces.cargar().catch((e) => console.warn('Sin grabaciones, quedan los sonidos por código', e));
+    // la música va aparte de los demás sonidos, para no aplastarlos
+    this.volumenBanda = c.createGain();
+    this.volumenBanda.gain.value = 0.5;
+    this.volumenBanda.connect(c.destination);
+    this.banda = new Musica(c, this.volumenBanda);
+    this.banda.prender(this.si && this.musica);
+    this.vivo = !otro;
+    if (!otro) for (const q of ['pointerup', 'keydown']) addEventListener(q, () => this.despertar());
     // con el juego tapado no suena
     if (!otro) document.addEventListener('visibilitychange', () => void (document.hidden ? c.suspend() : c.resume()));
   }
   /** Los celulares cortan el sonido al recibir una llamada o cambiar de aplicación: con el próximo toque vuelve. */
   despertar() { if (this.c && this.c.state !== 'running') void this.c.resume(); }
-  alternar() { this.si = !this.si; localStorage.setItem('sonido', this.si ? 'si' : 'no'); if (this.c) this.g.gain.value = this.si ? 0.5 : 0; return this.si; }
+  alternar() { this.si = !this.si; localStorage.setItem('sonido', this.si ? 'si' : 'no'); if (this.c) { this.g.gain.value = this.si ? 0.5 : 0; this.banda.prender(this.si && this.musica); } return this.si; }
+  /** Si estaba todo en silencio, prender la música también prende el sonido. */
+  alternarMusica() {
+    this.musica = !(this.si && this.musica);
+    localStorage.setItem('musica', this.musica ? 'si' : 'no');
+    if (!this.si) this.alternar();
+    if (this.c) this.banda.prender(this.musica);
+  }
   /** El fondo de cada cuadro: `n` es la oscuridad; sin clima, es el menú. */
-  cielo(n: number, k: Clima | null, dt: number) { if (!this.c) return; this.mojado = k?.lluvia ?? 0; this.ambiente.seguir(n, k, dt); }
+  cielo(n: number, k: Clima | null, dt: number) {
+    if (!this.c || (this.vivo && this.c.state !== 'running')) return;   // parado, lo que se anote sonaría todo junto al volver
+    this.mojado = k?.lluvia ?? 0; this.ambiente.seguir(n, k, dt);
+    if (this.si && this.musica) this.banda.seguir(!k || this.caido, n, this.riesgo, dt);
+  }
   trueno() { if (this.c && this.si) this.ambiente.trueno(); }
   /** De qué lado y con cuánta fuerza llega lo que suena en el piso, mirado desde la cámara. */
   private desde(lado: number) { if (!lado) return this.g; const p = this.c!.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, lado)); p.connect(this.g); return p; }
@@ -44,18 +80,46 @@ export class Sonido {
     if (cerca >= 13) { this.arrastrado = 0.3; return; }
     this.arrastrado = 0.4 + Math.random() * 0.35; this.soplo('bandpass', 700, 0.7 * (1 - cerca / 13), 0.24, 320, lado);
   }
-  swing(v = 1) { this.soplo('bandpass', 500, 0.2 * v, 0.18, 1600); }
-  impacto(v: number, fuerte: boolean) { this.tono('sine', 150, 45, 0.7 * v, 0.16); this.soplo('lowpass', fuerte ? 1500 : 900, 0.55 * v, fuerte ? 0.26 : 0.14, 200); this.soplo('highpass', 3200, 0.22 * v, 0.035); if (fuerte) this.soplo('bandpass', 1900, 0.3 * v, 0.06, 900, 0, 0.05); }
+  /** Uno o dos de los que andan cerca se quejan cada tanto. Cada zombi tiene su voz, siempre la misma. */
+  quejas(zombis: Iterable<{ id: number; x: number; z: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
+    if (!this.c || (this.proximaQueja -= dt) > 0) return;
+    const cerca = [...zombis].filter((q) => !q.muerto && Math.hypot(q.x - x, q.z - z) < 24);
+    this.proximaQueja = (2.2 + Math.random() * 4.5) / Math.min(2, 1 + cerca.length / 8);
+    const q = cerca[Math.floor(Math.random() * cerca.length)];
+    if (!q) return;
+    const d = Math.hypot(q.x - x, q.z - z), lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 14;
+    this.voces.tocar(d < 5 && Math.random() < 0.5 ? 'ataque' : 'queja', 0.75 * (1 - d / 26), lado, vozDe(q.id));
+  }
+  swing(v = 1) { this.soplo('bandpass', 420, 0.3 * v, 0.2, 1500); this.soplo('highpass', 2200, 0.05 * v, 0.12, 3800, 0, 0.04); }
+  /** El golpe que llega al cuerpo: la trompada, el peso abajo y el quejido del zombi. */
+  impacto(v: number, fuerte: boolean, lado = 0, id = 0) {
+    if (!this.voces?.tocar(fuerte ? 'golpeFuerte' : 'golpe', v, lado, fuerte ? 0.92 : 1)) { this.golpeArmado(v, fuerte); return; }
+    this.tono('sine', 105, 42, (fuerte ? 0.5 : 0.28) * v, 0.14);
+    if (fuerte) this.soplo('bandpass', 1500, 0.4 * v, 0.16, 500, lado, 0.04);   // lo húmedo
+    else if (Math.random() < 0.7) this.voces.tocar('dolorZombi', 0.75 * v, lado, vozDe(id), 0.07);
+  }
+  private golpeArmado(v: number, fuerte: boolean) { this.tono('sine', 150, 45, 0.7 * v, 0.16); this.soplo('lowpass', fuerte ? 1500 : 900, 0.55 * v, fuerte ? 0.26 : 0.14, 200); this.soplo('highpass', 3200, 0.22 * v, 0.035); if (fuerte) this.soplo('bandpass', 1900, 0.3 * v, 0.06, 900, 0, 0.05); }
+  /** Acaba de ver a alguien. */
   gemido(v: number, lado = 0) {
+    if (this.voces?.tocar('ataque', 0.85 * v, lado, 0.85 + Math.random() * 0.2)) return;
     const f = 68 + Math.random() * 55, q = Math.random();
     if (q < 0.45) this.garganta(f, f * 0.72, 0.34 * v, 0.9 + Math.random() * 0.8, 420 + Math.random() * 200, lado, 7);        // quejido
     else if (q < 0.8) this.garganta(f * 1.2, f * 0.9, 0.3 * v, 0.6 + Math.random() * 0.4, 700 + Math.random() * 300, lado, 29);  // gruñido
     else this.soplo('bandpass', 1300, 1.1 * v, 0.7, 500, lado);                                                               // bufido
   }
   /** El zombi que alcanza a morder. */
-  mordida() { this.garganta(130, 75, 0.45, 0.45, 750, 0, 34); }
-  muerte(v: number, lado = 0) { this.garganta(95, 38, 0.36 * v, 0.8, 380, lado, 15); this.soplo('lowpass', 420, 0.5 * v, 0.2, 90, lado, 0.45); }
-  dolor() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
+  mordida() { if (this.voces?.tocar('ataque', 0.9, 0, 0.9)) { this.voces.tocar('golpe', 0.6, 0, 0.85, 0.05); return; } this.garganta(130, 75, 0.45, 0.45, 750, 0, 34); }
+  muerte(v: number, lado = 0, id = 0) { if (this.voces?.tocar('muerteZombi', 0.85 * v, lado, vozDe(id) * 0.88, 0.05)) { this.soplo('lowpass', 420, 0.6 * v, 0.2, 90, lado, 0.6); return; } this.garganta(95, 38, 0.36 * v, 0.8, 380, lado, 15); this.soplo('lowpass', 420, 0.5 * v, 0.2, 90, lado, 0.45); }
+  /** El quejido de una persona lastimada. `modelo` es el personaje: cada uno tiene su voz. */
+  dolor(modelo: number, muere = false, v = 1, lado = 0) {
+    const c = this.c;
+    if (!c || (!muere && c.currentTime - this.ultimoDolor < 0.45)) return;
+    this.ultimoDolor = c.currentTime;
+    const ella = MODELOS[modelo] === 'rosa' || MODELOS[modelo] === 'violeta', tono = [1, 1.03, 0.93, 0.95, 1.07, 0.87][modelo] ?? 1;
+    const grupo = ella ? (muere ? 'mujerMuere' : 'mujer') : (muere ? 'hombreMuere' : 'hombre');
+    if (!this.voces.tocar(grupo, 0.95 * v, lado, tono, 0.06) && v > 0.5) this.dolorArmado();
+  }
+  private dolorArmado() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
   revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
   puerta(v: number, que: 'abre' | 'cierra' | 'golpe' | 'rompe') {
     if (que === 'abre') { this.tono('sawtooth', 190, 320, 0.05 * v, 0.3); this.soplo('bandpass', 700, 0.12 * v, 0.2); }
