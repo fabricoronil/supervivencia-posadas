@@ -22,7 +22,7 @@ import { dibujarMueble } from './muebles';
 
 const PISO = 0.056, ALTO_PUERTA = 2.1, VISTA = 24, OLVIDO = 46;   // metros
 type Suelo = 'madera' | 'ceramica' | 'mosaico';
-const SUELO: Record<Uso, Suelo> = { living: 'madera', dormitorio: 'madera', ambiente: 'madera', cocina: 'ceramica', banio: 'ceramica', deposito: 'mosaico', salon: 'mosaico', bar: 'mosaico', recepcion: 'mosaico', consultorio: 'ceramica', oficina: 'madera', calabozo: 'mosaico', nave: 'mosaico' };
+const SUELO: Record<Uso, Suelo> = { living: 'madera', dormitorio: 'madera', ambiente: 'madera', cocina: 'ceramica', banio: 'ceramica', deposito: 'mosaico', salon: 'mosaico', bar: 'mosaico', recepcion: 'mosaico', consultorio: 'ceramica', oficina: 'madera', calabozo: 'mosaico', nave: 'mosaico', guardia: 'mosaico', armeria: 'mosaico' };
 const PINTURA: RGB[] = [[0.93, 0.89, 0.79], [0.78, 0.86, 0.82], [0.93, 0.82, 0.72], [0.8, 0.84, 0.92], [0.93, 0.91, 0.87], [0.91, 0.85, 0.62]];
 const HOJAS: RGB[] = [[0.42, 0.25, 0.14], [0.2, 0.36, 0.3], [0.55, 0.18, 0.13], [0.23, 0.33, 0.5]], NADA = [0, 0, 0, 0] as const;
 

@@ -131,7 +131,7 @@ describe('aprender y construir', () => {
     m.orden('a', { o: 'mejorar', h: 'constructor' as never }); m.orden('a', { o: 'fabricar', id: 'x' }); m.orden('a', { o: 'desvestir', parte: 'x' as never });
   });
   it('todas las recetas usan cosas que se pueden encontrar o fabricar', () => {
-    const hay = new Set([...Object.values(BOTIN).flatMap((b) => b.cosas), ...RECETAS.flatMap((r) => (r.da ? [r.da.o] : []))]);
+    const hay = new Set([...Object.values(BOTIN).flatMap((b) => b.cosas), ...RECETAS.flatMap((r) => (r.da ? [r.da.o] : [])), 'tronco']);   // los troncos salen de los árboles
     for (const r of RECETAS) for (const o of [...r.pide.map((p) => p.o), ...(r.con ? [r.con] : [])]) expect(hay.has(o), `${r.id}: ${o}`).toBe(true);
   });
   it('fabricar gasta lo que pide, lleva tiempo y se corta al caminar', () => {

@@ -145,6 +145,7 @@ export class Mundo {
     this.r = crearAzar(semilla);
     ciudad.reiniciarPuertas();
     ciudad.reponerAutos();
+    ciudad.reponerArboles();
     for (const k of Object.keys(LUGARES) as IdLugar[]) this.lugares[k] = ciudad.lugar(LUGARES[k].osm);
   }
 
@@ -334,7 +335,7 @@ export class Mundo {
     if (esUnica(c)) l.splice(l.indexOf(c), 1); else restarCosa(l, o);
     sumarCosa(j.mochila, esUnica(c) ? { ...c, n: 1, uso } : { o, n: 1 });
     const enMano = j.mochila[j.arma];
-    if (arma && arma.dano > ((enMano && objeto(enMano.o).arma) || PUNOS).dano) {
+    if (arma && !(enMano && objeto(enMano.o).fuego) && arma.dano > ((enMano && objeto(enMano.o).arma) || PUNOS).dano) {
       j.arma = j.mochila.length - 1;
       this.avisar(j, `Empuñás: ${objeto(o).nombre}`, 'bien');
     }
@@ -359,6 +360,7 @@ export class Mundo {
   }
   usar(j: Jugador, i: number) {
     const c = j.mochila[i]; if (!c) return; const o = objeto(c.o);
+    if (this.sistemas.armas.usar(j, i)) return;
     if (c.o === 'nafta' && j.auto >= 0) { this.cargarNafta(j, i); return; }
     if (o.arma) { j.arma = j.arma === i ? -1 : i; return; }
     if (o.ropa) { this.vestir(j, i); return; }
@@ -456,6 +458,7 @@ export class Mundo {
   suceder(s: Suceso) { this.sucesos.push(s); }
   /** Un auto cerrado no se revisa: hay que abrirlo primero. */
   bajoLlave(j: Jugador, id: number) {
+    if (this.sistemas.armas.cerrado(j, id)) return true;
     const s = this.sueltos.has(id) ? undefined : this.ciudad.saqueables[id];
     if (s?.tipo !== 'auto') return false;
     const e = this.ciudad.autos.map((q) => this.autos.get(q.id) ?? q).find((q) => Math.hypot(q.x - s.x, q.z - s.z) < 3.6);
@@ -636,6 +639,7 @@ export class Mundo {
   }
 
   golpear(j: Jugador) {
+    if (this.sistemas.armas.disparar(j)) return;
     if (j.pausaGolpe > 0) return;
     const c = j.mochila[j.arma], a = (c && objeto(c.o).arma) || PUNOS;
     if (j.aguante < a.cansa) { this.avisar(j, 'Estás sin aire', 'mal'); return; }

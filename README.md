@@ -57,6 +57,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | E | revisar; otra vez, agarrar todo |
 | 1, 2, 3 | comer, tomar, curarse |
 | 4 | cambiar de arma |
+| H | recargar el arma de fuego (en el celular, el botón con la bala) |
 | I | mochila, ropa, salud, habilidades y fabricar: clic para usar o ponerse, clic derecho para dejar en el piso |
 | V | subir o bajar del auto que está al lado |
 | G | mirar el auto: abrirlo, nafta, ruedas y motor |

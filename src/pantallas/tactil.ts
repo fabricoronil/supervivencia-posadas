@@ -4,7 +4,7 @@
  * lo que ande con teclado anda también acá.
  */
 import './celular.css';
-import { CONTROLES, masCercano, palanca, RADIO } from './controles';
+import { CONTROLES, masCercano, palanca, paraEseLado, RADIO } from './controles';
 import { $ } from './hud';
 import { conIconos, icono } from './iconos';
 import { agrandar, noQuiere } from './pantalla';
@@ -67,10 +67,11 @@ export class Tactil {
   get mira() { return this.miraPega ?? this.miraVer; }
   get golpea() { return this.activo && (!!this.pega || performance.now() - this.toque < COLA); }
   /** Ya salió el golpe. Devuelve hacia dónde pegar, o null para pegar hacia donde ya se mira. */
-  golpear(yo: { x: number; z: number }, giro: number, alaVista: Iterable<{ x: number; z: number }>): number | null {
+  golpear(yo: { x: number; z: number }, giro: number, alaVista: Iterable<{ x: number; z: number }>, alcance?: number): number | null {
     this.toque = -Infinity;
-    if (this.mira !== null) return giro + this.mira;
-    const z = masCercano(yo.x, yo.z, alaVista);
+    // con un arma de fuego, el dedo es muy grueso para apuntar justo: si hay alguien para ese lado, va hacia él
+    if (this.mira !== null) return (alcance && paraEseLado(yo, giro + this.mira, alaVista, alcance)) || giro + this.mira;
+    const z = masCercano(yo.x, yo.z, alaVista, alcance);
     return z && Math.atan2(z.x - yo.x, z.z - yo.z);
   }
 
