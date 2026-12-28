@@ -101,6 +101,9 @@ export class Zombi3D {
   tendido = false;
   mx: number; mz: number; mr = 0; private r = 0; private clip = ''; private desde = 0; private largo = 0; private vel = 1; private bucle = true; private clipDe = 0; muerto = false; visto = true; private sacudon = 0; private cayo = 0;
   sacudir() { this.sacudon = 1; }
+  private alzado = 0;
+  /** Alguien lo lleva de los pies: quedan en el aire y la cabeza va por el piso. */
+  llevar(si: boolean) { const k = si ? 0.33 : 0; if (k !== this.alzado) { this.alzado = k; this.tendido = false; } }
   constructor(readonly id: number, readonly malla: InstancedMesh, private m: ModeloZombi, public x: number, public z: number) { this.mx = x; this.mz = z; this.malla.rotationQuaternion = new Quaternion(); }
   poner(n: string, vel: number, bucle: boolean, t: number) {
     if (n === this.clip) return; const c = this.m.clips[n]; this.clip = n; this.vel = vel; this.bucle = bucle; this.desde = t; this.clipDe = c.de; const N = c.a - c.de; this.largo = N / (FPS * vel);
@@ -118,8 +121,8 @@ export class Zombi3D {
     // al recibir un golpe se va para atrás; al caer, el envión lo arrastra un poco; al andar, se bambolea
     this.sacudon = Math.max(0, this.sacudon - dt * 4.5); if (this.muerto) this.cayo = Math.min(1, this.cayo + dt * 1.6);
     const s = Math.sin(this.sacudon * Math.PI), atras = s * 0.16 + (1 - (1 - this.cayo) ** 3) * 0.3, anda = this.clip === 'caminar' || this.clip === 'caminar2' || this.clip === 'brazos' || this.clip === 'encorvado';
-    this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05, this.z - Math.cos(this.r) * atras);
-    Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? 0 : -s * 0.3, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
+    this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05 + this.alzado * 1.1, this.z - Math.cos(this.r) * atras);
+    Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? (this.id % 2 ? -this.alzado : this.alzado) : -s * 0.3, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
     if (!this.bucle && t - this.desde > this.largo - 0.04) { const c = this.clipDe + Math.round(this.largo * FPS * this.vel); (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c - 1, c, 0, 0.0001); this.bucle = true; }
     this.tendido = this.muerto && this.bucle && this.cayo >= 1 && this.sacudon <= 0 && Math.hypot(this.mx - this.x, this.mz - this.z) < 0.02;
   }

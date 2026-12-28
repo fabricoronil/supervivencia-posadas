@@ -1,9 +1,9 @@
 import { Podrido } from '../dibujo/podrido';
 import type { Accion } from '../pantallas/acciones';
-import { CALLE, DENTRO, VERDE } from '../reglas/ciudad';
+import { DENTRO } from '../reglas/ciudad';
 import type { Foto } from '../reglas/mundo';
 import { cuantas } from '../reglas/objetos';
-import { ALCANCE, type FotoCuerpos } from '../reglas/sistemas/cuerpos';
+import { ALCANCE, esPasto, type FotoCuerpos } from '../reglas/sistemas/cuerpos';
 import type { Contexto, SucesoDeSistema, Vista } from './index';
 
 /** Los cuerpos: arrastrarlos, que huelan, quemarlos y enterrarlos. */
@@ -19,8 +19,9 @@ export class VistaCuerpos implements Vista {
     const antes = this.que;
     this.que = (mio as FotoCuerpos | undefined) ?? this.que;
     this.llevo = this.que.lleva.find(([q]) => q === this.c.partida?.yo)?.[1] ?? -1;
+    for (const z of this.c.horda.vivos.values()) if (z.muerto) z.llevar(this.que.lleva.some(([, k]) => k === z.id));
     for (const j of f.jugadores) { const p = this.c.gente.vivos.get(j.id); if (p) p.tira = this.que.lleva.some(([q]) => q === j.id); }
-    if (this.que.restos.length !== antes.restos.length || this.que.restos.some((r, i) => r.join() !== antes.restos[i]?.join())) this.podrido.poner(this.que.restos);
+    if (this.que !== antes) this.podrido.poner([...this.que.restos, ...this.que.fuegos.map(([x, z]) => [x, z, 1] as [number, number, number])]);   // abajo del fuego ya se va quemando el piso
     this.podrido.arder(this.que.fuegos);
   }
   suceso(s: SucesoDeSistema) { if (s.que === 'cae') this.c.sonido.caida(0.7 * this.c.vol(s.x, s.z)); }
@@ -57,11 +58,11 @@ export class VistaCuerpos implements Vista {
   private conEl(id: number): Accion[] {
     const z = this.c.horda.vivos.get(id), m = this.c.foto?.yo?.mochila ?? [];
     if (!z) return [];
-    const q = this.c.ciudad.en(z.mx, z.mz), l: Accion[] = [];
-    if (q & DENTRO) return l;
+    const l: Accion[] = [];
+    if (this.c.ciudad.en(z.mx, z.mz) & DENTRO) return l;
     const d = 5;
     if (cuantas(m, 'fosforos') || cuantas(m, 'nafta')) l.push({ id: `cuerpo ${id} quemar`, texto: 'Quemar el cuerpo', icono: 'fuego', d, aparte: true, hacer: () => this.c.hacer('cuerpos', 'quemar', id) });
-    if (q & VERDE && !(q & CALLE)) l.push({ id: `cuerpo ${id} enterrar`, texto: cuantas(m, 'pala') ? 'Enterrar el cuerpo' : 'Enterrar el cuerpo (te falta una pala)', icono: 'pala', d: d + 1, aparte: true, hacer: () => this.c.hacer('cuerpos', 'enterrar', id) });
+    if (esPasto(this.c.ciudad, z.mx, z.mz)) l.push({ id: `cuerpo ${id} enterrar`, texto: cuantas(m, 'pala') ? 'Enterrar el cuerpo' : 'Enterrar el cuerpo (te falta una pala)', icono: 'pala', d: d + 1, aparte: true, hacer: () => this.c.hacer('cuerpos', 'enterrar', id) });
     return l;
   }
   terminar() {

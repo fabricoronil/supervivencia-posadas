@@ -24,7 +24,7 @@ export class Animos {
     if (y.agonia < 0 && y.vida < 40) l.push(['vida', y.vida < 20 ? 'Al borde de la muerte' : 'Malherido', y.vida < 20]);
     if (y.sed < POCO) l.push(['sed', y.sed < CASI_NADA ? 'Deshidratado' : 'Con sed', y.sed < CASI_NADA]);
     if (y.hambre < POCO) l.push(['hambre', y.hambre < CASI_NADA ? 'Muerto de hambre' : 'Con hambre', y.hambre < CASI_NADA]);
-    if (y.aguante < 20) l.push(['aire', 'Sin aire', false]);
+    if (y.agonia < 0 && y.aguante < 20) l.push(['aire', 'Sin aire', false]);
     if (pesoDe(y.mochila) > y.carga * 0.85) l.push(['peso', 'Muy cargado', false]);
     const firma = JSON.stringify(l);
     if (firma === this.firma) return;

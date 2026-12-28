@@ -40,11 +40,11 @@ export class Posturas {
     };
     if (tirado) {   // una mano y después la otra, tirando del piso
       const paso = p.anda ? Math.sin(p.reloj * 3.4) * 0.22 : 0;
-      this.alcanzar(h, 'L', en('Head', 0.3 + paso, -0.2, 0), 0.9);
-      this.alcanzar(h, 'R', en('Head', 0.3 - paso, 0.2, 0), 0.9);
+      this.alcanzar(h, 'L', en('Head', 0.42 + paso, -0.2, 0), 0.9);
+      this.alcanzar(h, 'R', en('Head', 0.42 - paso, 0.2, 0), 0.9);
     } else if (p.tira) {
-      this.alcanzar(h, 'L', en('Pelvis', -0.4, -0.14, 0.02), 1);
-      this.alcanzar(h, 'R', en('Pelvis', -0.4, 0.14, 0.02), 1);
+      this.alcanzar(h, 'L', en('Pelvis', -0.42, -0.12, -0.28), 1);
+      this.alcanzar(h, 'R', en('Pelvis', -0.42, 0.12, -0.28), 1);
     } else if (p.toca) {
       const alto = p.toca === 'cabeza' ? 0.12 : p.toca === 'piernas' || p.toca === 'pies' ? -0.12 : 0.02;
       this.alcanzar(h, 'L', en(DONDE[p.toca], p.toca === 'brazos' ? 0.09 : 0.15, p.toca === 'torso' ? 0.04 : p.toca === 'cabeza' ? -0.1 : 0, alto), 0.85);

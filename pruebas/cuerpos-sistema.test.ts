@@ -1,12 +1,12 @@
 // Levantar cuerpos, el olor, la sangre en el piso y la agonía.
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CALLE, Ciudad, DENTRO, VERDE, type MapaCrudo } from '../src/reglas/ciudad';
+import { Ciudad, DENTRO, type MapaCrudo } from '../src/reglas/ciudad';
 import { guardar, restaurar } from '../src/reglas/guardado';
 import { CUERPOS, Mundo, type Jugador, type Zombi } from '../src/reglas/mundo';
 import { cuantas, type IdObjeto } from '../src/reglas/objetos';
 import { AGONIA, AYUDAR } from '../src/reglas/sistemas/agonia';
-import { ARDE, HUELE } from '../src/reglas/sistemas/cuerpos';
+import { ARDE, esPasto, HUELE } from '../src/reglas/sistemas/cuerpos';
 
 const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
 let m: Mundo, j: Jugador;
@@ -25,7 +25,7 @@ const adentro = (() => {
   throw new Error('no hay casas');
 })();
 const pasto = (() => {
-  for (let x = -300; x < 300; x += 3) for (let z = -300; z < 300; z += 3) if ([0, 1, 2, 3, 4].every((k) => { const q = ciudad.en(x + k, z); return q & VERDE && !(q & (CALLE | DENTRO)) && ciudad.entra(x + k, z); })) return { x: x + 1, z };
+  for (let x = -300; x < 300; x += 3) for (let z = -300; z < 300; z += 3) if ([0, 1, 2, 3, 4].every((k) => { return esPasto(ciudad, x + k, z) && ciudad.entra(x + k, z); })) return { x: x + 1, z };
   throw new Error('no hay pasto');
 })();
 const ir = (p: { x: number; z: number }) => { j.x = p.x; j.z = p.z; };

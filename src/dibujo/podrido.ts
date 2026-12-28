@@ -80,12 +80,13 @@ export class Podrido {
   private llama(i: number) {
     if (this.llamas[i]) return this.llamas[i];
     const fuego = this.sistema('llamas', 90), humo = this.sistema('humo del fuego', 60);
-    fuego.blendMode = ParticleSystem.BLENDMODE_ADD;
-    fuego.color1 = new Color4(1, 0.62, 0.16, 0.8);
-    fuego.color2 = new Color4(1, 0.3, 0.05, 0.7);
-    fuego.colorDead = new Color4(0.3, 0.02, 0, 0);
-    fuego.minSize = 0.2;
-    fuego.maxSize = 0.6;
+    fuego.color1 = new Color4(1, 0.72, 0.2, 0.75);   // sin sumarse a la luz del piso: de día no se vería
+    fuego.color2 = new Color4(1, 0.34, 0.04, 0.7);
+    fuego.colorDead = new Color4(0.45, 0.06, 0, 0);
+    fuego.minSize = 0.16;
+    fuego.maxSize = 0.5;
+    fuego.minScaleY = 1.2;
+    fuego.maxScaleY = 2.2;
     fuego.minLifeTime = 0.3;
     fuego.maxLifeTime = 0.9;
     humo.color1 = new Color4(0.1, 0.1, 0.1, 0.32);
@@ -138,18 +139,15 @@ export class Podrido {
     }
     if (this.tumba) return this.tumba;
     const tierra = new StandardMaterial('tierra removida', e), madera = new StandardMaterial('cruz', e), r = crearAzar(5);
-    tierra.diffuseColor.set(0.42, 0.17, 0.09);
+    tierra.diffuseColor.set(0.23, 0.095, 0.05);
     madera.diffuseColor.set(0.4, 0.28, 0.16);
     for (const m of [tierra, madera]) { m.specularColor.set(0, 0, 0); m.maxSimultaneousLights = 5; }
     const partes: Mesh[] = [];
-    for (let i = 0; i < 16; i++) {   // terrones, más altos en el medio
-      const a = entre(r, -0.8, 0.8), b = entre(r, -0.32, 0.32), t = entre(r, 0.32, 0.6), s = CreateSphere('t', { diameter: t, segments: 4 }, e);
-      s.position.set(b, 0.03, a);
-      s.scaling.set(1.1, 0.75 - Math.abs(a) * 0.35, 1.2);
-      s.rotation.y = r() * 6;
-      s.material = tierra;
-      partes.push(s);
-    }
+    const bulto = (x: number, y: number, z: number, a: number, h: number, l: number, seg: number) => { const b = CreateSphere('t', { diameter: 1, segments: seg }, e); b.scaling.set(a, h, l); b.position.set(x, y, z); b.rotation.y = r() * 0.4 - 0.2; b.material = tierra; partes.push(b); };
+    // un montículo largo y bajo, con terrones alrededor
+    bulto(0, 0, 0, 0.95, 0.42, 1.95, 10);
+    bulto(0.06, 0.03, -0.35, 0.75, 0.42, 0.9, 8);
+    for (let i = 0; i < 26; i++) { const a = r() * 6.28, t = entre(r, 0.07, 0.17); bulto(Math.cos(a) * entre(r, 0.3, 0.56), 0.02 + t * 0.2, Math.sin(a) * entre(r, 0.5, 1.05), t * 1.3, t, t * 1.2, 2); }
     const palo = (w: number, h: number, y: number) => { const c = CreateBox('p', { width: w, height: h, depth: 0.05 }, e); c.position.set(0, y, 1.0); c.rotation.z = 0.06; c.material = madera; partes.push(c); };
     palo(0.06, 0.8, 0.4);
     palo(0.42, 0.055, 0.58);

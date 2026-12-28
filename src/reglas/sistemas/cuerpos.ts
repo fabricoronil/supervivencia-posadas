@@ -3,7 +3,8 @@
  * El de la calle que nadie tocó se va solo. El que quedó adentro de una casa, o el que alguien movió, no: se guarda
  * aparte cuando no hay nadie cerca (o ya hay muchos dibujados) y vuelve a aparecer donde estaba.
  */
-import { CALLE, DENTRO, VERDE } from '../ciudad';
+import { CALLE, DENTRO, PEATONAL, VERDE, type Ciudad } from '../ciudad';
+import { PATIO } from '../lugares';
 import type { Jugador, Mundo, Zombi } from '../mundo';
 import { cosasSanas } from '../guardado';
 import { cuantas, type Cosa, type IdObjeto } from '../objetos';
@@ -15,7 +16,8 @@ export const HUELE = 3 * HORA, PODRIDO = 8 * HORA;
 export const ALCANCE = 2.2;
 const DIBUJADOS = 30;                   // el mismo tope que CUERPOS de mundo.ts
 const CERCA = 80, MAX_GUARDADOS = 150, MAX_RESTOS = 80;
-const TIRANTE = 0.95;                   // a cuánto del que lo arrastra va el cuerpo
+/** Se lo lleva de los pies. La mitad cae de cara y la otra mitad de espaldas (ver Zombi3D): cambia para qué lado queda la cabeza. */
+const alReves = (z: { id: number }) => z.id % 2 === 0, tirante = (z: Zombi) => (alReves(z) ? 1.05 : 0.5);
 export const ARDE = 14;
 
 /** Un cuerpo que no está dibujado. */
@@ -34,6 +36,12 @@ export interface FotoCuerpos {
 const lista = Array.isArray;
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const corto = (v: number) => Math.round(v * 100) / 100;
+
+/** Tierra blanda, donde se puede cavar: ni la calle, ni una vereda, ni el patio de la plaza. */
+export const esPasto = (c: Ciudad, x: number, z: number) => {
+  const q = c.en(x, z);
+  return !!(q & VERDE) && !(q & (CALLE | PEATONAL | DENTRO)) && Math.hypot(x - PATIO.x, z - PATIO.z) > PATIO.r && !c.paseos.enVereda(x, z);
+};
 
 export class Cuerpos implements Sistema {
   readonly carga = new Map<string, number>();
@@ -146,7 +154,7 @@ export class Cuerpos implements Sistema {
       this.m.avisar(j, pila.length > 1 ? `Quemaste ${pila.length} cuerpos` : 'Quemaste el cuerpo', 'bien');
     });
   }
-  private enPasto(p: { x: number; z: number }) { const q = this.m.ciudad.en(p.x, p.z); return !!(q & VERDE) && !(q & (CALLE | DENTRO)); }
+  private enPasto(p: { x: number; z: number }) { return esPasto(this.m.ciudad, p.x, p.z); }
   private enterrar(j: Jugador, z: Zombi) {
     if (!cuantas(j.mochila, 'pala')) { this.m.avisar(j, 'Para enterrarlo te falta una pala', 'mal'); return; }
     if (!this.enPasto(z)) { this.m.avisar(j, 'Acá está duro: llevalo hasta el pasto', 'mal'); return; }
@@ -189,11 +197,11 @@ export class Cuerpos implements Sistema {
     if (j.anim !== 'quieto') j.aguante = Math.max(0, j.aguante - dt * 10);   // caminando se recuperan 7: igual se va cansando
     if (j.aguante <= 1) { this.soltar(j, 'No das más: soltaste el cuerpo'); return; }
     // va atrás, como atado con una soga corta
-    const dx = j.x - z.x, dz = j.z - z.z, d = Math.hypot(dx, dz);
-    if (d > TIRANTE) {
-      this.m.ciudad.mover(z, (dx / d) * (d - TIRANTE), (dz / d) * (d - TIRANTE), 0.15);
-      if (Math.hypot(j.x - z.x, j.z - z.z) > TIRANTE + 0.7) { z.x = j.x; z.z = j.z; }   // se trabó en una esquina
-      if (d > 0.3) z.r = Math.atan2(dx, dz);
+    const dx = j.x - z.x, dz = j.z - z.z, d = Math.hypot(dx, dz), largo = tirante(z);
+    if (d > largo) {
+      this.m.ciudad.mover(z, (dx / d) * (d - largo), (dz / d) * (d - largo), 0.15);
+      if (Math.hypot(j.x - z.x, j.z - z.z) > largo + 0.7) { z.x = j.x; z.z = j.z; }   // se trabó en una esquina
+      if (d > 0.3) z.r = alReves(z) ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz);
       // el que murió hace poco va dejando una marca
       const u = this.ultima.get(z.id) ?? { x: z.x, z: z.z };
       this.ultima.set(z.id, u);

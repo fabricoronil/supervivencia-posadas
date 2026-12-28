@@ -92,6 +92,13 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 
 En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone, tocá *Compartir → Agregar a inicio* y abrilo desde ahí. Si creaste la partida desde el celular, no cambies de aplicación mientras juegan: el celular la frena.
 
+## Cuerpos, sangre y agonía
+
+- **Cuerpos:** al lado de un zombi caído, con la `T`, **Levantar el cuerpo**: lo llevás a la rastra, despacio y cansándote. Con la `E` lo soltás. Los que quedan adentro de una casa o los que moviste no desaparecen.
+- **Olor:** a las 3 horas del juego junta moscas. Si está en la casa donde estás, te da náuseas: no te curás y la comida cae mal. Sacalo afuera, quemalo (nafta o alcohol, y fósforos) o enterralo en el pasto con una pala.
+- **Sangre:** si sangrás dejás un rastro, y los zombis cercanos lo siguen. Se limpia con trapo o lampazo, y agua o lavandina.
+- **Agonía:** con la vida en cero caés y te quedan unos 40 segundos. Te salvás con una venda, un trapo o un botiquín (`3`), o si un compañero se acerca y te ayuda. Si te siguen mordiendo dura menos. La infección no tiene vuelta.
+
 ## Elegir dónde aparecer
 
 Elegís vos: **Al azar** o **Elegir en el mapa**. Si tocás Jugar sin haber elegido, te pregunta antes de empezar; cada partida se elige de nuevo. En el mapa, marcá un punto. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. Al morir se aparece siempre en otro lado, a más de 120 metros: al azar o donde marques.
@@ -112,7 +119,7 @@ En el menú, **Servidores en línea** muestra los que están prendidos y cuánto
 
 La partida se guarda sola cada 10 segundos y al salir. En el menú aparece **Seguir mi partida**. Queda en ese navegador de esa computadora: si borrás sus datos, se pierde.
 
-Se guardan tu lugar, tu mochila, la ropa, las heridas, las habilidades, las puertas, los autos usados, la hora, las misiones, lo que ya revisaste y los bolsos del piso. Los zombis no: al volver hay otros. Hay una sola partida guardada, y empezar otra la borra (el juego te avisa antes).
+Se guardan tu lugar, tu mochila, la ropa, las heridas, las habilidades, las puertas, los autos usados, la hora, las misiones, lo que ya revisaste y los bolsos del piso. Los zombis no: al volver hay otros. Los cuerpos que quedaron en las casas y la sangre del piso, sí. Hay una sola partida guardada, y empezar otra la borra (el juego te avisa antes).
 
 En las partidas en línea guarda solo el que la creó. Para retomarla, toca **Seguir mi partida**, después `Esc` e **Invitar a otros**. Lo que llevaban los demás queda en un bolso donde estaban.
 
@@ -156,6 +163,9 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Qué se rompe de un auto, cuántos están cerrados y qué se les puede hacer | `src/reglas/averias.ts` y `taller.ts` |
 | Mordidas, rasguños e infección | `src/reglas/heridas.ts` |
+| Agonía, quejidos y ayudar a un caído | `src/reglas/sistemas/agonia.ts`; lo que se ve, `src/vistas/agonia.ts` y `src/dibujo/malestar.ts` |
+| Arrastrar, quemar y enterrar cuerpos, y el olor | `src/reglas/sistemas/cuerpos.ts` y `src/vistas/cuerpos.ts` |
+| Rastros de sangre y limpiar el piso | `src/reglas/sistemas/sangre.ts` y `src/vistas/sangre.ts` |
 | Ropa: qué cubre y qué lleva cada zombi | `src/reglas/ropa.ts` |
 | Habilidades y cuánta experiencia da cada cosa | `src/reglas/habilidades.ts` |
 | Qué se puede fabricar | `src/reglas/recetas.ts` |
