@@ -39,7 +39,7 @@ export class Tactil {
   private pisados = new Map<number, string>();
   private pellizco = 0;
   /** Dos dedos a la derecha: al empezar se decide si pellizcan o si giran la cámara, y queda así hasta levantarlos. */
-  private par: { que: 'acercar' | 'girar' | null; s: number; x: number; y: number; pedido: number } | null = null;
+  private par: { que: 'acercar' | 'girar' | null; de: number[]; s: number; x: number; y: number; pedido: number } | null = null;
   private cerro = -Infinity;
   private vigilia: WakeLockSentinel | null = null;
   private base = document.createElement('div');
@@ -222,7 +222,7 @@ export class Tactil {
       this.ver.push(d);
       this.miraVer = null;
       this.pellizco = this.separados();
-      this.par = this.ver.length === 2 ? { que: null, s: this.pellizco, ...this.medio(), pedido: 0 } : null;
+      this.par = this.ver.length === 2 ? { que: null, de: this.ver.flatMap((q) => [q.x, q.y]), s: this.pellizco, ...this.medio(), pedido: 0 } : null;
     }
   }
   private medio() { const [a, b] = this.ver; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
@@ -253,9 +253,13 @@ export class Tactil {
     p.pedido = 0;
     const s = this.separados(), m = this.medio(), dx = m.x - p.x, dy = m.y - p.y;
     if (!p.que) {
-      const abre = Math.abs(s - p.s), corre = Math.hypot(dx, dy);
-      if (Math.max(abre, corre) < 12) return;
-      p.que = corre > abre ? 'girar' : 'acercar';
+      // un dedo puede avisar antes que el otro: para girar tienen que haberse corrido los dos, y para el mismo lado
+      const [a, b] = this.ver, [ax, ay, bx, by] = p.de;
+      const ux = a.x - ax, uy = a.y - ay, vx = b.x - bx, vy = b.y - by;
+      const juntos = Math.min(Math.hypot(ux, uy), Math.hypot(vx, vy)) > 8 && ux * vx + uy * vy > 0;
+      if (juntos) p.que = 'girar';
+      else if (Math.abs(s - p.s) > 24) p.que = 'acercar';
+      else return;
     }
     if (p.que === 'girar') this.alGirar(dx, dy);
     else if (s > 20 && this.pellizco > 20) this.alPellizcar(this.pellizco / s);

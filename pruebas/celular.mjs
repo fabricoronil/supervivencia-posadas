@@ -136,6 +136,13 @@ try {
   ver('pellizcar acerca la cámara', await cel.evaluate((d) => juego.escena.distanciaMeta < d * 0.7, d0));
   await soltar(1); await soltar(2);
   await cel.evaluate((d) => { juego.escena.distanciaMeta = d; }, d0);
+  // los dos dedos juntos giran; separándose, acercan: nunca las dos cosas a la vez
+  { const c0 = await cel.evaluate(() => ({ g: juego.escena.giroMeta, d: juego.escena.distanciaMeta }));
+    await apoyar(1, 480, 200); await apoyar(2, 560, 200);
+    for (let k = 1; k <= 6; k++) { await llevar(1, 480 + k * 15, 200); await llevar(2, 560 + k * 15, 200); await cel.waitForTimeout(60); }
+    await soltar(1); await soltar(2);
+    const c1 = await cel.evaluate(() => ({ g: juego.escena.giroMeta, d: juego.escena.distanciaMeta }));
+    ver('dos dedos juntos giran la cámara sin acercarla', c1.g > c0.g + 0.3 && c1.d === c0.d, JSON.stringify([c0, c1])); }
   const g0 = await cel.evaluate(() => juego.escena.giroMeta);
   await tocar('#t-girar');
   ver('gira la vista', await cel.evaluate((g) => juego.escena.giroMeta > g, g0));
