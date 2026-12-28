@@ -129,7 +129,7 @@ class Detalles extends MaterialPluginBase {
       #if defined(DET_PISODURO) || defined(DET_PISOBLANDO)
       if (detCharco > 0.01) {
         vec3 n = vec3(0.0, 1.0, 0.0);
-        if (detA.z > 0.02) { // gotas que caen: anillos que se abren
+        if (detA.z > 0.02 && length(vPositionW.xz - detB.xy) < 16.0) { // gotas que caen: anillos que se abren. De lejos no se distinguen
           vec2 celda = floor(vPositionW.xz * 2.6), donde = fract(vPositionW.xz * 2.6) - 0.5; float cual = detAzar(celda), fase = fract(detA.x * 1.3 + cual * 7.0);
           vec2 q = donde - (vec2(cual, fract(cual * 17.0)) - 0.5) * 0.5; float d = length(q);
           float anillo = sin((d - fase * 0.5) * 42.0) * smoothstep(0.09, 0.0, abs(d - fase * 0.45)) * (1.0 - fase) * detA.z;

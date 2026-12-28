@@ -1,10 +1,5 @@
 /* La lluvia, el relámpago y el botón de silenciar. */
 #cielo { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-/* dos cortinas de gotas que solo se corren: las mueve la placa de video y no cuesta nada */
-#cielo i { position: absolute; left: 0; top: -512px; right: -64px; bottom: 0; animation: llueve .55s linear infinite; will-change: transform; }
-#cielo i + i { animation-duration: .85s; }
-.tactil #cielo i + i { display: none; }   /* en el celular, una sola cortina */
-@keyframes llueve { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-64px, 512px, 0); } }
 #cielo b { position: absolute; inset: 0; background: #cfdcff; opacity: 0; }
 #cielo b.cae { animation: rayo .7s ease-out; }
 @keyframes rayo { 0% { opacity: .5; } 12% { opacity: .05; } 22% { opacity: .35; } 100% { opacity: 0; } }

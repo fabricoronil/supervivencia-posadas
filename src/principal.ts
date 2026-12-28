@@ -296,6 +296,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   void (async () => {
     await carga.etapa('Encendiendo las luces', 1);
     try {
+      await lluvia.conectar(escena.escena);
       const { medir, terminar } = await estrenar({ escena, ciudad, ciudad3d, horda, gente }, (f) => carga.va(f));
       if (graficos.falta) graficos.medir(medir());
       terminar();
