@@ -15,6 +15,7 @@ import { prepararDetalles } from './dibujo/detalles';
 import { estrenar } from './dibujo/estreno';
 import { Carga } from './pantallas/carga';
 import { Graficos } from './pantallas/graficos';
+import { conectarPantalla } from './pantallas/pantalla';
 import { Aparicion } from './pantallas/aparicion';
 import { $, Hud, TECLAS } from './pantallas/hud';
 import { Golpes } from './pantallas/golpes';
@@ -45,6 +46,7 @@ if (params.get('sala')) $<HTMLInputElement>('sala-codigo').value = codigoValido(
 const botones = ['solo', 'hospedar'].map((i) => $<HTMLButtonElement>(i)); const ocupado = (v: boolean) => { for (const b of [...botones, $('entrar').querySelector('button')!]) b.disabled = v; };
 ocupado(true);
 
+conectarPantalla();
 const carga = new Carga(), graficos = new Graficos();
 async function preparar() {
   await carga.etapa('Buscando el mapa de Posadas', 0.08);
@@ -95,6 +97,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const empezar = (p: Partida) => {
     if (!(p instanceof PartidaLocal)) manejo.empezar();
     partida = p; foto = null; escena.giro = escena.giroMeta = Math.PI / 4; escena.distancia = escena.distanciaMeta = camaraGuardada(); situado = false; yo.luz = false; p.alFoto = recibir; p.alCortar = (m) => { terminar(); avisoMenu(m); }; sonido.arrancar();
+    aparicion.olvidar();
     $('menu').hidden = true; $('hud').hidden = false; $('pausa').hidden = true; $('invitacion').hidden = true; $('invitar').hidden = false; ponerSala(); $('lienzo').focus(); localStorage.setItem('modelo', String(modelo)); localStorage.setItem('nombre', $<HTMLInputElement>('nombre').value);
   };
   const terminar = () => {
@@ -105,14 +108,14 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const nombre = () => $<HTMLInputElement>('nombre').value.trim() || 'Sobreviviente';
   const ponerSala = () => { $('sala').textContent = partida?.codigo ? `Sala ${partida.codigo}` : ''; if (partida?.codigo) { $('codigo').textContent = partida.codigo; $<HTMLInputElement>('enlace').value = enlaceDe(partida.codigo); $('invitacion').hidden = false; $('invitar').hidden = true; } };
   const mensaje = (e: unknown) => (e instanceof Error && !('type' in e) ? e.message : 'No se pudo conectar. Fijate si hay internet y probá de nuevo.');
-  $('solo').onclick = () => empezar(new PartidaLocal(ciudad, nombre(), modelo, aparicion.elegido));
-  $('hospedar').onclick = async () => { ocupado(true); avisoMenu('Abriendo la partida…'); const p = new PartidaLocal(ciudad, nombre(), modelo, aparicion.elegido); try { await abrirSala(p); empezar(p); $('pausa').hidden = false; } catch (e) { p.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
+  $('solo').onclick = async () => { const donde = await aparicion.pedir(); if (donde) empezar(new PartidaLocal(ciudad, nombre(), modelo, donde)); };
+  $('hospedar').onclick = async () => { const donde = await aparicion.pedir(); if (!donde) return; ocupado(true); avisoMenu('Abriendo la partida…'); const p = new PartidaLocal(ciudad, nombre(), modelo, donde); try { await abrirSala(p); empezar(p); $('pausa').hidden = false; } catch (e) { p.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
   const elegirConOtros: Elegir = (presentes) => new Promise((ok) => { avisoMenu(''); aparicion.abrir(ok, presentes, () => ok('cancelar')); });
   $('entrar').onsubmit = async (ev) => { ev.preventDefault(); const c = codigoValido($<HTMLInputElement>('sala-codigo').value); if (c.length < 6) { avisoMenu('El código tiene 6 letras o números.'); return; } ocupado(true); avisoMenu('Conectando con el anfitrión…'); try { empezar(await entrarASala(c, nombre(), modelo, elegirConOtros)); } catch (e) { aparicion.cerrar(); avisoMenu(mensaje(e)); } ocupado(false); };
   $('invitar').onclick = async () => { if (!(partida instanceof PartidaLocal)) return; const b = $<HTMLButtonElement>('invitar'); b.disabled = true; b.textContent = 'Abriendo…'; try { await abrirSala(partida); ponerSala(); } catch (e) { hud.aviso(mensaje(e), 'mal'); } b.disabled = false; b.textContent = 'Invitar a otros'; };
   $('copiar').onclick = async () => { const i = $<HTMLInputElement>('enlace'); i.select(); try { await navigator.clipboard.writeText(i.value); $('copiar').textContent = 'Copiado'; } catch { $('copiar').textContent = 'Copialo a mano'; } setTimeout(() => ($('copiar').textContent = 'Copiar'), 2000); };
   $('seguir').onclick = () => { $('pausa').hidden = true; }; $('salir').onclick = terminar; $('revivir').onclick = () => partida?.orden({ o: 'revivir' });
-  $('revivir-otro').onclick = () => aparicion.abrir((salida) => partida?.orden({ o: 'revivir', salida }), () => (foto?.jugadores ?? []).filter((j) => j.id !== partida?.yo && !j.muerto));
+  $('revivir-otro').onclick = () => aparicion.abrir((salida) => partida?.orden({ o: 'revivir', salida }), () => (foto?.jugadores ?? []).filter((j) => j.id !== partida?.yo && !j.muerto), undefined, { x: yo.x, z: yo.z });
 
   // ---------- teclado y ratón
   const prenderLinterna = () => { yo.luz = !yo.luz; sonido.revisar(); };

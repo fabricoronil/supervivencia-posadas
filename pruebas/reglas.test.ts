@@ -2,12 +2,14 @@ import { clima } from '../src/reglas/clima';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AUTOS, conducir, toca } from '../src/reglas/autos';
-import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
+import { crearAzar } from '../src/reglas/azar';
+import { Ciudad, DENTRO, LLEGA, type MapaCrudo } from '../src/reglas/ciudad';
 import { ABIERTA, CERRADA, ROTA } from '../src/reglas/interiores';
 import { guiar } from '../src/reglas/guia';
 import { MISIONES } from '../src/reglas/misiones';
 import { capacidad, MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
 import { cuantas, OBJETOS, pesoDe } from '../src/reglas/objetos';
+import { alAzar } from '../src/reglas/salidas';
 import { enVision } from '../src/reglas/vision';
 
 const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
@@ -90,10 +92,31 @@ describe('entrar a las casas', () => {
 });
 
 describe('elegir dónde aparecer', () => {
-  it('se aparece en el lugar elegido, también al revivir', () => {
+  it('se aparece en el lugar elegido, y al morir siempre en otro lado', () => {
     const l = m.lugares.mensu, j = m.sumar('a', 'Ana', 0, l)!; expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
-    sinZombis(); j.muerto = true; m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeLessThan(2);
-    const c = m.lugares.bosetti; j.muerto = true; m.orden('a', { o: 'revivir', salida: c }); expect(Math.hypot(j.x - c.x, j.z - c.z)).toBeLessThan(2);
+    sinZombis(); j.muerto = true; m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeGreaterThan(100);
+    ir('a', l); const c = m.lugares.bosetti; j.muerto = true; m.orden('a', { o: 'revivir', salida: c }); expect(Math.hypot(j.x - c.x, j.z - c.z)).toBeLessThan(2);
+  });
+  it('al morir no se puede elegir el mismo lugar, ni mandando la orden a mano', () => {
+    const l = m.lugares.mensu;
+    const j = m.sumar('a', 'Ana', 0, l)!;
+    sinZombis();
+    for (const salida of [l, { x: l.x + 20, z: l.z }, { x: NaN, z: 0 }, null]) {
+      ir('a', l);
+      j.muerto = true;
+      m.orden('a', { o: 'revivir', salida });
+      expect(j.muerto).toBe(false);
+      expect(Math.hypot(j.x - l.x, j.z - l.z)).toBeGreaterThan(100);
+    }
+  });
+  it('al azar cae en la calle, donde se puede caminar, y no siempre en el mismo lado', () => {
+    const azar = crearAzar(3);
+    const l = Array.from({ length: 60 }, () => alAzar(ciudad, azar));
+    for (const p of l) {
+      expect(ciudad.en(p.x, p.z) & (LLEGA | DENTRO)).toBe(LLEGA);
+      expect(ciudad.entra(p.x, p.z)).toBe(true);
+    }
+    expect(new Set(l.map((p) => `${Math.round(p.x / 50)},${Math.round(p.z / 50)}`)).size).toBeGreaterThan(30);
   });
   it('un lugar imposible o roto termina en la plaza', () => {
     for (const [i, q] of [{ x: 900, z: 900 }, { x: NaN, z: 0 }, { x: 'a', z: 1 }, null].entries()) { const j = m.sumar(`j${i}`, 'Ana', 0, q as never)!; expect(Math.hypot(j.x, j.z)).toBeLessThan(30); }

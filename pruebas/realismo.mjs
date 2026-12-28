@@ -1,6 +1,6 @@
 // Lo nuevo de verdad, en pantalla: inventario, ropa puesta, zombi en el piso, salud, tapiar y el auto cerrado, chocado y pinchado.
 // Antes hay que tener el juego corriendo (npm run dev). Uso: node pruebas/realismo.mjs [carpeta para las fotos] [computadora | celular]
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 
 const D = process.argv[2], SOLO = process.argv[3];
 let mal = 0;
@@ -17,6 +17,7 @@ const empezar = async (p) => {
   await p.goto(URL_);
   await p.waitForFunction(() => window.juego, null, { timeout: 60000 });
   if (p === cel) await p.tap('#solo'); else await p.click('#solo');
+  await enPlaza(p);
   await hasta(p, () => juego.foto()?.yo);
   await p.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; m.hora = 13; window.j = m.jugadores.get(juego.partida().yo); window.m = m; juego.escena.distanciaMeta = 11; });
 };
