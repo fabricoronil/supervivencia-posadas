@@ -77,7 +77,7 @@ export class Charla {
     document.body.classList.toggle('con-otros', !!donde);
     const cuantos = `${nombres.length} ${nombres.length === 1 ? 'conectado' : 'conectados'}`;
     $('sala').replaceChildren();
-    if (donde) $('sala').append(nuevo('i', /^Sala /.test(donde) ? '' : 'largo', `${donde} · `), cuantos);
+    if (donde) $('sala').append(nuevo('i', '', `${donde} · `), cuantos);
     this.quienes.replaceChildren(nuevo('b', '', cuantos), `: ${nombres.join(', ')}`);
   }
   terminar() {

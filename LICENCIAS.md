@@ -14,6 +14,7 @@
 | Dibujos de la interfaz y del mapa (`src/pantallas/iconos.ts`, `cartografia.ts`) | Propios | Del juego |
 | Babylon.js | babylonjs.com | Apache 2.0 |
 | PeerJS | peerjs.com | MIT |
+| ws (solo en el servidor) | github.com/websockets/ws | MIT |
 | earcut | Mapbox | ISC |
 
 ## Microsoft Rocketbox

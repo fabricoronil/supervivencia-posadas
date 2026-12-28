@@ -18,7 +18,7 @@ body:not(.con-otros) :is(#charla, #barra [data-tecla=Enter], #t-charla) { displa
 #charla.cerrada .lista .viejo { display: none; }
 
 #sala i { font-style: normal; }
-.tactil #sala .largo { display: none; }   /* el nombre del servidor no entra: queda cuántos hay */
+.tactil #sala i { display: none; }   /* no entra: queda cuántos hay, y el código está en la pausa */
 
 /* con los dedos: el teclado del celular tapa la mitad de abajo, así que se escribe arriba */
 .tactil #charla { left: calc(var(--izq) + .6rem); right: calc(var(--der) + .6rem); top: calc(var(--arr) + .4rem); bottom: auto; width: auto; max-width: 34rem; background: rgba(18, 19, 20, .97); z-index: 4; }
