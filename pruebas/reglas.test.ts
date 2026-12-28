@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AUTOS, conducir, toca } from '../src/reglas/autos';
 import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
+import { ABIERTA, CERRADA, ROTA } from '../src/reglas/interiores';
 import { guiar } from '../src/reglas/guia';
 import { MISIONES } from '../src/reglas/misiones';
 import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
@@ -27,7 +28,64 @@ describe('la ciudad', () => {
     for (const s of ciudad.saqueables) expect(ciudad.en(s.x, s.z) & 16, `${s.tipo} ${s.id}`).toBeTruthy();
   });
   it('sale igual en todas las computadoras', () => {
-    const otra = new Ciudad(ciudad.mapa); expect(otra.adornos).toEqual(ciudad.adornos); expect(otra.saqueables).toEqual(ciudad.saqueables);
+    const otra = new Ciudad(ciudad.mapa); expect(otra.adornos).toEqual(ciudad.adornos); expect(otra.saqueables).toEqual(ciudad.saqueables); expect(otra.interiores.length).toBe(ciudad.interiores.length); expect(otra.puertas[otra.puertas.length - 1]).toEqual(ciudad.puertas[ciudad.puertas.length - 1]);
+  }, 40000);   // arma la ciudad entera de nuevo: con la computadora ocupada tarda
+});
+
+describe('entrar a las casas', () => {
+  const casa = () => ciudad.interiores.filter((c) => c.clase === 'casa' && c.cuartos.length > 3).sort((a, b) => Math.hypot(a.caja.cx, a.caja.cz) - Math.hypot(b.caja.cx, b.caja.cz))[0];
+  /** Un punto a "d" metros de la puerta: positivo afuera, negativo adentro. */
+  const frente = (id: number, d: number) => { const p = ciudad.puertas[id]; return { x: p.x + p.nx * d, z: p.z + p.nz * d }; };
+  const caminar = (p: { x: number; z: number }, a: { x: number; z: number }) => { for (let i = 0; i < 80; i++) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 0.1) break; ciudad.mover(p, ((a.x - p.x) / d) * 0.1, ((a.z - p.z) / d) * 0.1); } return Math.hypot(a.x - p.x, a.z - p.z); };
+  it('se puede entrar a muchas casas y a los edificios importantes', () => {
+    expect(ciudad.interiores.filter((c) => c.clase === 'casa').length).toBeGreaterThan(900);
+    for (const n of ['Catedral San José', 'Municipalidad de Posadas', 'Honorable Concejo Deliberante']) { const l = ciudad.mapa.lugares.find((q) => q.n === n)!; expect(ciudad.interiorEn(l.x, l.z), n).toBeTruthy(); }
+    expect(ciudad.interiores.some((c) => ciudad.mapa.edificios[c.edificio].t === 'rosadita')).toBe(true);
+    for (const t of ['farmacia', 'policia', 'clinica', 'almacen', 'ferreteria']) expect(ciudad.interiores.some((c) => c.rubro === t), t).toBe(true);
+  });
+  it('toda puerta de calle deja pasar abierta y frena cerrada', () => {
+    m.sumar('a', 'Ana', 0);
+    let pasan = 0;
+    for (const c of ciudad.interiores) {
+      const id = c.puertas[0], a = frente(id, 0.9);
+      ciudad.ponerPuerta(id, CERRADA); expect(caminar({ ...a }, frente(id, -1.2)), `puerta ${id}`).toBeGreaterThan(0.9);
+      ciudad.ponerPuerta(id, ABIERTA); if (caminar({ ...a }, frente(id, -1.2)) < 0.5) pasan++;
+    }
+    expect(pasan / ciudad.interiores.length).toBeGreaterThan(0.93);   // en el resto hay un mueble enfrente: se esquiva
+  });
+  it('la puerta se abre y se cierra de cerca, no de lejos ni con alguien en el medio', () => {
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const id = casa().puertas[0]; ciudad.ponerPuerta(id, CERRADA);
+    m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA);
+    ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ABIERTA);
+    ir('a', frente(id, 0)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ABIERTA);
+    ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA);
+    m.orden('a', { o: 'puerta', id: 1e9 }); expect(j.muerto).toBe(false);
+  });
+  it('un zombi no muerde a través de la puerta: primero la rompe y después entra', () => {
+    const j = m.sumar('a', 'Ana', 0)!, c = casa(), id = c.puertas[0]; sinZombis();
+    for (const p of c.puertas) ciudad.ponerPuerta(p, p === id ? CERRADA : ABIERTA);
+    const a = ciudad.libreCerca(frente(id, -1.6).x, frente(id, -1.6).z), f = frente(id, 1.2); ir('a', a);
+    const z = m.crearZombi(f.x, f.z); z.blanco = 'a'; z.pausa = 0; z.corre = false; z.vel = 1.4;
+    correr(8); expect(j.vida).toBe(100); expect(ciudad.estadoPuerta(id)).toBe(CERRADA); expect(ciudad.interiorEn(z.x, z.z)).toBeNull();
+    let rota = false; for (let i = 0; i < 60 && j.vida === 100; i++) { correr(1); Object.assign(j, { hambre: 90, sed: 90 }); rota ||= ciudad.estadoPuerta(id) === ROTA; }
+    expect(rota).toBe(true); expect(j.vida).toBeLessThan(100); expect(ciudad.interiorEn(z.x, z.z)).toBe(c);
+    ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ROTA);
+  });
+  it('un zombi de la calle llega hasta el fondo de la casa por las puertas', () => {
+    const c = casa(); sinZombis(); for (const p of c.puertas) ciudad.ponerPuerta(p, ABIERTA);
+    const lejos = [...c.escondites].sort((a, b) => Math.hypot(b.x - ciudad.puertas[c.puertas[0]].x, b.z - ciudad.puertas[c.puertas[0]].z) - Math.hypot(a.x - ciudad.puertas[c.puertas[0]].x, a.z - ciudad.puertas[c.puertas[0]].z))[0];
+    const j = m.sumar('a', 'Ana', 0)!; ir('a', lejos); const f = frente(c.puertas[0], 3), z = m.crearZombi(f.x, f.z); z.blanco = 'a'; z.pausa = 0; z.vel = 1.4;
+    for (let i = 0; i < 30; i++) { z.alerta = 6; correr(1); }   // sin olvidarse: acá se prueba que encuentra el camino
+    expect(j.vida).toBeLessThan(100);
+  });
+  it('adentro hay cosas para juntar y no se agarran a través de una pared', () => {
+    m.sumar('a', 'Ana', 0); sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'heladera')!; ir('a', s); m.orden('a', { o: 'saquear', id: s.id }); expect(m.jugadores.get('a')!.saqueo).toBeTruthy();
+    const c = casa(), id = c.puertas[0]; ciudad.ponerPuerta(id, CERRADA); const b = frente(id, -0.95); m.sueltos.set(100900, { id: 100900, ...b, cosas: [{ o: 'agua', n: 1 }] });
+    ir('a', frente(id, 0.9)); m.orden('a', { o: 'saquear', id: 100900 }); expect(m.jugadores.get('a')!.saqueo?.id).not.toBe(100900);
+  });
+  it('lo que hace uno con las puertas les llega a los demás', () => {
+    m.sumar('a', 'Ana', 0); const id = casa().puertas[0]; ciudad.ponerPuerta(id, ROTA); const l = m.foto('a', []).puertas; expect(l).toContainEqual([id, ROTA]);
+    ciudad.reiniciarPuertas(); ciudad.acomodarPuertas(l); expect(ciudad.estadoPuerta(id)).toBe(ROTA); ciudad.acomodarPuertas([]); expect(ciudad.puertasMovidas()).toEqual([]);
   });
 });
 
@@ -222,5 +280,5 @@ describe('los autos', () => {
     const e = ciudad.autos[3], q = { x: e.x, z: e.z, r: e.r, vel: 0, giro: 0 }; conducir(ciudad, AUTOS[0], q, { pedal: 1, volante: 0, freno: false }, 0.1, false); expect(q.vel).toBe(0);
     const { j } = subir(3); j.vida = -5; m.paso(0.05); expect(j.muerto).toBe(true); expect(j.auto).toBe(-1);
     ciudad.dejarAuto(3, 0, 0, 0); new Mundo(ciudad, 1); expect(ciudad.solido(e.x, e.z)).toBe(true); expect(ciudad.saqueables).toEqual(new Ciudad(ciudad.mapa).saqueables);
-  });
+  }, 40000);
 });

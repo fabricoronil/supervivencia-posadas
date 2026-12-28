@@ -116,7 +116,7 @@ export class Manejo {
   }
 
   suceso(s: Suceso, yoId: string, vol: (x: number, z: number) => number) {
-    if (s.s === 'puerta') this.sonido.puerta(vol(s.x, s.z));
+    if (s.s === 'puertaAuto') this.sonido.puertaAuto(vol(s.x, s.z));
     else if (s.s === 'choque' && s.id !== yoId) this.sonido.choque(vol(s.x, s.z), s.f);
     else if (s.s === 'atropello' && s.id === yoId) { this.marcha.vel *= 0.85; this.escena.temblar(0.3); this.sonido.choque(0.5, 4); }
   }
@@ -133,7 +133,7 @@ export class Manejo {
         const u = usados.get(e.id), a = u ? { x: u[1], z: u[2], r: u[3] } : e;
         if (u?.[5] || Math.abs(a.x - yo.x) > 5 || Math.abs(a.z - yo.z) > 5) continue;
         const d = hastaElAuto(a, AUTOS[e.modelo], yo.x, yo.z);
-        if (d < dm) { dm = d; this.cerca = e.id; }
+        if (d < dm && this.ciudad.seVe(yo.x, yo.z, a.x, a.z)) { dm = d; this.cerca = e.id; }
       }
     }
     const dice = this.id >= 0 ? (this.velocidad < 0.5 ? 'Bajar del auto' : '') : this.cerca >= 0 ? `Subir: ${AUTOS[this.ciudad.autos[this.cerca].modelo].nombre}` : '';

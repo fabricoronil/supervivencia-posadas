@@ -57,6 +57,11 @@ export class Sonido {
   muerte(v: number, lado = 0) { this.garganta(95, 38, 0.36 * v, 0.8, 380, lado, 15); this.soplo('lowpass', 420, 0.5 * v, 0.2, 90, lado, 0.45); }
   dolor() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
   revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
+  puerta(v: number, que: 'abre' | 'cierra' | 'golpe' | 'rompe') {
+    if (que === 'abre') { this.tono('sawtooth', 190, 320, 0.05 * v, 0.3); this.soplo('bandpass', 700, 0.12 * v, 0.2); }
+    else if (que === 'cierra') { this.tono('sine', 120, 60, 0.45 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1); }
+    else { this.tono('sine', 95, 50, 0.7 * v, 0.18); this.soplo('lowpass', que === 'rompe' ? 2600 : 700, (que === 'rompe' ? 0.8 : 0.35) * v, que === 'rompe' ? 0.5 : 0.12, 200); }
+  }
   // ---------- autos
   private maquina: { a: OscillatorNode; b: OscillatorNode; filtro: BiquadFilterNode; g: GainNode } | null = null;
   private ultimaFrenada = 0;
@@ -78,7 +83,7 @@ export class Sonido {
     m.g.gain.setTargetAtTime(marcha < 0 ? 0 : (acelera ? 0.17 : 0.1) * vol, t, 0.08);
   }
   arranque() { for (let i = 0; i < 4; i++) this.tono('sawtooth', 62, 48, 0.22, 0.12, i * 0.13); }
-  puerta(v: number) { this.tono('sine', 120, 55, 0.5 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1, 250); }
+  puertaAuto(v: number) { this.tono('sine', 120, 55, 0.5 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1, 250); }
   choque(v: number, fuerza: number) { const k = v * Math.min(1, 0.25 + fuerza / 12); this.tono('sine', 95, 34, 0.9 * k, 0.3); this.soplo('lowpass', 2600, 0.8 * k, 0.4, 180); this.soplo('bandpass', 3200, 0.3 * k, 0.25, 900); }
   frenada() { const c = this.c; if (!c || c.currentTime - this.ultimaFrenada < 0.3) return; this.ultimaFrenada = c.currentTime; this.soplo('bandpass', 1500, 0.16, 0.36, 1150); }
   mision() { [262, 330, 392].forEach((f, i) => this.tono('triangle', f, f, 0.3, 0.55, i * 0.13)); }

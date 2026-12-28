@@ -9,7 +9,7 @@ import { Rapido } from './rapido';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
-export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda', 'acercar'], ['Esc', 'pausa e invitar']];
+export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda', 'acercar'], ['Esc', 'pausa e invitar']];
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */
 export class Hud {
@@ -31,7 +31,7 @@ export class Hud {
     const via = (p: number[], cerrar = false) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo((p[i] - this.ciudad.x0) * s, (this.ciudad.z1 - p[i + 1]) * s); if (cerrar) g.closePath(); };
     g.fillStyle = '#3a2b23'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#4b5a37'; for (const v of m.verdes) { via(v.p, true); g.fill(); }
     g.fillStyle = '#28455a'; via(m.rio, true); g.fill(); g.lineJoin = g.lineCap = 'round'; for (const q of m.calles) { g.strokeStyle = { asfalto: '#8a8178', hormigon: '#9a9184', adoquin: '#a08a68', tierra: '#94634a' }[q.s]; g.lineWidth = Math.max(1, q.a * s * (q.a > 6 ? 1 : 0.6)); via(q.p); g.stroke(); }
-    g.lineWidth = 1; g.strokeStyle = '#2a1f19'; for (const e of m.edificios) { g.fillStyle = e.t === 'rosadita' || e.t === 'catedral' ? '#c98472' : e.n > 4 ? '#8a7060' : '#66503f'; via(e.p, true); g.fill(); g.stroke(); }
+    const conPuerta = new Set(this.ciudad.interiores.map((c) => m.edificios[c.edificio])); g.lineWidth = 1; g.strokeStyle = '#2a1f19'; for (const e of m.edificios) { g.fillStyle = conPuerta.has(e) ? '#8f6b4a' : e.t === 'rosadita' || e.t === 'catedral' ? '#c98472' : e.n > 4 ? '#8a7060' : '#66503f'; via(e.p, true); g.fill(); g.stroke(); }
     const k = this.ciudad.muelle; g.strokeStyle = g.fillStyle = '#b09a78'; g.lineWidth = 4 * s; via([k.x, k.z, k.ox, k.oz]); g.stroke(); g.beginPath(); g.arc((k.x - this.ciudad.x0) * s, (this.ciudad.z1 - k.z) * s, k.r * s, 0, 6.29); g.fill();
     return c;
   }

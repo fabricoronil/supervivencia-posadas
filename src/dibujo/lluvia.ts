@@ -16,8 +16,9 @@ export class Lluvia {
     lienzo.after(this.caja);
   }
 
-  /** Cada cuadro. Devuelve `true` cuando cae un rayo, para que suene el trueno. */
-  poner(c: Clima | null, dt: number): boolean {
+  /** Cada cuadro. Bajo techo no se ven las gotas. Devuelve `true` cuando cae un rayo, para que suene el trueno. */
+  poner(c: Clima | null, dt: number, bajoTecho = false): boolean {
+    for (const i of this.cortinas) i.hidden = bajoTecho;
     const fuerza = Math.round((c?.lluvia ?? 0) * 20) / 20;
     if (fuerza !== this.puesta) {
       this.puesta = fuerza;

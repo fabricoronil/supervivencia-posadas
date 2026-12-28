@@ -53,6 +53,14 @@ export const BOTIN: Record<string, { nombre: string; cantidad: [number, number];
   ropa: { nombre: 'Tienda', cantidad: [0, 2], cosas: ['venda', 'agua', 'galletitas', 'pilas', 'bate'] },
   auto: { nombre: 'Auto abandonado', cantidad: [0, 3], cosas: ['agua', 'galletitas', 'nafta', 'llave', 'pilas', 'venda', 'palo', 'radio'] },
   tacho: { nombre: 'Tacho', cantidad: [0, 2], cosas: ['chipa', 'gaseosa', 'palo', 'pilas'] },
+  // adentro de las casas
+  heladera: { nombre: 'Heladera', cantidad: [0, 2], cosas: ['agua', 'gaseosa', 'mandioca', 'reviro', 'terere', 'chipa'] },
+  alacena: { nombre: 'Alacena', cantidad: [0, 2], cosas: ['lata', 'galletitas', 'chipa', 'lata', 'pilas'] },
+  ropero: { nombre: 'Ropero', cantidad: [0, 1], cosas: ['venda', 'pilas', 'bate', 'palo', 'galletitas'] },
+  banio: { nombre: 'Botiquín del baño', cantidad: [0, 2], cosas: ['venda', 'venda', 'venda', 'botiquin'] },
+  cajonera: { nombre: 'Cajones', cantidad: [0, 1], cosas: ['pilas', 'galletitas', 'venda', 'radio'] },
+  deposito: { nombre: 'Depósito', cantidad: [0, 2], cosas: ['lata', 'agua', 'llave', 'palo', 'nafta', 'pilas', 'machete'] },
+  altar: { nombre: 'Altar', cantidad: [2, 3], cosas: ['agua', 'venda', 'chipa', 'chipa'] },
   bolso: { nombre: 'Bolso', cantidad: [0, 0], cosas: [] },
 };
 

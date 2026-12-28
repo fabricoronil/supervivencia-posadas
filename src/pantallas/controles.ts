@@ -17,6 +17,7 @@ export const CONTROLES: Control[] = [
   { hace: 'cambiar de arma', teclas: ['Digit4'], tactil: 'El arma, al lado de 🩹' },
   { hace: 'mirar (atrás no se ve)', teclas: [], tactil: 'Pulgar derecho' },
   { hace: 'revisar y agarrar todo', teclas: ['KeyE'], tactil: 'Cartel ✋' },
+  { hace: 'abrir o cerrar una puerta', teclas: ['KeyE'], tactil: 'Cartel 🚪' },
   { hace: 'subir o bajar del auto', teclas: ['KeyV'], tactil: '🚗 / 🚪' },
   { hace: 'manejar: acelerar', teclas: [], tactil: '⬆ Mantener' },
   { hace: 'manejar: frenar, o marcha atrás', teclas: [], tactil: '⬇ Mantener' },
