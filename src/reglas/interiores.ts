@@ -233,7 +233,7 @@ function nave(q: Lote, [eu, ev]: [number, number], l: Puesto[], entraEn: (m: Pue
 }
 
 // ---------- todo junto
-export function hacerInteriores(c: Ciudad) {
+export function* hacerInteriores(c: Ciudad): Generator<number> {
   const { edificios, lugares } = c.mapa, G = 40, grilla = new Map<string, number[]>();
   edificios.forEach((e, k) => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -259,10 +259,11 @@ export function hacerInteriores(c: Ciudad) {
     const k = l.t === 'referencia' && !SIN_TECHO.test(l.n) ? cual(l.x, l.z, 5) : -1;
     if (k >= 0 && !clases.has(k)) clases.set(k, { clase: 'oficina', rubro: 'cajonera' });
   }
-  edificios.forEach((e, k) => {
+  for (const [k, e] of edificios.entries()) {
+    if (k % 60 === 59) yield k / edificios.length;   // un respiro para la pantalla de carga
     const clase = e.t === 'catedral' ? { clase: 'catedral' as const, rubro: 'altar' } : clases.get(k) ?? (e.t === 'publico' || e.t === 'rosadita' ? { clase: 'oficina' as const, rubro: 'cajonera' } : e.t === 'casa' || e.t === 'antigua' ? { clase: 'casa' as const, rubro: 'casa' } : null);
     if (clase) armar(c, e, k, clase.clase, clase.rubro);
-  });
+  }
 }
 
 function armar(c: Ciudad, e: Edificio, k: number, clase: Clase, rubro: string) {

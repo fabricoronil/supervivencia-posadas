@@ -38,7 +38,7 @@ export class Interiores3D {
   private armadas = new Map<number, Armada>(); private hojas = new Map<number, Hoja>(); private espera = 0; private ultima: Interior | null = null;
   private muro: StandardMaterial; private mueble: StandardMaterial; private suelos: Record<Suelo, StandardMaterial>; private moldes: Mesh[];
   constructor(private e: Escena, private ciudad: Ciudad, atlas: Atlas) {
-    const mat = (n: string) => { const m = new StandardMaterial(n, e.escena); m.specularColor = new Color3(0.05, 0.05, 0.05); m.maxSimultaneousLights = 5; m.backFaceCulling = false; return m; };
+    const mat = (n: string) => { const m = new StandardMaterial(n, e.escena); m.diffuseColor = new Color3(0.76, 0.76, 0.76); m.specularColor = new Color3(0.05, 0.05, 0.05); m.maxSimultaneousLights = 5; m.backFaceCulling = false; return m; };
     this.muro = mat('muro de adentro'); new MuroQueBaja(this.muro);
     this.mueble = mat('mueble'); this.mueble.emissiveColor = new Color3(0.03, 0.03, 0.03); new CorteDeVista(this.mueble);
     const suelo = (n: Suelo, d: (g: CanvasRenderingContext2D) => void) => { const m = mat(`piso de ${n}`), t = new DynamicTexture(n, { width: 512, height: 512 }, e.escena, true); d(t.getContext() as unknown as CanvasRenderingContext2D); t.update(); t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8; m.diffuseTexture = t; return m; };

@@ -32,6 +32,7 @@ export const CONTROLES: Control[] = [
   { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '{girar}' },
   { hace: 'acercar o alejar', teclas: [], tactil: 'Pellizcar a la derecha' },
   { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '{pausa}' },
+  { hace: 'gráficos y FPS', teclas: ['KeyP'], tactil: '{pausa} y Gráficos' },
 ];
 
 export const RADIO = 52;             // píxeles del centro al borde de la palanca

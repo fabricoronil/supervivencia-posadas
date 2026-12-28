@@ -11,6 +11,10 @@ import { Escena } from './dibujo/escena';
 import { Gente, Horda } from './dibujo/personajes';
 import { Sangre } from './dibujo/sangre';
 import { prepararVision, vision } from './dibujo/vision';
+import { prepararDetalles } from './dibujo/detalles';
+import { estrenar } from './dibujo/estreno';
+import { Carga } from './pantallas/carga';
+import { Graficos } from './pantallas/graficos';
 import { Aparicion } from './pantallas/aparicion';
 import { $, Hud, TECLAS } from './pantallas/hud';
 import { Golpes } from './pantallas/golpes';
@@ -24,7 +28,7 @@ import { abrirSala, codigoValido, enlaceDe, entrarASala, type Elegir } from './r
 import { PartidaLocal, type Partida } from './red/partida';
 import { Ciudad, type MapaCrudo } from './reglas/ciudad';
 import { LUGARES, MISIONES, type IdLugar } from './reglas/misiones';
-import { MODELOS, VEL_CAMINAR, VEL_CORRER, type Foto, type Suceso } from './reglas/mundo';
+import { MODELOS, MODELOS_ZOMBI, VEL_CAMINAR, VEL_CORRER, type Foto, type Suceso } from './reglas/mundo';
 import { CERRADA, type Puerta } from './reglas/interiores';
 import { BOTIN } from './reglas/objetos';
 import { enVision } from './reglas/vision';
@@ -39,11 +43,24 @@ $('personajes').append(...MODELOS.map((m, i) => { const b = document.createEleme
 if (params.get('sala')) $<HTMLInputElement>('sala-codigo').value = codigoValido(params.get('sala')!);
 
 const botones = ['solo', 'hospedar'].map((i) => $<HTMLButtonElement>(i)); const ocupado = (v: boolean) => { for (const b of [...botones, $('entrar').querySelector('button')!]) b.disabled = v; };
-ocupado(true); avisoMenu('Preparando la ciudad…');
+ocupado(true);
 
+const carga = new Carga(), graficos = new Graficos();
 async function preparar() {
-  const crudo = (await (await fetch(`${import.meta.env.BASE_URL}mapa/posadas.json`)).json()) as MapaCrudo, ciudad = new Ciudad(crudo); prepararVision(); const escena = new Escena($<HTMLCanvasElement>('lienzo'));
-  const horda = new Horda(escena), gente = new Gente(escena), ciudad3d = new Ciudad3D(escena, ciudad); await Promise.all([ciudad3d.crear(), horda.cargar(), gente.cargar()]);
+  await carga.etapa('Buscando el mapa de Posadas', 0.08);
+  // los modelos se van bajando mientras se arma la ciudad
+  for (const n of [...MODELOS.map((m) => `gente-${m}`), ...MODELOS_ZOMBI.map((m) => `zombi-${m}`)]) void fetch(`${import.meta.env.BASE_URL}modelos/${n}.glb`).catch(() => {});
+  const crudo = (await (await fetch(`${import.meta.env.BASE_URL}mapa/posadas.json`)).json()) as MapaCrudo;
+  await carga.etapa('Trazando calles y casas', 0.34);
+  const ciudad = await Ciudad.deAPoco(crudo, (f) => carga.va(f));
+  await carga.etapa('Levantando la ciudad', 0.64);
+  prepararVision(); prepararDetalles(graficos.ajustes.detalles); const escena = new Escena($<HTMLCanvasElement>('lienzo'));
+  escena.escena.blockMaterialDirtyMechanism = true;   // mientras se arma no hace falta avisarle a cada pieza que algo cambió
+  const horda = new Horda(escena), gente = new Gente(escena), ciudad3d = new Ciudad3D(escena, ciudad);
+  let pasos = 0; await ciudad3d.crear(() => carga.va(++pasos / 11));
+  await carga.etapa('Despertando a los zombis', 0.84);
+  await carga.juntos([horda.cargar(), gente.cargar()]);
+  escena.escena.blockMaterialDirtyMechanism = false;
   const lugares = {} as Record<IdLugar, { x: number; z: number }>; for (const k of Object.keys(LUGARES) as IdLugar[]) lugares[k] = ciudad.lugar(LUGARES[k].osm);
   const est = ciudad.adornos.find((a) => a.t === 'estatua')!;
   return { autos: new Autos3D(escena, ciudad), estatua: est, ciudad, escena, horda, gente, ciudad3d, sangre: new Sangre(escena), lugares };
@@ -55,7 +72,8 @@ const silenciar = () => { sonido.alternar(); decirSonido(); };
 decirSonido(); $('sonido-boton').onclick = silenciar; $('silencio').onclick = () => { silenciar(); $('lienzo').focus(); };
 
 listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lugares }) => {
-  ocupado(false); avisoMenu(params.get('sala') ? 'Te invitaron a una partida: elegí tu nombre y tocá Entrar.' : '');
+  avisoMenu(params.get('sala') ? 'Te invitaron a una partida: elegí tu nombre y tocá Entrar.' : '');
+  graficos.conectar(escena);
   let partida: Partida | null = null, foto: Foto | null = null, t = 0; const yo = { x: 0, z: 0, r: 0, anim: 'quieto', luz: false }; let situado = false, golpeHasta = 0, pisada = 0, dolor = 0, cercano: { id: number; tipo: string } | null = null, puerta: Puerta | null = null, adentro = false;
   const teclas = new Set<string>(), raton = { x: 0, y: 0, abajo: false, movido: false }; const hud = new Hud(ciudad, lugares, (o) => { partida?.orden(o); sonido.revisar(); });
   const manejo = new Manejo(ciudad, autos, escena, sonido, (o) => partida?.orden(o), (t) => hud.aviso(t));
@@ -204,11 +222,11 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && ciego(q.x, q.z); q.nodo.setEnabled(!oculto && !foto.jugadores.some((j) => j.id === id && j.auto >= 0)); etiquetas.get(id)?.classList.toggle('atras', oculto); }
       const herida = Math.max(dolor * 0.7, foto.yo ? Math.max(0, (30 - foto.yo.vida) / 45) : 0), k = clima(foto.dia, foto.hora), n = escena.ponerHora(foto.hora, herida, k); sonido.cielo(n, k, dt); if (lluvia.poner(k, dt, adentro)) sonido.trueno(); sonido.arrastre(horda.vivos.values(), yo.x, yo.z, escena.giro, dt); vision.noche = n; escena.seguir(yo.x, yo.z, dt); adentro = !!ciudad3d.interiores.animar(dt, yo);
       // linternas: la propia y las dos más cercanas
-      const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 9 + 26 * n : 0; if (q) { const r = j.id === partida!.yo ? yo.r : q.mr; const lejos = j.auto >= 0 ? 2.4 : 0.35; l.position.set(q.x + Math.sin(r) * lejos, j.auto >= 0 ? 0.9 : 1.5, q.z + Math.cos(r) * lejos); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
+      const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternasPara(partida.codigo ? 3 : 1); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 9 + 26 * n : 0; if (q) { const r = j.id === partida!.yo ? yo.r : q.mr; const lejos = j.auto >= 0 ? 2.4 : 0.35; l.position.set(q.x + Math.sin(r) * lejos, j.auto >= 0 ? 0.9 : 1.5, q.z + Math.cos(r) * lejos); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
       const boton = $('linterna'), dice = yo.luz ? 'Linterna prendida' : 'Linterna apagada'; if (boton.ariaLabel !== dice) { boton.ariaLabel = boton.title = dice; boton.classList.toggle('prendida', yo.luz); }
       if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, yo.z, escena.giro, yo.r);
       manejo.tablero(foto); taller.actualizar(foto, manejo.id >= 0 ? manejo.id : manejo.cerca, manejo.id >= 0); nombres();
-    } else { vision.activa = 0; ciudad3d.interiores.animar(dt, null); const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; sonido.cielo(escena.ponerHora(18.7, 0), null, dt); lluvia.poner(null, dt); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
+    } else if (!partida) { vision.activa = 0; ciudad3d.interiores.animar(dt, null); const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; sonido.cielo(escena.ponerHora(18.7, 0), null, dt); lluvia.poner(null, dt); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
     autos.animar(dt); gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
   };
   const marca = document.createElement('div'); marca.className = 'marca'; const mia = document.createElement('div'); mia.className = 'marca mia'; mia.textContent = '▼ Tu marca'; mia.hidden = true; $('nombres').append(marca, mia);
@@ -219,6 +237,17 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     const d = foto && hud.destino(foto.misiones), l = d ? Math.hypot(d.x - yo.x, d.z - yo.z) : 999; if (d && l < 45) { marca.textContent = `▼ ${d.nombre}`; poner(marca, donde(d.x, 2.6, d.z)); } else marca.hidden = true;
     const p = hud.marca, lp = p ? Math.hypot(p.x - yo.x, p.z - yo.z) : 999; if (p && lp < 60) poner(mia, donde(p.x, 2.2, p.z)); else mia.hidden = true;
   }
-  escena.motor.runRenderLoop(cuadro);
-  if (import.meta.env.DEV) Object.assign(window, { juego: { manejo, autos, escena, horda, gente, yo, ciudad, lugares, sangre, partida: () => partida, foto: () => foto, hud } });
-}).catch((e) => { console.error(e); avisoMenu('No se pudo cargar el juego. Recargá la página; si sigue igual, probá con Chrome actualizado.'); });
+  // todo armado: se estrena detrás de la pantalla de carga y recién ahí se muestra el menú
+  void (async () => {
+    await carga.etapa('Encendiendo las luces', 1);
+    try {
+      const { medir, terminar } = await estrenar({ escena, ciudad, ciudad3d, horda, gente }, (f) => carga.va(f));
+      if (graficos.falta) graficos.medir(medir());
+      terminar();
+    } catch (e) { console.error(e); }   // si el estreno falla, igual se puede jugar
+    escena.motor.runRenderLoop(cuadro);
+    ocupado(false);
+    carga.listo();
+    if (import.meta.env.DEV) Object.assign(window, { juego: { manejo, autos, escena, horda, gente, yo, ciudad, lugares, sangre, partida: () => partida, foto: () => foto, hud, graficos } });
+  })();
+}).catch((e) => { console.error(e); carga.fallo('No se pudo cargar el juego. Si sigue igual, probá con Chrome actualizado.'); });

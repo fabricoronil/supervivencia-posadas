@@ -1,0 +1,58 @@
+/* Pantalla de carga: atardecer en la Costanera. El sol baja a medida que avanza (--va, de 0 a 1).
+   Solo se animan `transform` y `opacity`: así no se traba mientras el juego arma la ciudad. */
+#cargando { --va: 0; --piso: max(12.4vh, 6.75vw); position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #160d10; color: #f3e6d6; transition: opacity .8s ease; }
+#cargando.chau { opacity: 0; pointer-events: none; }
+#cargando i { display: block; }
+#cargando .escena, #cargando .escena > * { position: absolute; }
+#cargando .escena { inset: 0; }
+#cargando .cielo { inset: 0 0 24%; background: linear-gradient(#3a2747 0, #7d3a4c 34%, #cf5f38 66%, #f3a552 88%, #ffd08a); }
+#cargando .noche { inset: 0 0 24%; opacity: calc(var(--va) * .82); transition: opacity 1.6s ease-out; background:
+  radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 24% 34%, #ffe, transparent), radial-gradient(1.5px 1.5px at 41% 12%, #fff, transparent), radial-gradient(1px 1px at 55% 28%, #ffe, transparent), radial-gradient(1.5px 1.5px at 68% 9%, #fff, transparent), radial-gradient(1px 1px at 79% 24%, #fff, transparent), radial-gradient(1.5px 1.5px at 91% 15%, #ffe, transparent), radial-gradient(1px 1px at 33% 8%, #fff, transparent), radial-gradient(1px 1px at 86% 38%, #ffe, transparent),
+  linear-gradient(#0b0d1c 0, #1c1a35 45%, #4b2a41 78%, #8a3f3c); }
+#cargando .sol { left: 58%; bottom: 25%; width: min(34vh, 40vw); aspect-ratio: 1; margin-left: calc(min(34vh, 40vw) / -2); border-radius: 50%; background: radial-gradient(circle, #fff3c9 0 26%, #ffd27a 50%, #ff9a4a 69%, transparent 70.5%); transform: translateY(calc(-34% + var(--va) * 112%)); transition: transform 1.6s ease-out; }
+#cargando .bruma { left: 8%; right: -8%; bottom: 14%; height: 46%; background: radial-gradient(closest-side, rgba(255, 190, 110, .5), transparent); animation: c-late 7s ease-in-out infinite; }
+#cargando .puente { left: 0; bottom: 23.6%; width: 100%; height: 22vh; color: #3b2130; }
+#cargando .rio { left: 0; right: 0; bottom: 0; height: 24%; overflow: hidden; background: linear-gradient(#b5573a, #5a2c33 45%, #21131a); }
+#cargando .rio i { position: absolute; left: 58%; height: 3px; border-radius: 3px; background: #ffd79a; animation: c-onda 4.2s ease-in-out infinite alternate; }
+#cargando .rio i:nth-child(1) { top: 6%; width: 24vw; margin-left: -12vw; opacity: .75; }
+#cargando .rio i:nth-child(2) { top: 15%; width: 17vw; margin-left: -9.5vw; opacity: .6; animation-duration: 3.4s; }
+#cargando .rio i:nth-child(3) { top: 25%; width: 21vw; margin-left: -9vw; opacity: .5; animation-duration: 5s; }
+#cargando .rio i:nth-child(4) { top: 37%; width: 12vw; margin-left: -6.5vw; opacity: .42; animation-duration: 3.8s; }
+#cargando .rio i:nth-child(5) { top: 50%; width: 16vw; margin-left: -7vw; opacity: .3; animation-duration: 4.6s; }
+#cargando .rio i:nth-child(6) { top: 64%; width: 9vw; margin-left: -4vw; opacity: .22; }
+#cargando .costa { overflow: visible; left: 0; bottom: 0; width: 100%; height: 46vh; color: #1b0f10; }
+
+/* los zombis salen de los modelos del juego: una tira de 32 pasos (herramientas/tira-zombis.mjs) */
+#cargando .horda { inset: 0; }
+#cargando .z { --alto: 25vh; position: absolute; left: 0; bottom: calc(var(--piso) - 1.2vh); height: var(--alto); width: calc(var(--alto) * .7667); overflow: hidden; animation: c-anda 24s linear infinite; }
+#cargando .z b { display: block; height: 100%; width: 3200%; background: url(/carga/zombis.webp) 0 0 / 100% 300%; animation: c-paso 2.5s steps(32) infinite; }
+#cargando .dos { --alto: 22vh; bottom: calc(var(--piso) - .6vh); animation-duration: 29s; animation-delay: -10s; }
+#cargando .dos b { background-position: 0 50%; animation-duration: 2.28s; }
+#cargando .tres { --alto: 28vh; bottom: calc(var(--piso) - 2.4vh); animation-duration: 25s; animation-delay: -17s; }
+#cargando .tres b { background-position: 0 100%; animation-duration: 2.63s; animation-delay: -.6s; }
+#cargando .cuatro { --alto: 20vh; bottom: calc(var(--piso) - .2vh); animation-duration: 33s; animation-delay: -24s; }
+#cargando .cuatro b { animation-duration: 2.6s; animation-delay: -.9s; }
+#cargando .polvo { inset: -10% -60% 0 0; opacity: .5; background-image: radial-gradient(2px 2px at 20px 40px, #ffb070, transparent), radial-gradient(1.5px 1.5px at 150px 120px, #ffcf95, transparent), radial-gradient(2.5px 2.5px at 260px 210px, #e8824a, transparent), radial-gradient(1.5px 1.5px at 90px 290px, #ffb070, transparent); background-size: 320px 340px; animation: c-vuela 26s linear infinite; }
+#cargando .polvo.cerca { opacity: .35; background-size: 540px 560px; animation-duration: 15s; }
+
+#cargando .letras { position: absolute; left: max(clamp(1.2rem, 6vw, 6rem), env(safe-area-inset-left, 0px)); top: clamp(1.4rem, 9vh, 6rem); width: min(30rem, 100% - 2.4rem); text-shadow: 0 2px 14px rgba(20, 8, 10, .75); }
+#cargando h1 { margin: 0 0 clamp(1rem, 4vh, 2.4rem); font: 700 clamp(3rem, 13vh, 6rem)/.84 var(--angosta); text-transform: uppercase; color: #fff4e4; }
+#cargando h1 small { display: block; margin-top: .8rem; padding-left: .7rem; border-left: 4px solid #e2683f; font: 600 clamp(1.1rem, 3.4vh, 1.6rem)/1 var(--angosta); text-transform: none; }
+#cargando .linea { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .45rem; font: 600 1.25rem/1.2 var(--angosta); }
+#cargando #cargando-cuanto { font-variant-numeric: tabular-nums; color: #ffd486; }
+#cargando-barra { height: 8px; overflow: hidden; border-radius: 4px; background: rgba(25, 10, 12, .6); box-shadow: 0 0 0 1px rgba(255, 220, 180, .22); }
+#cargando-barra i { height: 100%; width: 100%; border-radius: 4px; background: linear-gradient(90deg, #a8432a, #e2683f 60%, #ffc46b); transform-origin: 0 50%; transform: scaleX(max(.02, var(--va))); transition: transform .5s ease-out; }
+/* hasta que arranca el programa no se sabe cuánto falta: va y viene */
+#cargando:not(.avanza) #cargando-barra i { width: 30%; transition: none; animation: c-busca 1.5s ease-in-out infinite alternate; }
+#cargando-consejo { margin: .9rem 0 0; min-height: 2.8em; font-size: .98rem; line-height: 1.4; color: #f0d9c4; }
+#cargando button.grande { margin: .3rem 0 1rem; }
+#cargando.mal #cargando-barra { display: none; }
+
+@keyframes c-late { 50% { opacity: .55; transform: scale(1.06); } }
+@keyframes c-onda { from { transform: translateX(-9%) scaleX(.72); } to { transform: translateX(9%) scaleX(1.12); } }
+@keyframes c-anda { from { transform: translateX(-30vh); } to { transform: translateX(calc(100vw + 10vh)); } }
+@keyframes c-paso { to { transform: translateX(-100%); } }
+@keyframes c-vuela { from { transform: translate(-38%, 4%); } to { transform: translate(0, -4%); } }
+@keyframes c-busca { from { transform: translateX(0); } to { transform: translateX(233%); } }
+@media (prefers-reduced-motion: reduce) { #cargando :is(.z, .z b, .polvo, .bruma, .rio i) { animation-play-state: paused; } }
+@media (orientation: portrait) { #cargando h1 { font-size: clamp(3rem, 17vw, 5rem); } #cargando .z { --alto: 19vh; } #cargando .costa { height: 40vh; } }
