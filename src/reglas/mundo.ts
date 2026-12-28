@@ -5,13 +5,13 @@
  */
 import { ALCANCE_AUTO, AUTOS, BIDON, desdeElAuto, GOLPE_FUERTE, hastaElAuto, NAFTA_POR_METRO, VEL_AUTO, type AutoUsado } from './autos';
 import { limpiarTexto, Turnos } from './charla';
-import { comoEsta, empacar, FUNDIDO, romper, rueda } from './averias';
+import { CARGADA, comoEsta, empacar, FUNDIDO, MUERTA, romper, rueda } from './averias';
 import { crearAzar, entre, type Azar } from './azar';
 import { aprender, DA, esHabilidad, mejorar, sinSaber, type Habilidad, type Saber } from './habilidades';
 import { lastimar, pasoSalud, sano, sinTratar, tratar, zarpazo, type Salud } from './heridas';
 import { falta, RECETAS } from './recetas';
 import { cuida, dePies, encimaDe, NOMBRE_ZONA, PARTES, queCubre, zonaAlAzar, type Parte, type Puesto } from './ropa';
-import { desgastar, dondeQueda, tieneLlave, trabajar, type QueAuto } from './taller';
+import { apagar, darArranque, desgastar, dondeQueda, prender, queFalta, tieneLlave, trabajar, type QueAuto } from './taller';
 import { CALLE, DENTRO, LLEGA, SOLIDO, type Ciudad } from './ciudad';
 import { ABIERTA, CERRADA, ROTA, type Puerta } from './interiores';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from './misiones';
@@ -42,6 +42,8 @@ export interface Jugador {
   gracia?: number;
   /** El auto que está manejando, o -1 si va a pie. */
   auto: number;
+  /** El auto en el que va de acompañante. */
+  va?: number;
   salud: Salud;
   saber: Saber;
   ropa: Puesto;
@@ -181,7 +183,7 @@ export class Mundo {
     if (!j) return null;
     const p = this.ciudad.entra(antes.x, antes.z) ? antes : this.ciudad.libreCerca(antes.x, antes.z);
     // unos segundos sin que lo muerdan: puede haber alguno justo ahí y todavía está cargando
-    return Object.assign(j, antes, { id, nombre: j.nombre, modelo: j.modelo, x: p.x, z: p.z, anim: 'quieto', auto: -1, saqueo: null, abierto: -1, tarea: null, gracia: 4 });
+    return Object.assign(j, antes, { id, nombre: j.nombre, modelo: j.modelo, x: p.x, z: p.z, anim: 'quieto', auto: -1, va: undefined, saqueo: null, abierto: -1, tarea: null, gracia: 4 });
   }
   /** Lo elegido puede venir de otra computadora: se acomoda a un lugar pisable, y si no hay ninguno cerca vale la plaza. */
   salidaValida(q?: Punto | null): Punto | null {
@@ -210,6 +212,7 @@ export class Mundo {
   /** Cada jugador mueve lo suyo; acá se controla que no atraviese paredes ni vaya a una velocidad imposible. */
   mover(id: string, x: number, z: number, r: number, anim: string, luz: boolean, dt = 0.1) {
     const j = this.jugadores.get(id); if (!j || j.muerto || !finito(x, z, r)) return;
+    if (j.va !== undefined) { j.r = r; j.luz = !!luz; return; }   // de acompañante lo lleva el auto
     // lo que llega tarde, de antes de subir o de bajar, no cuenta
     if ((j.auto >= 0) !== (anim === 'manejar')) return;
     const d = Math.hypot(x - j.x, z - j.z);
@@ -233,9 +236,10 @@ export class Mundo {
     if (q.o === 'decir') { this.decir(j, q.texto); return; }   // también se puede escribir caído
     if (j.muerto) { if (q.o === 'revivir') { j.salida = this.otroLado(j, q.salida); this.revivir(j); } return; }
     if (j.auto >= 0 && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar'].includes(q.o)) return;   // manejando, las manos en el volante
+    if (j.va !== undefined && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar', 'empujar', 'puerta', 'fabricar', 'subir'].includes(q.o)) return;
     switch (q.o) {
       case 'subir': this.subir(j, q.id); break;
-      case 'bajar': this.bajar(j); break;
+      case 'bajar': if (j.va !== undefined && Math.abs(this.autoDe(j)?.vel ?? 0) > 4) this.avisar(j, 'Esperá a que frene'); else this.bajar(j); break;
       case 'auto': trabajar(this, j, q.id, q.que); break;
       case 'fabricar': this.fabricar(j, q.id); break;
       case 'mejorar': if (esHabilidad(q.h)) mejorar(j.saber, q.h); break;
@@ -334,6 +338,7 @@ export class Mundo {
       j.arma = j.mochila.length - 1;
       this.avisar(j, `Empuñás: ${objeto(o).nombre}`, 'bien');
     }
+    if (c.o === 'llaveauto') { this.sistemas.autos.tomadas.add(c.de!); this.avisar(j, dondeQueda(this, j, c.de!), 'bien'); }
     if (!l.length) { this.sueltos.delete(id); j.abierto = -1; }
     return true;
   }
@@ -458,11 +463,6 @@ export class Mundo {
     this.avisar(j, 'Está cerrado con llave: mirá cómo abrirlo', 'mal');
     return true;
   }
-  /** La llave de algún auto cerrado de por ahí. */
-  llaveCerca(x: number, z: number): Cosa | null {
-    const l = this.ciudad.autos.filter((e) => Math.hypot(e.x - x, e.z - z) < 90 && !this.autos.get(e.id)?.puente && (this.autos.get(e.id) ?? comoEsta(e.id)).motor > FUNDIDO);
-    return l.length ? { o: 'llaveauto', n: 1, de: l[Math.floor(this.r() * l.length)].id } : null;
-  }
   avisar(j: Jugador, texto: string, clase?: 'bien' | 'mal') { this.sucesos.push({ s: 'aviso', texto, para: j.id, clase }); }
 
   /** Hace lugar: no lastima, pero los tira para atrás y corta el mordisco. */
@@ -506,7 +506,7 @@ export class Mundo {
   }
   anda(a: AutoUsado) {
     const j = a.quien ? this.jugadores.get(a.quien) : undefined;
-    return (a.puente || (!!j && tieneLlave(j.mochila, a.id))) && a.motor > FUNDIDO && a.nafta > 0 && rueda(a);
+    return !queFalta(a, a.nafta, !!j && tieneLlave(j.mochila, a.id));
   }
   subir(j: Jugador, id: number) {
     const e = this.ciudad.autos[id];
@@ -517,6 +517,7 @@ export class Mundo {
     if (a.cerrado) {
       if (!tieneLlave(j.mochila, id)) { this.avisar(j, 'Está cerrado con llave', 'mal'); return; }
       a.cerrado = false;
+      a.alarma = 0;
     }
     a.quien = j.id;
     j.tarea = null;
@@ -525,27 +526,34 @@ export class Mundo {
     this.ciudad.sacarAuto(id);
     Object.assign(j, { auto: id, x: a.x, z: a.z, r: a.r, anim: 'manejar', saqueo: null, abierto: -1 });
     this.sucesos.push({ s: 'puertaAuto', x: a.x, z: a.z });
-    const no = !a.puente && !tieneLlave(j.mochila, id) ? 'No tenés la llave: buscala o hacele el puente' : a.motor <= FUNDIDO ? 'El motor está fundido: necesita repuestos'
-      : !rueda(a) ? 'Le falta una rueda: así no se mueve' : a.nafta <= 0 ? 'No tiene nafta: cargale un bidón' : '';
-    if (no) this.avisar(j, no, 'mal');
+    const no = queFalta(a, a.nafta, tieneLlave(j.mochila, id));
+    if (no) this.avisar(j, no, 'mal'); else darArranque(this, a);
   }
   bajarDelAuto(id: string) { const j = this.jugadores.get(id); if (j) this.bajar(j); }
+  /** El auto en el que está, manejando o de acompañante. */
+  autoDe(j: Jugador) { return this.autos.get(j.va ?? j.auto); }
   bajar(j: Jugador) {
-    const a = this.autos.get(j.auto);
+    const a = this.autoDe(j), maneja = j.va === undefined;
     j.auto = -1;
+    j.va = undefined;
     j.tarea = null;
     if (!a) return;
-    a.quien = null;
-    a.vel = 0;
     j.anim = 'quieto';
+    if (maneja) {
+      a.quien = null;
+      a.vel = 0;
+      a.cerrado = false;
+      apagar(this, a);
+    }
     const m = AUTOS[this.ciudad.autos[a.id].modelo], s = Math.sin(a.r), c = Math.cos(a.r);
-    this.ciudad.dejarAuto(a.id, a.x, a.z, a.r);
+    if (maneja) this.ciudad.dejarAuto(a.id, a.x, a.z, a.r);
     // primero por la puerta del que maneja, si no por la otra, y si no por donde se pueda
-    const libre = [-1, 1].flatMap((lado) => [0.3, 0, -0.8].map((k) => ({ x: a.x + c * lado * (m.ancho / 2 + 0.75) + s * k, z: a.z - s * lado * (m.ancho / 2 + 0.75) + c * k })))
+    const libre = (maneja ? [-1, 1] : [1, -1]).flatMap((lado) => [0.3, 0, -0.8].map((k) => ({ x: a.x + c * lado * (m.ancho / 2 + 0.75) + s * k, z: a.z - s * lado * (m.ancho / 2 + 0.75) + c * k })))
       .find((p) => this.ciudad.entra(p.x, p.z) && (this.ciudad.en(p.x, p.z) & (LLEGA | DENTRO)) === LLEGA);
     const p = libre ?? this.ciudad.libreCerca(a.x, a.z);
     j.x = p.x;
     j.z = p.z;
+    if (!maneja) this.llevar(j, p.x, p.z);
     // nadie queda trabado abajo del auto
     for (const z of this.zombis) if (z.estado !== 'muerto' && !this.ciudad.entra(z.x, z.z)) Object.assign(z, this.ciudad.libreCerca(z.x, z.z));
     this.sucesos.push({ s: 'puertaAuto', x: a.x, z: a.z });
@@ -560,7 +568,8 @@ export class Mundo {
     if (q.pincho >= 0) { this.sucesos.push({ s: 'pinchazo', x: a.x, z: a.z }); this.avisar(j, 'Reventó una rueda', 'mal'); }
     if (vivo && a.motor <= FUNDIDO) this.avisar(j, 'El motor no va más: hay que arreglarlo', 'mal');
     else if (q.motor > 8) this.avisar(j, `Se golpeó el motor: queda al ${Math.round(a.motor)}%`, 'mal');
-    if (fuerza > GOLPE_FUERTE) j.vida -= (fuerza - GOLPE_FUERTE) * 3;
+    if (fuerza > 9 && a.prendido && this.r() < 0.4) { apagar(this, a); this.avisar(j, 'Se te paró el motor', 'mal'); }
+    if (fuerza > GOLPE_FUERTE) for (const q of [j, ...this.sistemas.autos.pasajeros(a.id)]) q.vida -= (fuerza - GOLPE_FUERTE) * 3;
     if (fuerza > 11 && !j.sangra) { j.sangra = true; this.avisar(j, 'Te cortaste en el choque: estás sangrando', 'mal'); }
   }
   cargarNafta(j: Jugador, i: number) {
@@ -576,7 +585,14 @@ export class Mundo {
     if (a.alarma > 0) {
       const antes = a.alarma;
       a.alarma = Math.max(0, a.alarma - dt);
-      if (Math.floor(antes / 1.2) !== Math.floor(a.alarma / 1.2)) { this.sucesos.push({ s: 'alarma', x: a.x, z: a.z }); this.ruido(a.x, a.z, 55); }
+      if (Math.floor(antes / 1.2) !== Math.floor(a.alarma / 1.2)) { this.sucesos.push({ s: 'alarma', x: a.x, z: a.z }); this.ruido(a.x, a.z, 70); }
+    }
+    if (a.arranca && (a.arranca -= dt) <= 0) prender(this, a);
+    if (a.prendido) {
+      if (a.motor <= FUNDIDO || a.nafta <= 0) apagar(this, a);
+      else if (a.bateria === MUERTA && this.r() < dt / 40) a.bateria = CARGADA;   // andando se carga
+      if (Math.floor(this.segundos) !== Math.floor(this.segundos - dt)) this.ruido(a.x, a.z, 14 + Math.abs(a.vel));
+      a.nafta = Math.max(0, a.nafta - dt * 0.01);
     }
     const j = a.quien ? this.jugadores.get(a.quien) : undefined;
     if (!j) return;
@@ -586,7 +602,7 @@ export class Mundo {
     a.antes = { x: a.x, z: a.z };
     desgastar(this, j, a, andado, false);
     if (a.nafta > 0) {
-      a.nafta = Math.max(0, a.nafta - andado * NAFTA_POR_METRO - dt * 0.01);
+      a.nafta = Math.max(0, a.nafta - andado * NAFTA_POR_METRO);
       if (a.nafta <= 0) this.avisar(j, 'Te quedaste sin nafta', 'mal');
     }
     const fuerza = Math.abs(a.vel);
@@ -615,7 +631,7 @@ export class Mundo {
   }
   /** A cuánto está un zombi de poder morder. Al que va en auto lo alcanza por la ventanilla. */
   aMano(z: Zombi, j: Jugador) {
-    const a = this.autos.get(j.auto);
+    const a = this.autoDe(j);
     return a ? hastaElAuto(a, AUTOS[this.ciudad.autos[a.id].modelo], z.x, z.z) + 0.7 : Math.hypot(j.x - z.x, j.z - z.z);
   }
 
@@ -644,8 +660,9 @@ export class Mundo {
     z.estado = 'muerto'; z.t = 0; j.matados++;
     for (const [, s] of this.listaSistemas) s.muere?.(z, j);
     this.ganar(j, j.auto >= 0 ? DA.atropellar : DA.matar);
-    const cosas = encimaDe(z.modelo, z.id, this.r), llave = this.r() < 0.14 ? this.llaveCerca(z.x, z.z) : null;
-    if (llave) cosas.push(llave);
+    const cosas = encimaDe(z.modelo, z.id, this.r), deAuto = this.sistemas.autos.llavesDe(z);
+    cosas.push(...deAuto);
+    if (deAuto.length) z.t = -3000;   // el dueño de un auto espera ahí con sus llaves
     if (cosas.length) { z.cuerpo = this.sigSuelto++; this.sueltos.set(z.cuerpo, { id: z.cuerpo, x: z.x, z: z.z, cosas, tipo: 'cuerpo' }); }
     this.sucesos.push({ s: 'muerte', id: z.id, x: z.x, z: z.z });
     const zona = this.zona(z.x, z.z); this.limpieza.set(zona, Math.min(0.85, (this.limpieza.get(zona) ?? 0) + 0.07));
@@ -710,7 +727,7 @@ export class Mundo {
     if (j.sed <= 0) cambio -= 0.9;
     if (!cambio && j.hambre > 45 && j.sed > 45 && j.salud.fiebre < 50) cambio = 0.35;
     j.vida = Math.min(100, j.vida + cambio * dt);
-    if (j.anim !== 'quieto' && (j.pisada -= dt) <= 0) { j.pisada = 0.5; this.ruido(j.x, j.z, j.auto >= 0 ? 12 + Math.abs(this.autos.get(j.auto)!.vel) : corre ? 15 : 4.5); }
+    if (j.anim !== 'quieto' && j.auto < 0 && (j.pisada -= dt) <= 0) { j.pisada = 0.5; this.ruido(j.x, j.z, corre ? 15 : 4.5); }
     if (j.tarea && (j.tarea.falta -= dt) <= 0) {
       const { fin } = j.tarea;
       j.tarea = null;
@@ -719,8 +736,8 @@ export class Mundo {
     if (j.saqueo && (j.saqueo.falta -= dt) <= 0) {
       const id = j.saqueo.id; j.saqueo = null;
       if (!this.sueltos.has(id) && !this.contenidos.has(id)) {
-        const s = this.ciudad.saqueables[id], l = armarBotin(s.tipo, this.r), llave = s.tipo === 'cajonera' && this.r() < 0.35 ? this.llaveCerca(s.x, s.z) : null;
-        this.contenidos.set(id, llave ? [...l, llave] : l);
+        const s = this.ciudad.saqueables[id], l = armarBotin(s.tipo, this.r);
+        this.contenidos.set(id, [...l, ...this.sistemas.autos.llavesEn(id)]);
       }
       if (this.contenedor(id)) { j.abierto = id; if (!this.cosasDe(id).length) { this.avisar(j, 'No quedó nada'); j.abierto = -1; } }
     }
@@ -744,6 +761,7 @@ export class Mundo {
     if ((this.tSpawn -= dt) > 0) return; this.tSpawn = 0.35;
     const vivos = [...this.jugadores.values()].filter((j) => !j.muerto); if (!vivos.length) return;
     for (let i = this.zombis.length - 1; i >= 0; i--) { const z = this.zombis[i]; if (vivos.every((j) => Math.hypot(j.x - z.x, j.z - z.z) > 95)) this.sacarZombi(i); }
+    this.sistemas.autos.poblar(vivos);
     const osc = oscuridad(this.hora), total = this.zombis.filter((z) => z.estado !== 'muerto').length;
     if (total >= 90) return;
     for (const j of vivos) {
@@ -835,8 +853,8 @@ export class Mundo {
   }
   /** Un zombi alcanzó a alguien: golpe, rasguño o mordida. Devuelve false si lo frenó el vidrio del auto. */
   agarrar(z: Zombi, j: Jugador) {
-    const a = this.autos.get(j.auto);
-    if (a && !a.vidrioRoto) {
+    const a = this.autoDe(j);
+    if (a && !a.vidrioRoto && !a.cerrado && Math.abs(a.vel) < 1.5 && this.r() < 0.08) { this.avisar(j, 'Te abrió la puerta: trabalas o arrancá', 'mal'); this.sucesos.push({ s: 'puertaAuto', x: a.x, z: a.z }); } else if (a && !a.vidrioRoto) {
       this.sucesos.push({ s: 'puerta', x: z.x, z: z.z, que: 'golpe' });
       if (this.r() < 0.12) { a.vidrioRoto = true; this.avisar(j, 'Rompieron el vidrio', 'mal'); this.sucesos.push({ s: 'choque', id: '', x: a.x, z: a.z, f: 3 }); }
       return false;

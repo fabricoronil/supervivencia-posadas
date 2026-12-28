@@ -41,6 +41,8 @@ export const OBJETOS = {
   clavos: { nombre: 'Clavos', icono: '📌', peso: 0.2 },
   rueda: { nombre: 'Rueda de auxilio', icono: '🛞', peso: 6 },
   repuestos: { nombre: 'Repuestos de motor', icono: '⚙️', peso: 2 },
+  alambre: { nombre: 'Alambre', icono: '➰', peso: 0.1 },
+  bateria: { nombre: 'Batería de auto', icono: '🔋', peso: 5 },
   llaveauto: { nombre: 'Llave de auto', icono: '🔑', peso: 0.1 },
   palo: { nombre: 'Palo de escoba', icono: '🧹', peso: 0.8, arma: { dano: 22, alcance: 1.9, cansa: 7, golpes: 25 } },
   bate: { nombre: 'Bate', icono: '🏏', peso: 1.2, arma: { dano: 38, alcance: 1.9, cansa: 9, golpes: 60 } },
@@ -49,6 +51,7 @@ export const OBJETOS = {
   cuchillo: { nombre: 'Cuchillo', icono: '🔪', peso: 0.3, arma: { dano: 28, alcance: 1.5, cansa: 5, golpes: 20 } },
   destornillador: { nombre: 'Destornillador', icono: '🪛', peso: 0.2, arma: { dano: 24, alcance: 1.4, cansa: 5, golpes: 25 } },
   martillo: { nombre: 'Martillo', icono: '🔨', peso: 1, arma: { dano: 32, alcance: 1.5, cansa: 7, golpes: 80 } },
+  palanca: { nombre: 'Palanca', icono: '🔧', peso: 1.3, arma: { dano: 36, alcance: 1.7, cansa: 8, golpes: 120 } },
   lanza: { nombre: 'Lanza', icono: '🔱', peso: 1.2, arma: { dano: 44, alcance: 2.5, cansa: 8, golpes: 18 } },
   batepuas: { nombre: 'Bate con clavos', icono: '🏏', peso: 1.4, arma: { dano: 50, alcance: 1.9, cansa: 9, golpes: 45 } },
   remera: { nombre: 'Remera', icono: '👕', peso: 0.2, ropa: { parte: 'torso', cubre: ['torso'], rasguno: 0.15, mordida: 0.05 } },
@@ -70,7 +73,7 @@ export const esObjeto = (id: unknown): id is IdObjeto => typeof id === 'string' 
 export const PUNOS = { dano: 11, alcance: 1.4, cansa: 5, golpes: Infinity };
 export const PESO_BASE = 8;   // sin mochila: lo que entra en los bolsillos y las manos
 
-/** uso: golpes que le quedan a un arma, o de 0 a 100 cómo está la ropa · c: color de la ropa · de: el auto que abre una llave */
+/** uso: golpes que le quedan a un arma, o de 0 a 100 cómo está la ropa · c: color de la ropa, o qué auto abre una llave · de: el auto que abre una llave */
 export interface Cosa { o: IdObjeto; n: number; uso?: number; c?: number; de?: number }
 /** Las cosas que no se apilan: cada una tiene su propio desgaste, color o cerradura. */
 export const esUnica = (c: Cosa) => !!(objeto(c.o).arma || objeto(c.o).ropa || c.de !== undefined);
@@ -81,19 +84,19 @@ export const BOTIN: Record<string, { nombre: string; cantidad: [number, number];
   clinica: { nombre: 'Clínica', cantidad: [1, 4], cosas: ['venda', 'venda', 'botiquin', 'botiquin', 'agua', 'pastillas', 'pastillas', 'alcohol'] },
   almacen: { nombre: 'Almacén', cantidad: [2, 5], cosas: ['chipa', 'lata', 'lata', 'galletitas', 'agua', 'agua', 'gaseosa', 'mandioca', 'pilas', 'terere', 'palo', 'alcohol', 'cuchillo'] },
   comida: { nombre: 'Bar', cantidad: [1, 4], cosas: ['chipa', 'chipa', 'reviro', 'mandioca', 'gaseosa', 'agua', 'terere'] },
-  ferreteria: { nombre: 'Ferretería', cantidad: [3, 6], cosas: ['llave', 'machete', 'martillo', 'martillo', 'destornillador', 'destornillador', 'clavos', 'clavos', 'tabla', 'tabla', 'manguera', 'pilas', 'pilas', 'radio', 'bidonvacio', 'repuestos'] },
+  ferreteria: { nombre: 'Ferretería', cantidad: [3, 6], cosas: ['llave', 'machete', 'martillo', 'martillo', 'destornillador', 'destornillador', 'clavos', 'clavos', 'tabla', 'tabla', 'manguera', 'pilas', 'pilas', 'radio', 'bidonvacio', 'repuestos', 'palanca', 'alambre'] },
   policia: { nombre: 'Comisaría', cantidad: [2, 4], cosas: ['radio', 'radio', 'bate', 'botiquin', 'pilas', 'pilas', 'chaleco', 'borcegos'] },
-  nafta: { nombre: 'Estación de servicio', cantidad: [2, 4], cosas: ['nafta', 'nafta', 'bidonvacio', 'manguera', 'rueda', 'repuestos', 'gaseosa', 'llave'] },
+  nafta: { nombre: 'Estación de servicio', cantidad: [2, 4], cosas: ['nafta', 'nafta', 'bidonvacio', 'manguera', 'rueda', 'repuestos', 'gaseosa', 'llave', 'bateria', 'palanca'] },
   ropa: { nombre: 'Tienda', cantidad: [1, 3], cosas: ['remera', 'camisa', 'campera', 'pantalon', 'zapatillas', 'gorra', 'mochilita', 'mochilon', 'agua', 'bate'] },
-  auto: { nombre: 'Auto abandonado', cantidad: [0, 3], cosas: ['agua', 'galletitas', 'rueda', 'llave', 'pilas', 'venda', 'palo', 'radio', 'destornillador', 'bidonvacio', 'trapo'] },
+  auto: { nombre: 'Baúl del auto', cantidad: [0, 3], cosas: ['agua', 'galletitas', 'rueda', 'llave', 'pilas', 'venda', 'palo', 'radio', 'destornillador', 'bidonvacio', 'trapo', 'palanca'] },
   tacho: { nombre: 'Tacho', cantidad: [0, 2], cosas: ['chipa', 'gaseosa', 'palo', 'pilas', 'trapo', 'tabla'] },
   // adentro de las casas
   heladera: { nombre: 'Heladera', cantidad: [0, 2], cosas: ['agua', 'gaseosa', 'mandioca', 'reviro', 'terere', 'chipa'] },
   alacena: { nombre: 'Alacena', cantidad: [0, 2], cosas: ['lata', 'galletitas', 'chipa', 'lata', 'pilas', 'cuchillo'] },
   ropero: { nombre: 'Ropero', cantidad: [0, 2], cosas: ['remera', 'camisa', 'campera', 'pantalon', 'zapatillas', 'gorra', 'mochilita', 'bate', 'trapo'] },
   banio: { nombre: 'Botiquín del baño', cantidad: [0, 2], cosas: ['venda', 'venda', 'trapo', 'botiquin', 'alcohol', 'pastillas'] },
-  cajonera: { nombre: 'Cajones', cantidad: [0, 1], cosas: ['pilas', 'galletitas', 'venda', 'radio', 'destornillador', 'clavos'] },
-  deposito: { nombre: 'Depósito', cantidad: [0, 2], cosas: ['lata', 'llave', 'palo', 'nafta', 'machete', 'martillo', 'clavos', 'tabla', 'tabla', 'manguera', 'repuestos', 'rueda'] },
+  cajonera: { nombre: 'Cajones', cantidad: [0, 1], cosas: ['pilas', 'galletitas', 'venda', 'radio', 'destornillador', 'clavos', 'alambre'] },
+  deposito: { nombre: 'Depósito', cantidad: [0, 2], cosas: ['lata', 'llave', 'palo', 'nafta', 'machete', 'martillo', 'clavos', 'tabla', 'tabla', 'manguera', 'repuestos', 'rueda', 'palanca', 'alambre'] },
   altar: { nombre: 'Altar', cantidad: [2, 3], cosas: ['agua', 'venda', 'chipa', 'chipa'] },
   bolso: { nombre: 'Bolso', cantidad: [0, 0], cosas: [] },
   cuerpo: { nombre: 'Zombi caído', cantidad: [0, 0], cosas: [] },

@@ -13,6 +13,7 @@ import type { Sonido } from '../pantallas/sonido';
 import type { Partida } from '../red/partida';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
+import { VistaAutos } from './autos';
 
 export interface Contexto {
   ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
@@ -52,5 +53,6 @@ export interface Vista {
 }
 
 export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
+  autos: new VistaAutos(_c),
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
 });

@@ -161,7 +161,13 @@ export class Sonido {
     m.filtro.frequency.setTargetAtTime(240 + vueltas * 520 + (acelera ? 260 : 0), t, 0.08);
     m.g.gain.setTargetAtTime(marcha < 0 ? 0 : (acelera ? 0.17 : 0.1) * vol, t, 0.08);
   }
-  arranque() { for (let i = 0; i < 4; i++) this.tono('sawtooth', 62, 48, 0.22, 0.12, i * 0.13); }
+  /** El burro de arranque, los segundos que tarde. */
+  arranque(v = 1, segundos = 0.5) { for (let i = 0; i * 0.13 < segundos; i++) this.tono('sawtooth', 62, 48, 0.22 * v, 0.12, i * 0.13); }
+  prende(v: number) { this.tono('sawtooth', 48, 92, 0.3 * v, 0.35); this.soplo('lowpass', 500, 0.3 * v, 0.4, 160); }
+  apaga(v: number) { this.tono('sawtooth', 60, 28, 0.2 * v, 0.4); }
+  bocina(v: number) { for (const f of [392, 494]) { this.tono('square', f, f, 0.16 * v, 0.55); this.tono('sawtooth', f, f, 0.1 * v, 0.55); } }
+  chispa(v: number) { for (let i = 0; i < 3; i++) this.soplo('highpass', 4200, 0.4 * v, 0.05, 2600, 0, i * 0.07 + Math.random() * 0.03); }
+  traba(v: number) { this.tono('square', 240, 130, 0.14 * v, 0.05); this.soplo('highpass', 2600, 0.12 * v, 0.03); }
   puertaAuto(v: number) { this.tono('sine', 120, 55, 0.5 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1, 250); }
   choque(v: number, fuerza: number) { const k = v * Math.min(1, 0.25 + fuerza / 12); this.tono('sine', 95, 34, 0.9 * k, 0.3); this.soplo('lowpass', 2600, 0.8 * k, 0.4, 180); this.soplo('bandpass', 3200, 0.3 * k, 0.25, 900); }
   frenada() { const c = this.c; if (!c || c.currentTime - this.ultimaFrenada < 0.3) return; this.ultimaFrenada = c.currentTime; this.soplo('bandpass', 1500, 0.16, 0.36, 1150); }

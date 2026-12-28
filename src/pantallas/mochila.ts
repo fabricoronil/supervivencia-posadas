@@ -17,6 +17,7 @@ export function sirve(c: Cosa) {
   if (o.pastilla || o.desinfecta) return 'baja infección';
   if (o.venda && !o.cura) return 'corta la sangre';
   if (c.o === 'llaveauto') return 'tocá: dónde está';
+  if (c.o === 'alambre') return 'abre autos sin ruido';
   const l: string[] = [];
   if (o.cura) l.push(`+${o.cura} vida`);
   if ((o.come ?? 0) > 0) l.push(`+${o.come} hambre`);

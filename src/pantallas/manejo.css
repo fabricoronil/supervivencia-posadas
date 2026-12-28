@@ -8,3 +8,6 @@
 .manejando #tactil #t-acelera { display: block; right: calc(var(--der) + 1.1rem); bottom: calc(var(--aba) + 1.1rem); width: 92px; height: 92px; background: rgba(62, 122, 74, .8); }
 .manejando #tactil #t-frena { display: block; right: calc(var(--der) + 7.5rem); bottom: calc(var(--aba) + 1.1rem); width: 72px; height: 72px; background: rgba(179, 71, 42, .8); }
 .manejando #tactil :is(#t-golpe, #t-girar) { display: none; }
+/* El dueño de un auto: tiene las llaves encima. */
+.duenio { position: absolute; left: 0; top: 0; padding: .1rem .45rem; border-radius: 2px; background: rgba(23, 24, 26, .78); color: var(--oro); font-size: .82rem; white-space: nowrap; }
+.duenio[hidden] { display: none; }

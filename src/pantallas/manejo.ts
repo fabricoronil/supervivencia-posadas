@@ -5,6 +5,7 @@ import type { Escena } from '../dibujo/escena';
 import { ALCANCE_AUTO, AUTOS, conducir, hastaElAuto, type EnMarcha, type Obstaculo } from '../reglas/autos';
 import { desempacar, pinchadas, rinde } from '../reglas/averias';
 import type { Ciudad } from '../reglas/ciudad';
+import { nombreAuto } from '../reglas/llaves';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { $ } from './hud';
 import { icono } from './iconos';
@@ -28,6 +29,11 @@ export class Manejo {
   private pausaChoque = 0;
   /** Segundos de aturdimiento después de un choque fuerte: no responde a los pedales. */
   private aturdido = 0;
+  /** Para no pedir arranque en cada cuadro con el pedal apretado. */
+  private pideArranque = 0;
+  /** Los que van de acompañantes, y en qué auto va esta pantalla (o -1). */
+  pasajeros: ReadonlySet<string> = new Set();
+  va = -1;
 
   constructor(private ciudad: Ciudad, private autos: Autos3D, private escena: Escena, private sonido: Sonido, private orden: (o: Orden) => void, private aviso: (t: string) => void) {
     this.cartel.id = 'auto-cartel';
@@ -74,7 +80,6 @@ export class Manejo {
         this.marcha = { x, z, r, vel: 0, giro: 0 };
         this.id = this.autos.propio = mio.auto;
         document.body.classList.add('manejando');
-        this.sonido.arranque();
       } else this.dejar();
       yo.x = mio.x;
       yo.z = mio.z;
@@ -86,6 +91,7 @@ export class Manejo {
 
   /** La tecla o el botón de subir y bajar. */
   subirOBajar() {
+    if (this.va >= 0) { this.orden({ o: 'bajar' }); return; }
     if (this.id < 0) { if (this.cerca >= 0) this.orden({ o: 'subir', id: this.cerca }); return; }
     if (this.velocidad > PARA_BAJAR) this.aviso('Frená antes de bajarte'); else this.orden({ o: 'bajar' });
   }
@@ -97,7 +103,10 @@ export class Manejo {
     this.aturdido = Math.max(0, this.aturdido - dt);
     if (this.aturdido) q = { pedal: 0, volante: q.volante * 0.3, freno: false };
     if (chicotea) this.escena.temblar(0.05 + this.velocidad * 0.006);
-    const f0 = conducir(this.ciudad, m, a, { ...q, volante: Math.max(-1, Math.min(1, q.volante + tira * Math.min(1, a.vel / 5))) }, dt, v.anda, this.obstaculos(f, yoId));
+    // si tiene con qué arrancar, con acelerar alcanza; y si no, que diga qué falta
+    this.pideArranque -= dt;
+    if (q.pedal && !v.prendido && this.pideArranque <= 0) { this.pideArranque = v.anda ? 1 : 4; this.orden({ o: 'auto', id: this.id, que: 'arrancar' }); }
+    const f0 = conducir(this.ciudad, m, a, { ...q, volante: Math.max(-1, Math.min(1, q.volante + tira * Math.min(1, a.vel / 5))) }, dt, v.anda && v.prendido, this.obstaculos(f, yoId));
     this.pausaChoque = Math.max(0, this.pausaChoque - dt);
     if (f0 > 1.5 && !this.pausaChoque) {
       this.pausaChoque = 0.5;
@@ -110,7 +119,7 @@ export class Manejo {
       this.orden({ o: 'choque', f: f0 });
     }
     if ((q.freno || q.pedal * a.vel < 0) && this.velocidad > 6) this.sonido.frenada();
-    this.sonido.motor(v.anda ? this.velocidad / m.velocidad : -1, 1, q.pedal !== 0);
+    this.sonido.motor(v.prendido ? this.velocidad / m.velocidad : -1, 1, q.pedal !== 0);
     this.autos.poner(this.id, a);
     yo.x = a.x;
     yo.z = a.z;
@@ -121,7 +130,7 @@ export class Manejo {
   private obstaculos(f: Foto, yoId: string): Obstaculo[] {
     const l: Obstaculo[] = [];
     for (const j of f.jugadores) {
-      if (j.id === yoId || j.muerto || Math.hypot(j.x - this.marcha.x, j.z - this.marcha.z) > 8) continue;
+      if (j.id === yoId || j.muerto || this.pasajeros.has(j.id) || Math.hypot(j.x - this.marcha.x, j.z - this.marcha.z) > 8) continue;
       if (j.auto < 0) l.push({ x: j.x, z: j.z, radio: 0.3 });
       else for (const k of [-1.2, 0, 1.2]) l.push({ x: j.x + Math.sin(j.r) * k, z: j.z + Math.cos(j.r) * k, radio: 0.8 });
     }
@@ -142,16 +151,16 @@ export class Manejo {
     if (this.id < 0) {
       const usados = new Map(f.autos.map((a) => [a[0], a]));
       let dm = ALCANCE_AUTO, suena = -1, fuerte = 0;
-      for (const [id, x, z, , vel, quien] of f.autos) if (quien && vol(x, z) > fuerte) { fuerte = vol(x, z); suena = Math.abs(vel) / AUTOS[this.ciudad.autos[id].modelo].velocidad; }
-      this.sonido.motor(suena, fuerte * 0.7);
-      if (puede) for (const e of this.ciudad.autos) {
+      for (const [id, x, z, , vel, , , , , bits] of f.autos) if (bits & 8192 && vol(x, z) > fuerte) { fuerte = vol(x, z); suena = Math.abs(vel) / AUTOS[this.ciudad.autos[id].modelo].velocidad; }
+      this.sonido.motor(suena, fuerte * (this.va >= 0 ? 1 : 0.7));
+      if (puede && this.va < 0) for (const e of this.ciudad.autos) {
         const u = usados.get(e.id), a = u ? { x: u[1], z: u[2], r: u[3] } : e;
         if (u?.[5] || Math.abs(a.x - yo.x) > 5 || Math.abs(a.z - yo.z) > 5) continue;
         const d = hastaElAuto(a, AUTOS[e.modelo], yo.x, yo.z);
         if (d < dm && this.ciudad.seVe(yo.x, yo.z, a.x, a.z)) { dm = d; this.cerca = e.id; }
       }
     }
-    const dice = this.id >= 0 ? (this.velocidad < 0.5 ? 'Bajar del auto' : '') : this.cerca >= 0 ? `Subir: ${AUTOS[this.ciudad.autos[this.cerca].modelo].nombre}` : '';
+    const dice = this.va >= 0 ? 'Bajar del auto' : this.id >= 0 ? (this.velocidad < 0.5 ? 'Bajar del auto' : '') : this.cerca >= 0 ? `Subir: ${nombreAuto(this.ciudad.autos[this.cerca].modelo, this.ciudad.autos[this.cerca].color)}` : '';
     const cerrado = this.id < 0 && this.cerca >= 0 && verAuto(f, this.ciudad, this.cerca).cerrado;
     this.cartel.hidden = !dice || !puede;
     if (this.cartel.dataset.f !== dice + cerrado) {
@@ -161,18 +170,18 @@ export class Manejo {
       const g = document.createElement('b'), t = document.createElement('span');
       g.textContent = 'G';
       t.textContent = dice + (cerrado ? ' (cerrado)' : '');
-      this.cartel.replaceChildren(b, t, g, 'Mirar');
+      this.cartel.replaceChildren(b, t, ...(this.va < 0 ? [g, 'Mirar'] : []));
     }
     const boton = $('t-auto');
-    boton.hidden = !puede || (this.id < 0 && this.cerca < 0);
-    $('t-taller').hidden = boton.hidden;
-    const hace = this.id >= 0 ? 'Bajar del auto' : 'Subir al auto';
-    if (boton.ariaLabel !== hace || boton.dataset.f !== hace) { boton.ariaLabel = boton.dataset.f = hace; boton.innerHTML = icono(this.id >= 0 ? 'puerta' : 'auto'); }
+    boton.hidden = !puede || (this.id < 0 && this.cerca < 0 && this.va < 0);
+    $('t-taller').hidden = boton.hidden || this.va >= 0;
+    const adentro = this.id >= 0 || this.va >= 0, hace = adentro ? 'Bajar del auto' : 'Subir al auto';
+    if (boton.ariaLabel !== hace || boton.dataset.f !== hace) { boton.ariaLabel = boton.dataset.f = hace; boton.innerHTML = icono(adentro ? 'puerta' : 'auto'); }
   }
   /** Va donde se ve el arma: manejando no se usa. */
   tablero(f: Foto) {
     if (this.id < 0) return;
     const e = f.autos.find((a) => a[0] === this.id), nafta = e?.[6] ?? 0, v = desempacar(e?.[7] ?? 0, 0, e?.[9] ?? 0), mal = pinchadas(v);
-    $('arma').textContent = `${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · nafta ${nafta}% · motor ${v.motor}%${mal ? ` · ${mal === 1 ? '1 rueda' : `${mal} ruedas`} mal` : ''}${v.anda ? '' : ' · no arranca'}`;
+    $('arma').textContent = `${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · nafta ${nafta}% · motor ${v.motor}%${mal ? ` · ${mal === 1 ? '1 rueda' : `${mal} ruedas`} mal` : ''}${v.prendido ? '' : v.anda ? ' · apagado' : ' · no arranca'}${v.cerrado ? ' · trabado' : ''}`;
   }
 }

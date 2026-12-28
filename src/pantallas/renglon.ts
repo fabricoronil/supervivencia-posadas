@@ -1,4 +1,5 @@
 /** Un renglón de la mochila o de lo que se revisa: dibujo, nombre, para qué sirve y cuánto pesa. */
+import { nombreCosa } from '../reglas/llaves';
 import { objeto, type Cosa } from '../reglas/objetos';
 import { icono } from './iconos';
 
@@ -27,7 +28,7 @@ export function renglon(q: Cosa, detalle: string) {
   const b = document.createElement('button'), n = document.createElement('span'), nombre = document.createElement('b'), chico = document.createElement('small'), peso = document.createElement('em'), o = objeto(q.o);
   b.type = 'button';
   n.className = 'cosa';
-  nombre.textContent = o.nombre + (q.n > 1 ? ` ×${q.n}` : '');
+  nombre.textContent = nombreCosa(q) + (q.n > 1 ? ` ×${q.n}` : '');
   chico.textContent = detalle;
   peso.textContent = `${(o.peso * q.n).toFixed(1)} kg`;
   n.append(nombre, chico, desgaste(q));

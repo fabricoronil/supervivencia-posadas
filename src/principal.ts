@@ -26,6 +26,7 @@ import { $, Hud, TECLAS } from './pantallas/hud';
 import { Golpes } from './pantallas/golpes';
 import { ordenRapida } from './pantallas/rapido';
 import { Manejo } from './pantallas/manejo';
+import type { VistaAutos } from './vistas/autos';
 import { Sonido } from './pantallas/sonido';
 import { peligro } from './pantallas/musica';
 import { Entrada } from './pantallas/entrada';
@@ -122,7 +123,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     vol: (x, z) => vol(x, z),
     lado: (x, z) => lado(x, z),
   };
-  const vistas = crearVistas(contexto), listaVistas = Object.values(vistas);
+  const vistas = crearVistas(contexto), listaVistas = Object.values(vistas), vistaAutos = vistas.autos as VistaAutos;
   const golpes = new Golpes(); let golpePedido = 0, todoDe = -1;   // golpePedido: hasta cuándo vale un clic hecho justo antes de poder pegar
   const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
 
@@ -269,14 +270,15 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
         else if (raton.movido && anim !== 'correr' && t > golpeHasta) yo.r = apuntar();
       }
       yo.anim = anim; partida.mover(yo.x, yo.z, yo.r, anim, yo.luz);
-      if (p) { p.x = p.mx = yo.x; p.z = p.mz = yo.z; p.mr = yo.r; p.anim = foto.yo?.saqueo || foto.yo?.tarea ? 'saquear' : manejo.id >= 0 ? 'quieto' : anim; p.nodo.setEnabled(manejo.id < 0); }
+      if (p) { p.x = p.mx = yo.x; p.z = p.mz = yo.z; p.mr = yo.r; p.anim = foto.yo?.saqueo || foto.yo?.tarea ? 'saquear' : manejo.id >= 0 ? 'quieto' : anim; p.nodo.setEnabled(manejo.id < 0 && vistaAutos.va < 0); }
+      manejo.va = vistaAutos.va; manejo.pasajeros = vistaAutos.pasajeros; vistaAutos.cerca = manejo.cerca;
       manejo.mirar(yo, foto, jugando(), vol);
       // lo saqueable más cerca
-      cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando() && manejo.id < 0) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: b.c ? 'cuerpo' : 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
+      cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando() && manejo.id < 0 && manejo.va < 0) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: b.c ? 'cuerpo' : 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
       // lo que está del otro lado de una pared no se alcanza; si la puerta está más cerca que lo demás, la tecla es para la puerta
       if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.seVe(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
-      puerta = jugando() && manejo.id < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
-      const puedo = jugando() && manejo.id < 0 && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
+      puerta = jugando() && manejo.id < 0 && manejo.va < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
+      const enAuto = manejo.id >= 0 || manejo.va >= 0, puedo = jugando() && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
       if (puedo && puerta) {
         const { id, x, z } = puerta, cerrada = ciudad.estadoPuerta(id) === CERRADA, tapiada = foto.tapias.some(([k]) => k === id);
         hay.push({ id: `puerta ${id}`, texto: tapiada ? 'Sacar las tablas' : `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`, icono: 'puerta', d: Math.hypot(x - yo.x, z - yo.z), hacer: () => partida?.orden({ o: 'puerta', id }) });
@@ -285,7 +287,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
         const { id, tipo } = cercano;
         hay.push({ id: `revisar ${id}`, texto: `Revisar: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
       }
-      if (puedo) for (const v of listaVistas) hay.push(...(v.acciones?.() ?? []));
+      if (puedo) for (const v of enAuto ? [vistaAutos] : listaVistas) hay.push(...(v.acciones?.() ?? []));
       acciones.actualizar(hay, !puedo);
       const a = $('accion'), sq = foto.yo?.saqueo, principal = acciones.principal;
       a.hidden = !!foto.yo?.abierto || !(sq || principal);
@@ -305,7 +307,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       campo.mirar(yo.x, yo.z); ponerCampo(campo.rayos);
       vision.x = yo.x; vision.z = yo.z; vision.mira += Math.atan2(Math.sin(yo.r - vision.mira), Math.cos(yo.r - vision.mira)) * Math.min(1, dt * 14); vision.activa = caido ? 0 : entrada.vision; vision.linterna = yo.luz ? 1 : 0; vision.adentro = adentro ? 1 : 0;
       conteo++; for (const z of horda.vivos.values()) { z.visto = Math.hypot(z.x - yo.x, z.z - yo.z) < 62 && campo.ve(z.x, z.z); z.malla.setEnabled(z.visto && (z.muerto || !ciego(z.x, z.z))); }
-      for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && (ciego(q.x, q.z) || (!caido && !campo.ve(q.x, q.z))); q.nodo.setEnabled(!oculto && !foto.jugadores.some((j) => j.id === id && j.auto >= 0)); etiquetas.get(id)?.classList.toggle('atras', oculto); }
+      for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && (ciego(q.x, q.z) || (!caido && !campo.ve(q.x, q.z))); q.nodo.setEnabled(!oculto && !foto.jugadores.some((j) => j.id === id && j.auto >= 0) && !vistaAutos.pasajeros.has(id)); etiquetas.get(id)?.classList.toggle('atras', oculto); }
       sonido.caido = caido; sonido.riesgo = peligro(foto.zombis, yo.x, yo.z);
       if (!entro) {
         entro = true;
@@ -319,7 +321,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       const boton = $('linterna'), dice = yo.luz ? 'Linterna prendida' : 'Linterna apagada'; if (boton.ariaLabel !== dice) { boton.ariaLabel = boton.title = dice; boton.classList.toggle('prendida', yo.luz); }
       if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, yo.z, escena.giro, yo.r);
       for (const v of listaVistas) v.cuadro?.(dt);
-      manejo.tablero(foto); taller.actualizar(foto, manejo.id >= 0 ? manejo.id : manejo.cerca, manejo.id >= 0); nombres();
+      manejo.tablero(foto); taller.actualizar(foto, manejo.id >= 0 ? manejo.id : manejo.cerca, manejo.id >= 0, yo); nombres();
     } else if (!partida) { vision.activa = 0; ciudad3d.interiores.animar(dt, null); const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; sonido.cielo(escena.ponerHora(18.7, 0), null, dt); lluvia.poner(null, dt); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
     autos.animar(dt); gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
   };
