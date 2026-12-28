@@ -97,7 +97,7 @@ export class Tactil {
     this.base.append(document.createElement('i'));
     const golpe = boton('t-golpe', 'puno', 'Golpear');
     zona.append(this.base, golpe);
-    for (const [id, dibujo, nombre, code] of [['t-mochila', 'mochila', 'Mochila', 'KeyI'], ['t-linterna', 'linterna', 'Linterna', 'KeyF'], ['t-girar', 'girar', 'Girar la vista', 'KeyC'], ['t-pausa', 'pausa', 'Pausa', 'Escape'], ['t-auto', 'auto', 'Subir al auto', 'KeyV']]) {
+    for (const [id, dibujo, nombre, code] of [['t-mochila', 'mochila', 'Mochila', 'KeyI'], ['t-linterna', 'linterna', 'Linterna', 'KeyF'], ['t-girar', 'girar', 'Girar la vista', 'KeyC'], ['t-pausa', 'pausa', 'Pausa', 'Escape'], ['t-auto', 'auto', 'Subir al auto', 'KeyV'], ['t-taller', 'herramienta', 'Mirar el auto', 'KeyG']]) {
       const b = boton(id, dibujo, nombre);
       this.alTocar(b, () => tecla(code));
       zona.append(b);
@@ -187,7 +187,7 @@ export class Tactil {
   /** Los navegadores no avisan "clic" si ya hay otro dedo apoyado (por ejemplo, caminando). Acá se lo hace a mano. */
   private segundoDedo() {
     let hecho: Element | null = null, cuando = 0;
-    const cual = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('#bolsillos button, #misiones article');
+    const cual = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('#bolsillos button, #taller button, #misiones article');
     $('hud').addEventListener('pointerup', (e) => {
       const b = cual(e);
       if (!b || e.pointerType !== 'touch' || e.isPrimary || document.elementFromPoint(e.clientX, e.clientY)?.closest('button, article') !== b) return;

@@ -34,6 +34,7 @@ El juego se juega igual de completo con teclado y mouse y con los dedos. Todo ca
 - Lo que se toca mide 44 píxeles o más y queda cerca de los pulgares. Lo que solo informa va arriba. Los textos que nombran teclas llevan `solo-pc`, y su versión para dedos `solo-tactil`.
 - Tiene que andar con un pulgar apoyado caminando: el navegador no avisa "clic" con el segundo dedo. Usá `alTocar` de `tactil.ts`.
 - Pantallas nuevas: miralas acostadas (844 × 390 y 667 × 375) y paradas (390 × 844).
+- Tablet también: `node pruebas/tablet.mjs` recorre seis tamaños. Lo que cambia solo ahí va en `src/pantallas/tablet.css`.
 - Cuidá el peso: modelos y texturas nuevos los baja también un celular con datos.
 
 ## Para terminar

@@ -2,9 +2,11 @@ import type { Ciudad } from '../reglas/ciudad';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from '../reglas/misiones';
 import type { Foto, Orden } from '../reglas/mundo';
 import { Mapa, type Base, type Marca } from './mapas';
-import { BOTIN, objeto, PESO_MAXIMO, pesoDe, type Cosa } from '../reglas/objetos';
+import { BOTIN, objeto, type Cosa } from '../reglas/objetos';
+import { Ficha } from './ficha';
+import { renglon } from './renglon';
 import { Guia } from './guia';
-import { GRUPOS, mejora, ordenada, sirve } from './mochila';
+import { mejora, sirve } from './mochila';
 import { Rapido } from './rapido';
 import { Animos } from './animos';
 import { pintarCiudad } from './cartografia';
@@ -13,15 +15,16 @@ import { clima } from '../reglas/clima';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
-export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda o + −', 'acercar o alejar la cámara'], ['Esc', 'pausa e invitar']];
+export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['G', 'mirar el auto: abrirlo, nafta, ruedas, motor'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila, ropa, salud, habilidades y fabricar'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda o + −', 'acercar o alejar la cámara'], ['Esc', 'pausa e invitar']];
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */
 export class Hud {
   sigo = ''; readonly fondo: HTMLCanvasElement; private firma = ''; private firmaM = ''; private esc: number; mochilaAbierta = false; mapaAbierto = false;
-  private rapido = new Rapido(); private animos = new Animos(); private cuento = { id: '', hasta: 0 }; private guia: Guia;
+  private rapido = new Rapido(); private animos = new Animos(); private cuento = { id: '', hasta: 0 }; private guia: Guia; private ficha: Ficha;
   private base: Base; private mini: Mapa; private grande: Mapa;
   constructor(private ciudad: Ciudad, private lugares: Record<IdLugar, { x: number; z: number }>, private orden: (o: Orden) => void) {
     this.guia = new Guia(ciudad, lugares);
+    this.ficha = new Ficha((o) => this.orden(o));
     this.esc = 2800 / (ciudad.x1 - ciudad.x0); vestir(); this.barra(); this.leyenda();
     // en el celular, un dibujo más chico: cuida la memoria
     this.fondo = pintarCiudad(ciudad, matchMedia('(pointer: coarse)').matches ? 2800 : 4096);
@@ -76,11 +79,11 @@ export class Hud {
   }
   actualizar(f: Foto, yoId: string, x: number, z: number, giro: number, mira: number) {
     const h = Math.floor(f.hora), m = Math.floor((f.hora - h) * 60); $('hora').textContent = `${h}:${String(m - (m % 5)).padStart(2, '0')}`; $('dia').textContent = `Día ${f.dia}`; this.cielo(f);
-    if (f.yo) this.estado(f);
+    if (f.yo) this.estado(f, yoId);
     this.guia.mirar(f, x, z); this.misiones(f.misiones); this.guia.dibujar(this.destino(f.misiones), giro);
     this.mapas(f, yoId, { x, z, giro, mira });
   }
-  private estado(f: Foto) {
+  private estado(f: Foto, yoId: string) {
     const y = f.yo!, c = $('estado');
     const filas: [string, string, number][] = [['vida', 'Vida', y.vida], ['hambre', 'Hambre', y.hambre], ['sed', 'Sed', y.sed], ['aire', 'Aire', y.aguante]];
     if (!c.children.length) c.append(...filas.map(([id, n]) => {
@@ -104,6 +107,7 @@ export class Hud {
     $('bolsillos').hidden = !(this.mochilaAbierta || y.abierto);
     $('suelo').hidden = !y.abierto;
     const fi = JSON.stringify([y.mochila, y.arma, y.abierto]);
+    this.ficha.actualizar(y, f.jugadores.find((j) => j.id === yoId)?.m ?? 0);
     if (fi === this.firma) return;
     this.firma = fi;
     if (y.abierto) {
@@ -111,7 +115,7 @@ export class Hud {
       $('suelo-nombre').textContent = BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso';
       $('suelo-cosas').replaceChildren(...cosas.map((q) => {
         const pide = this.pide.includes(q.o), mejor = !!objeto(q.o).arma && mejora(q.o, a);
-        const b = this.renglon(q, mejor ? `mejor que la tuya · ${sirve(q)}` : pide ? `para la misión · ${sirve(q)}` : sirve(q));
+        const b = renglon(q, mejor ? `mejor que la tuya · ${sirve(q)}` : pide ? `para la misión · ${sirve(q)}` : sirve(q));
         b.classList.toggle('mejor', mejor);
         b.classList.toggle('pedida', pide);
         b.onclick = () => this.orden({ o: 'tomar', id, cosa: q.o });
@@ -119,28 +123,6 @@ export class Hud {
       }));
       if (!cosas.length) $('suelo-cosas').append(nuevo('p', 'ayuda', 'No queda nada.'));
     }
-    const peso = pesoDe(y.mochila);
-    $('peso').classList.toggle('lleno', peso > PESO_MAXIMO * 0.85);
-    $('peso').textContent = `${peso.toFixed(1)} / ${PESO_MAXIMO} kg`;
-    $('carga').style.setProperty('--v', `${Math.min(100, (peso / PESO_MAXIMO) * 100)}%`);
-    $('mochila').replaceChildren(...ordenada(y.mochila).flatMap(({ c: q, i, g }, k, l) => {
-      const b = this.renglon(q, (y.arma === i ? 'en la mano · ' : '') + sirve(q)), d = nuevo('button', 'dejar', 'Dejar');
-      b.classList.toggle('puesta', y.arma === i);
-      b.onclick = () => this.orden({ o: 'usar', i });
-      b.oncontextmenu = (e) => { e.preventDefault(); if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i }); };
-      d.ariaLabel = `Dejar ${objeto(q.o).nombre}`;
-      d.onclick = () => this.orden({ o: 'dejar', i });
-      return [...(k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]), b, d];
-    }));
-  }
-  /** Un renglón de la mochila o de lo que se revisa: dibujo, nombre, para qué sirve y cuánto pesa. */
-  private renglon(q: Cosa, detalle: string) {
-    const b = nuevo('button'), o = objeto(q.o), d = nuevo('span', 'dibujo'), n = nuevo('span', 'cosa');
-    d.innerHTML = icono(q.o);
-    n.append(nuevo('b', '', o.nombre + (q.n > 1 ? ` ×${q.n}` : '')), nuevo('small', '', detalle));
-    if (o.arma) { const u = nuevo('u', 'desgaste'); u.style.setProperty('--v', `${((q.uso ?? o.arma.golpes) / o.arma.golpes) * 100}%`); n.append(u); }
-    b.append(d, n, nuevo('em', '', `${(o.peso * q.n).toFixed(1)} kg`));
-    return b;
   }
   /** El arma que se tiene en la mano y cuánto le queda. */
   private enMano(a: Cosa | undefined) {
@@ -169,7 +151,7 @@ export class Hud {
   }
   private mapas(f: Foto, yoId: string, yo: { x: number; z: number; giro: number; mira: number }) {
     const d = this.destino(f.misiones), otros = f.jugadores.filter((j) => j.id !== yoId).map((j): Marca => ({ x: j.x, z: j.z, color: '#7cc4e4', radio: 5, texto: j.n, borde: true })), meta: Marca[] = d ? [{ x: d.x, z: d.z, color: '#f0b541', radio: 6, texto: d.nombre, borde: true }] : [];
-    this.mini.actualizar(yo, [...f.bolsos.map((b): Marca => ({ x: b.x, z: b.z, color: '#d8c9a8', radio: 3 })), ...meta, ...otros]);
+    this.mini.actualizar(yo, [...f.bolsos.filter((b) => !b.c).map((b): Marca => ({ x: b.x, z: b.z, color: '#d8c9a8', radio: 3 })), ...meta, ...otros]);
     if (this.mapaAbierto) this.grande.actualizar(yo, [...(Object.keys(LUGARES) as IdLugar[]).filter((k) => LUGARES[k].nombre !== d?.nombre).map((k): Marca => ({ ...this.lugares[k], color: '#f4efe2', radio: 4, texto: LUGARES[k].nombre.replace(' (Costanera)', '') })), ...meta, ...otros]);
     const m = this.base.marca; $('mini-lejos').textContent = m ? `Tu marca: ${Math.round(Math.hypot(m.x - yo.x, m.z - yo.z))} m` : '';
   }

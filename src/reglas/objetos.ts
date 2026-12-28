@@ -1,5 +1,6 @@
 /** Todo lo que se puede llevar en la mochila. Para sumar un objeto: agregalo acá y, si se encuentra, en BOTIN. */
 import { elegir, type Azar } from './azar';
+import type { Parte, Zona } from './ropa';
 
 export interface Objeto {
   nombre: string;
@@ -10,6 +11,10 @@ export interface Objeto {
   cura?: number;      // cuánta vida devuelve
   venda?: boolean;    // corta la sangre
   aguante?: number;   // aire que devuelve
+  desinfecta?: boolean;   // baja el riesgo de los rasguños
+  pastilla?: boolean;     // también, y frena un poco la fiebre
+  /** Cuánto cuida (de 0 a 1), qué partes cubre y, si es una mochila, cuántos kilos más deja llevar. */
+  ropa?: { parte: Parte; cubre: Zona[]; rasguno: number; mordida: number; carga?: number };
   arma?: { dano: number; alcance: number; cansa: number; golpes: number };
 }
 
@@ -27,53 +32,89 @@ export const OBJETOS = {
   pilas: { nombre: 'Pilas', icono: '🔋', peso: 0.1 },
   radio: { nombre: 'Radio portátil', icono: '📻', peso: 1 },
   nafta: { nombre: 'Bidón de nafta', icono: '⛽', peso: 4 },
+  bidonvacio: { nombre: 'Bidón vacío', icono: '🛢️', peso: 0.5 },
+  manguera: { nombre: 'Manguera', icono: '➰', peso: 0.5 },
+  trapo: { nombre: 'Trapo', icono: '🧻', peso: 0.1, venda: true },
+  alcohol: { nombre: 'Alcohol', icono: '🧴', peso: 0.3, desinfecta: true },
+  pastillas: { nombre: 'Antibióticos', icono: '💊', peso: 0.1, pastilla: true },
+  tabla: { nombre: 'Tabla', icono: '🪵', peso: 1 },
+  clavos: { nombre: 'Clavos', icono: '📌', peso: 0.2 },
+  rueda: { nombre: 'Rueda de auxilio', icono: '🛞', peso: 6 },
+  repuestos: { nombre: 'Repuestos de motor', icono: '⚙️', peso: 2 },
+  llaveauto: { nombre: 'Llave de auto', icono: '🔑', peso: 0.1 },
   palo: { nombre: 'Palo de escoba', icono: '🧹', peso: 0.8, arma: { dano: 22, alcance: 1.9, cansa: 7, golpes: 25 } },
   bate: { nombre: 'Bate', icono: '🏏', peso: 1.2, arma: { dano: 38, alcance: 1.9, cansa: 9, golpes: 60 } },
   llave: { nombre: 'Llave inglesa', icono: '🔧', peso: 1.4, arma: { dano: 34, alcance: 1.6, cansa: 8, golpes: 90 } },
   machete: { nombre: 'Machete', icono: '🔪', peso: 1, arma: { dano: 55, alcance: 1.8, cansa: 9, golpes: 50 } },
+  cuchillo: { nombre: 'Cuchillo', icono: '🔪', peso: 0.3, arma: { dano: 28, alcance: 1.5, cansa: 5, golpes: 20 } },
+  destornillador: { nombre: 'Destornillador', icono: '🪛', peso: 0.2, arma: { dano: 24, alcance: 1.4, cansa: 5, golpes: 25 } },
+  martillo: { nombre: 'Martillo', icono: '🔨', peso: 1, arma: { dano: 32, alcance: 1.5, cansa: 7, golpes: 80 } },
+  lanza: { nombre: 'Lanza', icono: '🔱', peso: 1.2, arma: { dano: 44, alcance: 2.5, cansa: 8, golpes: 18 } },
+  batepuas: { nombre: 'Bate con clavos', icono: '🏏', peso: 1.4, arma: { dano: 50, alcance: 1.9, cansa: 9, golpes: 45 } },
+  remera: { nombre: 'Remera', icono: '👕', peso: 0.2, ropa: { parte: 'torso', cubre: ['torso'], rasguno: 0.15, mordida: 0.05 } },
+  camisa: { nombre: 'Camisa', icono: '👔', peso: 0.3, ropa: { parte: 'torso', cubre: ['torso', 'brazos'], rasguno: 0.25, mordida: 0.1 } },
+  campera: { nombre: 'Campera', icono: '🧥', peso: 1.2, ropa: { parte: 'torso', cubre: ['torso', 'brazos'], rasguno: 0.55, mordida: 0.35 } },
+  chaleco: { nombre: 'Chaleco policial', icono: '🦺', peso: 3, ropa: { parte: 'torso', cubre: ['torso'], rasguno: 0.95, mordida: 0.85 } },
+  pantalon: { nombre: 'Pantalón', icono: '👖', peso: 0.6, ropa: { parte: 'piernas', cubre: ['piernas'], rasguno: 0.45, mordida: 0.25 } },
+  zapatillas: { nombre: 'Zapatillas', icono: '👟', peso: 0.6, ropa: { parte: 'pies', cubre: ['pies'], rasguno: 0.5, mordida: 0.4 } },
+  borcegos: { nombre: 'Borcegos', icono: '🥾', peso: 1.2, ropa: { parte: 'pies', cubre: ['pies'], rasguno: 0.95, mordida: 0.9 } },
+  gorra: { nombre: 'Gorra', icono: '🧢', peso: 0.1, ropa: { parte: 'cabeza', cubre: ['cabeza'], rasguno: 0.2, mordida: 0.1 } },
+  sombrero: { nombre: 'Sombrero de paja', icono: '👒', peso: 0.2, ropa: { parte: 'cabeza', cubre: ['cabeza'], rasguno: 0.3, mordida: 0.15 } },
+  mochilita: { nombre: 'Mochila chica', icono: '🎒', peso: 0.5, ropa: { parte: 'espalda', cubre: [], rasguno: 0, mordida: 0, carga: 6 } },
+  mochilon: { nombre: 'Mochila de viaje', icono: '🎒', peso: 1, ropa: { parte: 'espalda', cubre: [], rasguno: 0, mordida: 0, carga: 12 } },
 } satisfies Record<string, Objeto>;
 
 export type IdObjeto = keyof typeof OBJETOS;
 export const objeto = (id: IdObjeto): Objeto => OBJETOS[id];
 export const esObjeto = (id: unknown): id is IdObjeto => typeof id === 'string' && Object.hasOwn(OBJETOS, id);
 export const PUNOS = { dano: 11, alcance: 1.4, cansa: 5, golpes: Infinity };
-export const PESO_MAXIMO = 14;
+export const PESO_BASE = 8;   // sin mochila: lo que entra en los bolsillos y las manos
 
-export interface Cosa { o: IdObjeto; n: number; uso?: number }   // uso: golpes que le quedan a un arma
+/** uso: golpes que le quedan a un arma, o de 0 a 100 cómo está la ropa · c: color de la ropa · de: el auto que abre una llave */
+export interface Cosa { o: IdObjeto; n: number; uso?: number; c?: number; de?: number }
+/** Las cosas que no se apilan: cada una tiene su propio desgaste, color o cerradura. */
+export const esUnica = (c: Cosa) => !!(objeto(c.o).arma || objeto(c.o).ropa || c.de !== undefined);
 
 /** Qué se puede encontrar en cada tipo de lugar (repetir uno lo hace más probable). */
 export const BOTIN: Record<string, { nombre: string; cantidad: [number, number]; cosas: IdObjeto[] }> = {
-  farmacia: { nombre: 'Farmacia', cantidad: [2, 4], cosas: ['venda', 'venda', 'venda', 'botiquin', 'agua', 'pilas'] },
-  clinica: { nombre: 'Clínica', cantidad: [1, 4], cosas: ['venda', 'venda', 'botiquin', 'botiquin', 'agua'] },
-  almacen: { nombre: 'Almacén', cantidad: [2, 5], cosas: ['chipa', 'lata', 'lata', 'galletitas', 'agua', 'agua', 'gaseosa', 'mandioca', 'pilas', 'terere', 'palo'] },
+  farmacia: { nombre: 'Farmacia', cantidad: [2, 4], cosas: ['venda', 'venda', 'venda', 'botiquin', 'agua', 'alcohol', 'alcohol', 'pastillas', 'pastillas'] },
+  clinica: { nombre: 'Clínica', cantidad: [1, 4], cosas: ['venda', 'venda', 'botiquin', 'botiquin', 'agua', 'pastillas', 'pastillas', 'alcohol'] },
+  almacen: { nombre: 'Almacén', cantidad: [2, 5], cosas: ['chipa', 'lata', 'lata', 'galletitas', 'agua', 'agua', 'gaseosa', 'mandioca', 'pilas', 'terere', 'palo', 'alcohol', 'cuchillo'] },
   comida: { nombre: 'Bar', cantidad: [1, 4], cosas: ['chipa', 'chipa', 'reviro', 'mandioca', 'gaseosa', 'agua', 'terere'] },
-  ferreteria: { nombre: 'Ferretería', cantidad: [2, 4], cosas: ['llave', 'machete', 'palo', 'pilas', 'pilas', 'nafta', 'radio'] },
-  policia: { nombre: 'Comisaría', cantidad: [2, 4], cosas: ['radio', 'radio', 'bate', 'botiquin', 'pilas', 'pilas'] },
-  nafta: { nombre: 'Estación de servicio', cantidad: [2, 4], cosas: ['nafta', 'nafta', 'gaseosa', 'galletitas', 'llave'] },
-  ropa: { nombre: 'Tienda', cantidad: [0, 2], cosas: ['venda', 'agua', 'galletitas', 'pilas', 'bate'] },
-  auto: { nombre: 'Auto abandonado', cantidad: [0, 3], cosas: ['agua', 'galletitas', 'nafta', 'llave', 'pilas', 'venda', 'palo', 'radio'] },
-  tacho: { nombre: 'Tacho', cantidad: [0, 2], cosas: ['chipa', 'gaseosa', 'palo', 'pilas'] },
+  ferreteria: { nombre: 'Ferretería', cantidad: [3, 6], cosas: ['llave', 'machete', 'martillo', 'martillo', 'destornillador', 'destornillador', 'clavos', 'clavos', 'tabla', 'tabla', 'manguera', 'pilas', 'pilas', 'radio', 'bidonvacio', 'repuestos'] },
+  policia: { nombre: 'Comisaría', cantidad: [2, 4], cosas: ['radio', 'radio', 'bate', 'botiquin', 'pilas', 'pilas', 'chaleco', 'borcegos'] },
+  nafta: { nombre: 'Estación de servicio', cantidad: [2, 4], cosas: ['nafta', 'nafta', 'bidonvacio', 'manguera', 'rueda', 'repuestos', 'gaseosa', 'llave'] },
+  ropa: { nombre: 'Tienda', cantidad: [1, 3], cosas: ['remera', 'camisa', 'campera', 'pantalon', 'zapatillas', 'gorra', 'mochilita', 'mochilon', 'agua', 'bate'] },
+  auto: { nombre: 'Auto abandonado', cantidad: [0, 3], cosas: ['agua', 'galletitas', 'rueda', 'llave', 'pilas', 'venda', 'palo', 'radio', 'destornillador', 'bidonvacio', 'trapo'] },
+  tacho: { nombre: 'Tacho', cantidad: [0, 2], cosas: ['chipa', 'gaseosa', 'palo', 'pilas', 'trapo', 'tabla'] },
   // adentro de las casas
   heladera: { nombre: 'Heladera', cantidad: [0, 2], cosas: ['agua', 'gaseosa', 'mandioca', 'reviro', 'terere', 'chipa'] },
-  alacena: { nombre: 'Alacena', cantidad: [0, 2], cosas: ['lata', 'galletitas', 'chipa', 'lata', 'pilas'] },
-  ropero: { nombre: 'Ropero', cantidad: [0, 1], cosas: ['venda', 'pilas', 'bate', 'palo', 'galletitas'] },
-  banio: { nombre: 'Botiquín del baño', cantidad: [0, 2], cosas: ['venda', 'venda', 'venda', 'botiquin'] },
-  cajonera: { nombre: 'Cajones', cantidad: [0, 1], cosas: ['pilas', 'galletitas', 'venda', 'radio'] },
-  deposito: { nombre: 'Depósito', cantidad: [0, 2], cosas: ['lata', 'agua', 'llave', 'palo', 'nafta', 'pilas', 'machete'] },
+  alacena: { nombre: 'Alacena', cantidad: [0, 2], cosas: ['lata', 'galletitas', 'chipa', 'lata', 'pilas', 'cuchillo'] },
+  ropero: { nombre: 'Ropero', cantidad: [0, 2], cosas: ['remera', 'camisa', 'campera', 'pantalon', 'zapatillas', 'gorra', 'mochilita', 'bate', 'trapo'] },
+  banio: { nombre: 'Botiquín del baño', cantidad: [0, 2], cosas: ['venda', 'venda', 'trapo', 'botiquin', 'alcohol', 'pastillas'] },
+  cajonera: { nombre: 'Cajones', cantidad: [0, 1], cosas: ['pilas', 'galletitas', 'venda', 'radio', 'destornillador', 'clavos'] },
+  deposito: { nombre: 'Depósito', cantidad: [0, 2], cosas: ['lata', 'llave', 'palo', 'nafta', 'machete', 'martillo', 'clavos', 'tabla', 'tabla', 'manguera', 'repuestos', 'rueda'] },
   altar: { nombre: 'Altar', cantidad: [2, 3], cosas: ['agua', 'venda', 'chipa', 'chipa'] },
   bolso: { nombre: 'Bolso', cantidad: [0, 0], cosas: [] },
+  cuerpo: { nombre: 'Zombi caído', cantidad: [0, 0], cosas: [] },
 };
 
+const TELAS = [0x8c3a2e, 0x2f4a6b, 0x4d5b3a, 0x3a3a40, 0xb8a888, 0x6b4a34, 0x2f6b66, 0x7a5a86];
+/** Una cosa sin usar. La ropa sale de cualquier color. */
+export function nueva(o: IdObjeto, r: Azar): Cosa {
+  const q = objeto(o);
+  return { o, n: 1, ...(q.arma ? { uso: q.arma.golpes } : {}), ...(q.ropa ? { uso: 100, c: elegir(r, TELAS) } : {}) };
+}
 export function armarBotin(tipo: string, r: Azar): Cosa[] {
   const b = BOTIN[tipo]; const n = b.cantidad[0] + Math.floor(r() * (b.cantidad[1] - b.cantidad[0] + 1));
   const l: Cosa[] = [];
-  for (let i = 0; i < n; i++) sumarCosa(l, { o: elegir(r, b.cosas), n: 1 });
+  for (let i = 0; i < n; i++) sumarCosa(l, nueva(elegir(r, b.cosas), r));
   return l;
 }
 export const pesoDe = (l: Cosa[]) => l.reduce((s, c) => s + objeto(c.o).peso * c.n, 0);
 export const cuantas = (l: Cosa[], o: IdObjeto) => l.reduce((s, c) => s + (c.o === o ? c.n : 0), 0);
 export function sumarCosa(l: Cosa[], c: Cosa) {
-  const igual = objeto(c.o).arma ? undefined : l.find((x) => x.o === c.o);
+  const igual = esUnica(c) ? undefined : l.find((x) => x.o === c.o);
   if (igual) igual.n += c.n; else l.push({ ...c });
 }
 export function restarCosa(l: Cosa[], o: IdObjeto, n = 1) {

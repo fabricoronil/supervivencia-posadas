@@ -11,9 +11,15 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 
 - Caminar por el centro y la Costanera, con las calles, manzanas y edificios reales del mapa.
 - Revisar farmacias, almacenes, ferreterías, autos y tachos, y llevar cosas en la mochila (con límite de peso).
-- Manejar los autos estacionados: Gol Trend, Corolla, Cronos y Fiat Uno. Gastan nafta (se carga con un bidón), chocan, atropellan zombis y hacen ruido.
-- Pelear con palo, bate, llave o machete. Las armas se gastan.
-- Cuidar el hambre, la sed, el aire y las heridas.
+- Empezar sin nada, a mano limpia, y arreglarte con lo que encuentres.
+- Pelear cuerpo a cuerpo: empujar zombis, tirarlos al piso y rematarlos ahí. Las armas se gastan.
+- Vestirte con la ropa de los zombis caídos. Se ve en tu personaje y frena rasguños y mordidas. Una mochila deja cargar más.
+- Cuidarte de las heridas. Una mordida mata siempre, en unas 20 horas del juego (13 minutos). Un rasguño tiene un 25% de posibilidad de infectarte: baja con alcohol, antibióticos y vendas.
+- Cuidar el hambre, la sed y el aire.
+- Ganar experiencia al matar zombis, construir y arreglar, y gastar los puntos en seis habilidades: pelea, fuerza, físico, curar, mecánica y construir.
+- Fabricar trapos, una lanza o un bate con clavos, tapiar puertas y rehacer las rotas.
+- Conseguir un auto: la mayoría está con llave. Se abre con su llave, forzando la cerradura o rompiendo el vidrio (suena la alarma). Sin llave hay que hacerle un puente. La nafta se saca con manguera y bidón vacío.
+- Cuidar el auto: los choques rompen el motor, pinchan ruedas y te lastiman. Puede dejar de andar, y se arregla con repuestos.
 - Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
 - Ver cambiar el tiempo: nubes, lluvia con truenos y bruma al amanecer, con sus sonidos.
 - Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
@@ -47,8 +53,9 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | E | revisar; otra vez, agarrar todo |
 | 1, 2, 3 | comer, tomar, curarse |
 | 4 | cambiar de arma |
-| I | mochila: clic para usar, clic derecho para dejar en el piso |
+| I | mochila, ropa, salud, habilidades y fabricar: clic para usar o ponerse, clic derecho para dejar en el piso |
 | V | subir o bajar del auto que está al lado |
+| G | mirar el auto: abrirlo, nafta, ruedas y motor |
 | En auto | W acelerar · S frenar y marcha atrás · A y D doblar · espacio: freno |
 | F | prender y apagar la linterna (en auto, los faros) |
 | M | mapa grande |
@@ -70,6 +77,7 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | Puño: arrastrar | golpear hacia ese lado |
 | Cartel de la mano | revisar, con un solo toque |
 | 🚗 / 🚪 | subir o bajar del auto |
+| Llave 🔧 | mirar el auto: abrirlo, nafta, ruedas y motor |
 | En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
 | En auto: pulgar izquierdo a los costados | doblar |
 | Los botones redondos | mochila · linterna · girar la vista · pausa e invitar |
@@ -120,6 +128,11 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
+| Qué se rompe de un auto, cuántos están cerrados y qué se les puede hacer | `src/reglas/averias.ts` y `taller.ts` |
+| Mordidas, rasguños e infección | `src/reglas/heridas.ts` |
+| Ropa: qué cubre y qué lleva cada zombi | `src/reglas/ropa.ts` |
+| Habilidades y cuánta experiencia da cada cosa | `src/reglas/habilidades.ts` |
+| Qué se puede fabricar | `src/reglas/recetas.ts` |
 | Cómo se ven las casas, calles, árboles, semáforos y autos | `src/dibujo/ciudad/` (ver abajo) |
 | Las luces, la sangre y los personajes | `src/dibujo/` |
 | Minimapa y mapa grande | `src/pantallas/mapas.ts`; cómo se pinta la ciudad, en `cartografia.ts` |
