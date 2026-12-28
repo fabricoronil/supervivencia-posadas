@@ -1,6 +1,6 @@
 // Prueba la pantalla de carga y el panel de gráficos, en computadora y celular.
 // Antes hay que tener el juego corriendo (npm run dev). Uso: node pruebas/graficos.mjs [carpeta para las fotos]
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 
 const D = process.argv[2];
 let mal = 0;
@@ -45,7 +45,7 @@ try {
   ver('se ven los FPS', /^\d+ FPS$/.test(await p.textContent('#fps')) && await p.isVisible('#fps'), await p.textContent('#fps'));
   await p.keyboard.press('Escape'); ver('Escape cierra el panel', await p.isHidden('#graficos'));
 
-  await p.click('#solo'); await p.waitForFunction(() => juego.foto()?.yo, null, { polling: 100 });
+  await p.click('#solo'); await enPlaza(p); await p.waitForFunction(() => juego.foto()?.yo, null, { polling: 100 });
   await p.keyboard.press('KeyP'); ver('la P abre el panel jugando', await p.isVisible('#graficos')); await foto('panel-jugando');
   await p.keyboard.press('KeyP'); ver('y lo cierra', await p.isHidden('#graficos'));
   await p.keyboard.press('Escape'); await p.click('#graficos-pausa'); ver('también está en la pausa', await p.isVisible('#graficos'));

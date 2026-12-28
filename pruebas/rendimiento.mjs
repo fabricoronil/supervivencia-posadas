@@ -1,7 +1,7 @@
 // Mide cuánto tarda en cargar y cuánto cuesta cada cuadro, sin el tope de la pantalla.
 // Antes hay que tener el juego corriendo. Uso: node pruebas/rendimiento.mjs [carpeta para las fotos] [nivel de gráficos]
 import { chromium } from 'playwright-core';
-import { URL_ } from './nav.mjs';
+import { enPlaza, URL_ } from './nav.mjs';
 
 const [carpeta, nivel] = process.argv.slice(2);
 const nav = await chromium.launch({
@@ -24,7 +24,7 @@ const t0 = Date.now();
 await p.goto(URL_);
 await p.waitForFunction(() => window.juego && !document.querySelector('#solo').disabled, null, { timeout: 45000, polling: 200 });
 console.log('carga', Date.now() - t0, 'ms · trabas más largas', await p.evaluate(() => window.largas.sort((a, b) => b - a).slice(0, 5).join(' ')));
-await p.evaluate(() => document.querySelector('#solo').click());   // sin tope de cuadros, el clic de verdad no llega a tiempo
+await p.evaluate(() => document.querySelector('#solo').click()); await enPlaza(p);   // sin tope de cuadros, el clic de verdad no llega a tiempo
 await p.waitForFunction(() => juego.foto()?.yo, null, { timeout: 12000, polling: 200 });
 
 const lugares = [['plaza', 0, 0, 45, 13], ['calle', 120, -80, 135, 20], ['costanera', ...await p.evaluate(() => [juego.lugares.mensu.x, juego.lugares.mensu.z]), 60, 24]];

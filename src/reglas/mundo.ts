@@ -17,6 +17,7 @@ import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from './misiones
 import { armarBotin, cuantas, esObjeto, esUnica, nueva, objeto, PESO_BASE, pesoDe, PUNOS, restarCosa, sumarCosa, type Cosa, type IdObjeto } from './objetos';
 import { avisoDe, CASI_NADA, conviene, FALTA, NECESIDADES, SOBRA, type Necesidad } from './necesidades';
 import { APURO, BUSQUEDAS, dondeBuscar, MEMORIA, PIERDE, rumbo, ZARPAZO } from './persecucion';
+import { alAzar, OTRO_LADO } from './salidas';
 
 export const PASOS_POR_SEGUNDO = 20;
 export const MAX_JUGADORES = 8;
@@ -157,6 +158,11 @@ export class Mundo {
     const p = this.ciudad.libreCerca(q.x, q.z);
     return this.ciudad.en(p.x, p.z) & LLEGA ? p : null;
   }
+  /** Después de morir no se vuelve al mismo lugar: vale lo elegido si queda lejos del cuerpo, y si no, uno al azar. */
+  private otroLado(j: Jugador, elegida?: Punto | null): Punto {
+    const p = this.salidaValida(elegida);
+    return p && Math.hypot(p.x - j.x, p.z - j.z) >= OTRO_LADO ? p : alAzar(this.ciudad, this.r, j);
+  }
   private puntoDeSalida(salida: Punto | null) {
     // en el lugar elegido; si hay zombis encima, cada vez un poco más lejos
     if (salida) for (let i = 0; i < 40; i++) {
@@ -189,7 +195,7 @@ export class Mundo {
 
   orden(id: string, q: Orden) {
     const j = this.jugadores.get(id); if (!j || !q || typeof q !== 'object') return;
-    if (j.muerto) { if (q.o === 'revivir') { if (q.salida !== undefined) j.salida = this.salidaValida(q.salida); this.revivir(j); } return; }
+    if (j.muerto) { if (q.o === 'revivir') { j.salida = this.otroLado(j, q.salida); this.revivir(j); } return; }
     if (j.auto >= 0 && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar'].includes(q.o)) return;   // manejando, las manos en el volante
     switch (q.o) {
       case 'subir': this.subir(j, q.id); break;

@@ -1,6 +1,6 @@
 // El juego en tablet, acostada y parada: nada tapado, afuera de la pantalla ni chico para el dedo.
 // node pruebas/tablet.mjs [carpeta de fotos]
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 
 const carpeta = process.argv[2];
 const TAMANIOS = [[1180, 820], [820, 1180], [1024, 768], [768, 1024], [1280, 800], [600, 960]];
@@ -67,7 +67,7 @@ try {
   await enCada('menu', () => panel('#menu'));
   await p.tap('#donde-boton');
   await enCada('donde aparecer', () => panel('#donde'));
-  await p.tap('#donde-plaza');
+  await enPlaza(p);
   await p.tap('#solo');
   await hasta(() => juego.foto()?.yo);
   await p.evaluate(() => {
