@@ -135,6 +135,10 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Qué se puede fabricar | `src/reglas/recetas.ts` |
 | Cómo se ven las casas, calles, árboles, semáforos y autos | `src/dibujo/ciudad/` (ver abajo) |
 | Las luces, la sangre y los personajes | `src/dibujo/` |
+| Niveles de gráficos (qué pide cada uno) | `src/dibujo/calidad.ts`; el panel, en `src/pantallas/graficos.ts` |
+| Viento, charcos, río, paredes gastadas | `src/dibujo/detalles.ts` |
+| Pantalla de carga | `index.html`, `src/pantallas/carga.css` y `carga.ts`; los zombis que caminan salen de `herramientas/tira-zombis.mjs` |
+| Lo que se prepara antes de abrir el menú | `src/dibujo/estreno.ts` |
 | Minimapa y mapa grande | `src/pantallas/mapas.ts`; cómo se pinta la ciudad, en `cartografia.ts` |
 | Los dibujitos de la interfaz (cosas, botones, comercios) | `src/pantallas/iconos.ts` |
 | Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
