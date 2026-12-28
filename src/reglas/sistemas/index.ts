@@ -8,6 +8,7 @@
  * se revisa siempre (distancia, que exista, que esté vivo).
  */
 import type { Jugador, Mundo, Zombi } from '../mundo';
+import { Vida } from './vida';
 
 export interface Pedido { que: string; id: number; v: number }
 export interface Sistema {
@@ -26,10 +27,13 @@ export interface Sistema {
   seVa?(j: Jugador): void;
   /** Un zombi recién murió. */
   muere?(z: Zombi, j: Jugador): void;
+  /** Algo sonó: `radio` es hasta dónde se oye, en metros. */
+  ruido?(x: number, z: number, radio: number): void;
 }
 
 export const crearSistemas = (_m: Mundo) => ({
   // nombre: new Clase(_m),
+  vida: new Vida(_m),
 });
 export type Sistemas = ReturnType<typeof crearSistemas>;
 export const listaDe = (s: Sistemas) => Object.entries(s) as [string, Sistema][];
