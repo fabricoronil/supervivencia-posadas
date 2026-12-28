@@ -13,28 +13,38 @@
   <meta name="robots" content="noindex" />
   <title>Tierra Colorada: Posadas, Misiones</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23231512'/><circle cx='16' cy='16' r='8' fill='%23b3472a'/></svg>" />
-  <script type="module" crossorigin src="./assets/index-DL8FOK3g.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BG00n9GH.css">
+  <script type="module" crossorigin src="./assets/index-Dw4NSWcD.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-izMooMdV.css">
 </head>
 <body>
   <canvas id="lienzo"></canvas>
   <div id="nombres"></div>
 
   <section id="hud" hidden>
+    <nav id="barra" aria-label="Accesos">
+      <button type="button" data-tecla="KeyI" title="Mochila"><i data-ico="mochila"></i><kbd>I</kbd></button>
+      <button type="button" data-tecla="KeyM" title="Mapa"><i data-ico="mapa"></i><kbd>M</kbd></button>
+      <button id="linterna" type="button" title="Linterna"><i data-ico="linterna"></i><kbd>F</kbd></button>
+      <button id="silencio" type="button" title="Silenciar"></button>
+      <button type="button" data-tecla="Escape" title="Pausa"><i data-ico="pausa"></i><kbd>Esc</kbd></button>
+      <div class="zoom"><button id="zoom-mas" type="button" tabindex="-1" title="Acercar la cámara (rueda o +)">+</button><button id="zoom-menos" type="button" tabindex="-1" title="Alejar la cámara (rueda o −)">−</button></div>
+    </nav>
     <div id="misiones" class="caja"></div>
-    <div id="reloj"><b id="hora"></b><span id="dia"></span><span id="sala"></span></div>
+    <div id="reloj"><div class="pantallita"><b id="hora"></b><span id="dia"></span><i id="tiempo"></i></div><span id="sala"></span></div>
     <div id="avisos" aria-live="polite"></div>
     <div id="estado"></div>
     <div id="accion" hidden></div>
     <div id="mini"><canvas id="minimapa" width="360" height="360" title="Rueda: acercar · Arrastrar: mover y fijar una zona · Clic: poner o sacar una marca"></canvas><button id="mini-mas" title="Acercar">+</button><button id="mini-menos" title="Alejar">−</button><button id="mini-volver" title="Volver a seguirme" hidden>◎</button><span id="mini-lejos"></span></div>
     <div id="arma"></div>
-    <button id="silencio" type="button" title="Silenciar (N)">🔊</button>
-    <button id="linterna" type="button"></button>
-    <div id="bolsillos" class="caja" hidden>
-      <div id="suelo" hidden><header><b id="suelo-nombre"></b><button id="todo">Agarrar todo<span class="solo-pc"> (E)</span></button></header><div id="suelo-cosas" class="cosas"></div></div>
-      <div><header><b>Mochila</b><span id="peso"></span></header><div id="mochila" class="cosas"></div><p class="ayuda solo-pc">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
+    <div id="bolsillos" hidden>
+      <div id="suelo" class="ventana" hidden><header><b id="suelo-nombre"></b><button id="todo">Agarrar todo<span class="solo-pc"> (E)</span></button></header><div id="suelo-cosas" class="cosas"></div></div>
+      <div class="ventana"><header><b>Mochila</b><span id="peso"></span></header><u id="carga"></u><div id="mochila" class="cosas"></div><p class="ayuda solo-pc">Clic: usar o empuñar · Clic derecho: dejar en el piso</p></div>
     </div>
-    <div id="mapa" hidden><div class="cuadro"><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><div class="botones"><button id="mapa-mas" title="Acercar">+</button><button id="mapa-menos" title="Alejar">−</button><button id="mapa-volver" title="Volver a seguirme" hidden>◎</button></div></div><p>Rojo: vos · Celeste: los demás · Amarillo: misiones · Rosa: tu marca</p><p class="solo-pc">Rueda para acercar, arrastrá para mover, clic para marcar — <b>M</b> para cerrar</p><p class="solo-tactil">Pellizcá para acercar, arrastrá para mover, tocá para marcar</p></div>
+    <div id="mapa" hidden><div class="cuadro">
+      <header class="solo-pc"><b>Posadas, Misiones</b><span>Centro y Costanera</span><button type="button" data-tecla="KeyM" title="Cerrar"><i data-ico="cerrar"></i></button></header>
+      <div class="hoja"><canvas id="mapa-lienzo" width="1400" height="1340"></canvas><div class="botones"><button id="mapa-mas" title="Acercar">+</button><button id="mapa-menos" title="Alejar">−</button><button id="mapa-volver" title="Volver a seguirme" hidden>◎</button></div></div>
+      <aside id="leyenda" class="solo-pc"></aside>
+    </div><p class="solo-tactil">Pellizcá para acercar, arrastrá para mover, tocá para marcar</p></div>
   </section>
 
   <section id="muerte" hidden><h2>No aguantaste</h2><p id="muerte-cuento"></p><button id="revivir" class="grande">Volver a empezar</button><button id="revivir-otro">Elegir otro lugar en el mapa</button></section>
@@ -44,7 +54,7 @@
     <button id="seguir" class="grande">Seguir jugando</button>
     <button id="invitar">Invitar a otros</button><div id="invitacion" hidden><p>Pasales este enlace o el código <b id="codigo"></b>. Mientras juegan, no cierres esta pestaña<span class="solo-tactil"> ni cambies de aplicación</span>.</p><div class="fila"><input id="enlace" readonly /><button id="copiar">Copiar</button></div></div>
     <button id="sonido-boton">Sonido: sí</button><button id="salir">Salir de la partida</button>
-    <div class="teclas"></div>
+    <details class="controles"><summary>Controles</summary><div class="teclas"></div></details>
   </div></section>
 
   <section id="donde" role="dialog" aria-label="Elegir dónde aparecer" hidden>
@@ -61,7 +71,7 @@
 
   <main id="menu">
     <div class="panel">
-      <h1>Tierra Colorada: <small style="display: block; margin-top: .3rem; font-size: 2rem; font-weight: 700">Posadas, Misiones</small></h1><p class="bajada">Posadas quedó vacía. Bueno, casi.</p>
+      <h1>Tierra Colorada <small>Posadas, Misiones</small></h1><p class="bajada">Posadas quedó vacía. Bueno, casi.</p>
       <label>Tu nombre<input id="nombre" maxlength="16" autocomplete="off" /></label>
       <div class="rotulo">Tu personaje</div><div id="personajes" role="radiogroup"></div>
       <button id="donde-boton" type="button" disabled><span>Aparecés en: <b id="donde-nombre">Plaza 9 de Julio</b></span><u>Cambiar</u></button>
@@ -69,7 +79,7 @@
       <button id="hospedar">Crear partida para jugar con otros</button>
       <form id="entrar" class="fila"><input id="sala-codigo" placeholder="Código de la partida" maxlength="8" autocomplete="off" aria-label="Código de la partida" /><button>Entrar</button></form>
       <p id="menu-aviso" role="status"></p>
-      <div class="teclas"></div>
+      <details class="controles"><summary>Controles</summary><div class="teclas"></div></details>
       <p class="creditos">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Edificios: además, Microsoft Building Footprints (ODbL) y Google Open Buildings (CC BY 4.0) · Árboles: Meta y WRI (CC BY 4.0) · Personajes: Microsoft Rocketbox (MIT) · Texturas y objetos: Poly Haven (CC0)</p>
     </div>
   </main>
