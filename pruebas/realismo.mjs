@@ -96,7 +96,7 @@ async function celular() {
     ver(`celular ${n}: el botón del auto no tapa a otros`, !chocan.length, chocan.join(' '));
     if (n !== 'chico') await foto(p, `c-auto-${n}`);
   }
-  await tocar('#t-taller'); ver('🔧 abre el panel del auto', await hasta(p, () => !document.querySelector('#taller').hidden)); await p.waitForTimeout(300); ver('ese toque no aprieta nada del panel', await p.evaluate(() => !j.tarea)); ver('el panel entra', await entra(p, '#taller')); await foto(p, 'c-taller');
+  await tocar('#t-taller'); ver('🔧 abre el panel del auto', await hasta(p, () => !document.querySelector('#taller').hidden)); await p.waitForTimeout(500); ver('ese toque no aprieta nada del panel', await p.evaluate(() => !j.tarea)); ver('el panel entra', await entra(p, '#taller')); await foto(p, 'c-taller');
   await p.tap('#taller button:has-text("Romper")'); ver('y con un toque rompe el vidrio', await hasta(p, () => !m.auto(juego.manejo.cerca).cerrado));
 }
 for (const [n, f] of [['computadora', computadora], ['celular', celular]].filter(([n]) => !SOLO || n === SOLO)) { try { await f(); } catch (e) { ver(`${n}: la prueba llegó al final`, false, e.message); await foto(n === 'celular' ? cel : pc, `error-${n}`); } }

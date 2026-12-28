@@ -13,8 +13,9 @@ export type UV = readonly [u0: number, v0: number, u1: number, v1: number];
  * El edificio que se está levantando. Mientras "id" no sea 0, cada pieza queda anotada para que pueda bajar entero
  * a planta baja cuando tapa al personaje (ver ../corte.ts). Lo que nace cerca del borde de arriba baja con el techo.
  */
-export const obra = { id: 0, alto: 0, muro: false };
-const clase = (abajo: number, arriba: number) => (abajo >= obra.alto - 0.95 ? 1 : !obra.muro && abajo > 3.15 && arriba > PLANTA ? 2 : 0);
+/** `seccion`: lo que se dibuja solo cuando el edificio está cortado a la cintura. */
+export const obra = { id: 0, alto: 0, muro: false, seccion: false };
+const clase = (abajo: number, arriba: number) => (obra.seccion ? 3 : abajo >= obra.alto - 0.95 ? 1 : !obra.muro && abajo > 3.15 && arriba > PLANTA ? 2 : 0);
 
 export class Malla {
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = []; k: number[] = [];

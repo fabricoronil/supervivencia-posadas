@@ -2,7 +2,7 @@
 import type { Ciudad } from '../../reglas/ciudad';
 import type { Atlas } from './atlas';
 import { claro, type RGB } from './ajustes';
-import { caja, centro, type Capas } from './edificios';
+import { caja, centro, seccion, type Capas } from './edificios';
 import { alturas } from '../corte';
 import { Lado, obra, type Malla } from './malla';
 
@@ -18,6 +18,7 @@ export function levantarHitos(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano:
   for (const e of ciudad.mapa.edificios) {
     if (e.t !== 'rosadita' && e.t !== 'catedral') continue; obra.id = alturas.sumar(e.p, e.h, e.t === 'catedral' ? 4.6 : 1.5); obra.alto = e.h;
     const [cx, cz] = centro(e.p), m = capas.revoque.en(cx, cz), d = capas.detalle.en(cx, cz), ll = lados(e.p), eje = caja(e.p), uv = (x: number, z: number): [number, number] => [(x * eje.ux + z * eje.uz) / 2, (-x * eje.uz + z * eje.ux) / 2];
+    seccion(m, e.p, plano);
     if (e.t === 'rosadita') {
       const f = Math.hypot(cx, cz) < 80 ? haciaPlaza(ll) : undefined;   // el frente con frontón es el que da a la plaza
       for (const l of ll) {

@@ -1,7 +1,7 @@
 /**
  * La banda sonora. Son tres temas propios que repiten sin que se note el empalme:
  *
- * - `menu`: un chamamé lento y triste. Suena al entrar y cuando a uno lo matan.
+ * - `menu`: un chamamé lento y triste. Suena desde la pantalla de carga y cuando a uno lo matan.
  * - `calle`: casi nada, tensión baja. Suena mientras se juega.
  * - `caza`: tambores y cuerdas. Entra sola, encima de la calle, cuando te persiguen.
  *
@@ -50,9 +50,9 @@ export class Musica {
     this.tension += (meta - this.tension) * (1 - Math.exp(-dt / (meta > this.tension ? 0.7 : 5)));
     const k = this.tension;
     this.poner('menu', enMenu ? 1 : 0, 0.8);
-    this.poner('calle', enMenu ? 0 : (0.65 + 0.35 * n) * (1 - 0.7 * k), 0.9);
+    this.poner('calle', enMenu ? 0 : (0.6 + 0.2 * n) * (1 - 0.7 * k), 0.9);
     // con uno solo que se acerca alcanza el corazón; los tambores son para cuando hay que correr
-    this.poner('caza', k < 0.24 ? 0 : Math.min(1, 0.25 + (k - 0.24) * 1.6), 0.35);
+    this.poner('caza', k < 0.24 ? 0 : Math.min(0.8, 0.25 + (k - 0.24) * 1.6), 0.35);
     if (!enMenu) this.pedir('caza');
     if (k > 0.08 && (this.latido -= dt) < 0) {
       this.latido = 1.05 - 0.5 * k;

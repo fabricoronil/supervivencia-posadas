@@ -6,11 +6,24 @@ const ver = (n, ok, x = '') => { console.log(ok ? '✓' : '✗', n, x); if (!ok)
 const { nav, ps: [p] } = await abrir(1, 1000, 562);
 const hasta = async (f, x, ms = 8000) => { try { await p.waitForFunction(f, x, { timeout: ms }); return true; } catch { return false; } };
 try {
-  await p.goto(URL_);
+  // se espía desde afuera: en la pantalla de carga todavía no existe `juego`
+  await p.addInitScript(() => { const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer?.duration > 20) window.temaEnCarga ??= !window.juego; return f.apply(this, a); }; });
+  await p.goto(URL_, { waitUntil: 'commit' });
+  await p.waitForTimeout(600);
+  await p.mouse.click(700, 500);
   await p.waitForFunction(() => window.juego, null, { timeout: 60000 });
+  ver('la música ya suena en la pantalla de carga', await p.evaluate(() => window.temaEnCarga === true));
   // el menú: la música arranca con el primer toque, porque antes el navegador no deja
   await p.click('#nombre');
   ver('en el menú suena su tema', await hasta(() => juego.sonido.banda.sonando.join() === 'menu', null, 15000));
+  const pico = await p.evaluate(async () => {
+    const s = juego.sonido, a = s.c.createAnalyser(), d = new Float32Array(a.fftSize = 8192);
+    s.volumenBanda.connect(a);
+    let m = 0;
+    for (let i = 0; i < 25; i++) { await new Promise((r) => setTimeout(r, 120)); a.getFloatTimeDomainData(d); for (const q of d) m = Math.max(m, Math.abs(q)); }
+    return m;
+  });
+  ver('y se oye de verdad, ni bajito ni saturado', pico > 0.2 && pico < 1, pico.toFixed(2));
   await p.click('#musica-menu');
   ver('se puede apagar la música sola', await p.evaluate(() => !juego.sonido.musica && juego.sonido.si && /no$/.test(document.querySelector('#musica-menu').textContent)));
   await p.click('#musica-menu');

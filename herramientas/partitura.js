@@ -182,7 +182,7 @@ const TEMAS = {
     const t = (m, e = 0) => (m * 6 + e) * c, g1 = o.canal(0.5, 0.35, -0.22), g2 = o.canal(0.5, 0.35, 0.25), ban = o.canal(0.25, 0.5, 0.12), cu = o.canal(0.04, 0.7, -0.1), cu2 = o.canal(0.04, 0.7, 0.35), che = o.canal(0.32, 0.5, -0.3), per = o.canal(0.5, 0.35), gra = o.canal(0.12, 0.1), lejos = o.canal(0.02, 1.2, 0.5), voz = o.canal(0.035, 1.1);
     for (let m = 0; m < 32; m++) {
       const q = m % 16, parte = Math.floor(m / 8), a = ACORDES[q];
-      [[a[0] + 12, 0.6], [a[1], 0.36], [a[2], 0.4], [a[3], 0.46], [a[2], 0.38], [a[1], 0.34]].forEach(([n, v], e) => o.guitarra(n, t(m, e), v * entre(0.85, 1.1), e % 2 ? g2 : g1));
+      [[a[0] + 12, 0.6], [a[1], 0.36], [a[2], 0.4], [a[3], 0.46], [a[2], 0.38], [a[1], 0.34]].forEach(([n, v], e) => o.guitarra(n, t(m, e), v * entre(0.85, 1.1) * [2.1, 1.45, 1.1, 1][parte], e % 2 ? g2 : g1));   // sola, la guitarra va más fuerte
       if (parte > 0) o.grave(a[0] < 36 ? a[0] + 12 : a[0], t(m), 0.7, c * 5, gra); else if (m % 4 === 0) o.grave(38, t(m), 0.4, c * 23, gra);
       if (parte >= 2) { a.slice(1).forEach((n, i) => o.cuerdas(n, t(m), 1, c * 5.4, i % 2 ? cu2 : cu, { brillo: 1000 + 350 * (parte - 2) })); }
       if (parte === 3) { o.cuerdas(a[2] + 12, t(m), 0.6, c * 5.4, cu2, { brillo: 2200 }); o.golpe(96, 44, t(m), 0.8, 0.7, per, 0.2); o.golpe(150, 80, t(m, 3), 0.28, 0.35, per, 0.4); o.golpe(150, 80, t(m, 5), 0.22, 0.3, per, 0.4); o.coro(a[2], t(m), 0.8, c * 5, voz); }

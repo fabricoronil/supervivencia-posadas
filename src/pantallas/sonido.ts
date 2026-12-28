@@ -5,12 +5,13 @@ import { Grabados } from './grabados';
 import { Musica } from './musica';
 const vozDe = (id: number) => 0.8 + ((id * 7) % 10) * 0.032;   // de grave a casi normal
 
-/** Golpes y voces grabados (`grabados.ts`); lo demás se arma por código. Arranca con el menú; si el navegador no deja sonar todavía, con el primer toque o tecla. */
+/** Golpes y voces grabados (`grabados.ts`); lo demás se arma por código. Arranca con la pantalla de carga; si el navegador no deja sonar todavía, con el primer toque o tecla. */
 export class Sonido {
   private c: AudioContext | null = null; private g!: GainNode; private ruidoB!: AudioBuffer; private ambiente!: Ambiente; si = localStorage.getItem('sonido') !== 'no';
   private banda!: Musica;
   private volumenBanda!: GainNode;
   private vivo = false;
+  private espera = 0;
   private voces!: Grabados;
   private proximaQueja = 3;
   private ultimoDolor = -1;
@@ -29,11 +30,13 @@ export class Sonido {
     this.voces.cargar().catch((e) => console.warn('Sin grabaciones, quedan los sonidos por código', e));
     // la música va aparte de los demás sonidos, para no aplastarlos
     this.volumenBanda = c.createGain();
-    this.volumenBanda.gain.value = 0.5;
+    this.volumenBanda.gain.value = 0.95;
     this.volumenBanda.connect(c.destination);
     this.banda = new Musica(c, this.volumenBanda);
     this.banda.prender(this.si && this.musica);
     this.vivo = !otro;
+    // mientras carga todavía no hay cuadros: la música del menú se lleva con un reloj
+    if (!otro) this.espera = window.setInterval(() => { if (c.state === 'running' && this.si && this.musica) this.banda.seguir(true, 0, 0, 0.1); }, 100);
     if (!otro) for (const q of ['pointerup', 'keydown']) addEventListener(q, () => this.despertar());
     // con el juego tapado no suena
     if (!otro) document.addEventListener('visibilitychange', () => void (document.hidden ? c.suspend() : c.resume()));
@@ -51,6 +54,7 @@ export class Sonido {
   /** El fondo de cada cuadro: `n` es la oscuridad; sin clima, es el menú. */
   cielo(n: number, k: Clima | null, dt: number) {
     if (!this.c || (this.vivo && this.c.state !== 'running')) return;   // parado, lo que se anote sonaría todo junto al volver
+    if (this.espera) { clearInterval(this.espera); this.espera = 0; }
     this.mojado = k?.lluvia ?? 0; this.ambiente.seguir(n, k, dt);
     if (this.si && this.musica) this.banda.seguir(!k || this.caido, n, this.riesgo, dt);
   }
