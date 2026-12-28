@@ -16,4 +16,5 @@
 .tactil #ruido { left: auto; bottom: auto; right: calc(var(--der) + 6.8rem); top: calc(var(--arr) + 3.7rem); padding: 3px 5px; }
 .tactil #ruido svg { width: 16px; height: 16px; }
 .tactil #ruido i { zoom: .8; }
-@media (min-width: 600px) and (min-height: 600px) { .tactil #ruido { zoom: 1.25; } }
+/* ventana angosta en la computadora: abajo del reloj, que si no pisa los botones de comer */
+@media (max-width: 900px) { body:not(.tactil) #ruido { left: auto; bottom: auto; right: 1rem; top: 4.6rem; } }
