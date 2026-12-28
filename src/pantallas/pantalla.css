@@ -1,0 +1,6 @@
+/* El botón de la esquina: en la carga y en el menú. Jugando ahí va el reloj, y el botón pasa a la barra. */
+#pantalla-boton { position: fixed; z-index: 51; top: calc(env(safe-area-inset-top, 0px) + 1rem); right: calc(env(safe-area-inset-right, 0px) + 1rem); width: 46px; height: 46px; padding: 10px; background: var(--caja); color: #f3e6d6; }
+#pantalla-boton:hover { background: rgba(52, 54, 56, .92); color: #fff; }
+:is(#pantalla-boton, #pantalla-barra, #pantalla-pausa)[hidden],
+#hud:not([hidden]) ~ #pantalla-boton,
+#graficos:not([hidden]) ~ #pantalla-boton { display: none; }

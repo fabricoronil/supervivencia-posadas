@@ -6,6 +6,7 @@ import './graficos.css';
 import { NIVELES, nivelSegun, ORDEN, type Ajustes, type Nivel } from '../dibujo/calidad';
 import type { Escena } from '../dibujo/escena';
 import { $ } from './hud';
+import { estaCompleta, ponerCompleta, sePuede } from './pantalla';
 
 type Eleccion = Nivel | 'auto' | 'propio';
 interface Guardado { nivel: Eleccion; medido?: Nivel; propio?: Partial<Ajustes>; fps?: boolean }
@@ -143,9 +144,11 @@ export class Graficos {
     };
     const verFps = (si: boolean) => { this.g.fps = si; localStorage.setItem(CLAVE, JSON.stringify(this.g)); this.mostrarFps(); this.marcar(); };
     $('graficos-lista').append(
+      ...(sePuede ? [renglon('Pantalla completa', '', grupo('Pantalla completa', [['No', () => !estaCompleta(), () => ponerCompleta(false)], ['Sí', estaCompleta, () => ponerCompleta(true)]]))] : []),
       renglon('Mostrar FPS', 'Cuadros por segundo, en pantalla', grupo('Mostrar FPS', [['No', () => !this.g.fps, () => verFps(false)], ['Sí', () => !!this.g.fps, () => verFps(true)]])),
       ...RENGLONES.map((r) => renglon(r.nombre, r.ayuda, grupo(r.nombre, r.opciones.map(([v, t]) => [t, () => this.ajustes[r.clave] === v, () => this.cambiar(r.clave, v)])))),
     );
+    document.addEventListener('fullscreenchange', () => this.marcar());
     this.marcar();
   }
   private marcar() {

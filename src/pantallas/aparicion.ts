@@ -1,27 +1,27 @@
-/** Elegir en el mapa dónde aparecer: se abre desde el menú y al morir. Se recuerda en esta computadora. */
+/** Elegir dónde aparecer, al azar o en el mapa: desde el menú, al empezar y al morir. Nunca se aparece en un lado sin haberlo elegido. */
 import { LLEGA, type Ciudad } from '../reglas/ciudad';
 import { LUGARES, type IdLugar } from '../reglas/misiones';
 import type { Presente, Punto } from '../reglas/mundo';
+import { alAzar, OTRO_LADO } from '../reglas/salidas';
 import { $, type Hud } from './hud';
 
-const CLAVE = 'aparecer';
-
 export class Aparicion {
-  /** Lugar guardado. null es la plaza, como siempre. */
-  elegido: Punto | null = null;
+  /** Lo que se tocó en el menú para la próxima partida. null: todavía nada. */
+  private elegido: Punto | 'azar' | null = null;
   private marca: Punto | null = null;
-  private alElegir: (p: Punto | null) => void = () => {};
+  private alElegir: (p: Punto) => void = () => {};
+  private murio: Punto | undefined;
   private alCancelar: () => void = () => {};
   /** Los demás jugadores. Se vuelve a preguntar mientras el mapa está abierto, así se los ve moverse. */
   private otros: () => Presente[] = () => [];
   private repaso = 0;
 
   constructor(private ciudad: Ciudad, private hud: Hud, private lugares: Record<IdLugar, Punto>) {
-    this.elegido = this.leer();
     this.mostrarElegido();
-    $('donde-boton').onclick = () => this.abrir(() => $('donde-boton').focus());
+    $('donde-menu-azar').onclick = () => this.elegir('azar');
+    $('donde-boton').onclick = () => this.abrir((p) => { this.elegir(p); $('donde-boton').focus(); });
     $('donde-aca').onclick = () => { if (this.marca) this.confirmar(this.marca); };
-    $('donde-plaza').onclick = () => this.confirmar(null);
+    $('donde-azar').onclick = () => this.confirmar(alAzar(this.ciudad, Math.random, this.murio));
     $('donde-cerrar').onclick = () => this.cancelar();
     $('donde-mapa').onclick = (e) => this.tocar(e);
     // primero que nadie: así Escape cierra el mapa y no abre la pausa
@@ -32,13 +32,27 @@ export class Aparicion {
     }, { capture: true });
   }
 
-  abrir(alElegir: (p: Punto | null) => void, otros: () => Presente[] = () => [], alCancelar: () => void = () => {}) {
+  /** Dónde empezar: lo que se tocó en el menú, y si no se tocó nada, se pregunta. null: se arrepintió. */
+  pedir(): Promise<Punto | null> {
+    if (this.elegido) return Promise.resolve(this.elegido === 'azar' ? alAzar(this.ciudad, Math.random) : this.elegido);
+    return new Promise((ok) => this.abrir(ok, undefined, () => ok(null)));
+  }
+  /** Ya empezó la partida: para la próxima se vuelve a elegir. */
+  olvidar() { this.elegir(null); }
+  private elegir(q: Punto | 'azar' | null) {
+    this.elegido = q;
+    this.mostrarElegido();
+  }
+
+  /** `murio`: dónde quedó el cuerpo. Ahí al lado no se puede volver a aparecer. */
+  abrir(alElegir: (p: Punto) => void, otros: () => Presente[] = () => [], alCancelar: () => void = () => {}, murio?: Punto) {
     this.alElegir = alElegir;
     this.otros = otros;
     this.alCancelar = alCancelar;
-    this.marca = this.elegido;
+    this.murio = murio;
+    this.marca = murio || this.elegido === 'azar' ? null : this.elegido;
     $('donde').hidden = false;
-    this.avisar(this.marca ? this.nombre(this.marca) : 'Tocá una calle, una plaza o la Costanera.');
+    this.avisar(this.marca ? this.nombre(this.marca) : 'Tocá el mapa donde quieras, o elegí al azar.');
     this.dibujar();
     clearInterval(this.repaso);
     this.repaso = window.setInterval(() => { if ($('donde').hidden) clearInterval(this.repaso); else this.dibujar(); }, 500);
@@ -57,27 +71,21 @@ export class Aparicion {
     const py = (e.offsetY / c.clientHeight) * c.height;
     const p = this.pisable(...this.hud.deMapa(px, py));
     if (!p) { this.avisar('Ahí no se puede caminar. Tocá una calle o una plaza.'); return; }
+    if (this.murio && Math.hypot(p.x - this.murio.x, p.z - this.murio.z) < OTRO_LADO) { this.avisar('Ahí cerca moriste. Elegí un lugar más lejos.'); return; }
     this.marca = p;
     this.avisar(this.nombre(p));
     this.dibujar();
   }
-  private confirmar(p: Punto | null) {
-    this.elegido = p;
-    try {
-      if (p) localStorage.setItem(CLAVE, JSON.stringify(p));
-      else localStorage.removeItem(CLAVE);
-    } catch { /* sin lugar para guardar: vale para esta vez */ }
-    this.mostrarElegido();
+  private confirmar(p: Punto) {
     this.cerrar();
     this.alElegir(p);
   }
-  private leer(): Punto | null {
-    try {
-      const p = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
-      return p && Number.isFinite(p.x) && Number.isFinite(p.z) ? this.pisable(p.x, p.z) : null;
-    } catch { return null; }
+  private mostrarElegido() {
+    const q = this.elegido;
+    $('donde-menu-azar').ariaChecked = String(q === 'azar');
+    $('donde-boton').ariaChecked = String(!!q && q !== 'azar');
+    $('donde-boton').textContent = q && q !== 'azar' ? this.nombre(q) : 'Elegir en el mapa';
   }
-  private mostrarElegido() { $('donde-nombre').textContent = this.elegido ? this.nombre(this.elegido) : LUGARES.plaza.nombre; }
   private avisar(t: string) {
     $('donde-aviso').textContent = t;
     $<HTMLButtonElement>('donde-aca').disabled = !this.marca;
@@ -135,6 +143,7 @@ export class Aparicion {
         return;
       }
     };
+    if (this.murio) punto(this.murio, '#d2452f', 'Acá moriste', 6, true);
     if (this.marca) punto(this.marca, '#e6b655', 'Aparecés acá', 7, true);
     const otros = this.otros();
     for (const j of otros) punto(j, '#6cc3e8', j.n, 6, true);

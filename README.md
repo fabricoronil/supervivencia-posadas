@@ -65,6 +65,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | Q / C | girar la vista |
 | Rueda (touchpad: pellizcar), + y −, o los botones de la izquierda | acercar o alejar la cámara; queda como la dejaste (de cerca, baja a la calle) |
 | Esc | pausa e invitar |
+| Botón de las cuatro esquinas | poner o sacar la pantalla completa: arriba a la derecha en la carga y el menú, a la izquierda jugando; también en la pausa y en Gráficos |
 
 ### En el celular
 
@@ -91,7 +92,7 @@ En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone,
 
 ## Elegir dónde aparecer
 
-En el menú, tocá **Aparecés en…** y marcá un punto del mapa. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. También se puede elegir otro lugar al morir. Cada jugador elige el suyo y queda guardado en su computadora.
+Elegís vos: **Al azar** o **Elegir en el mapa**. Si tocás Jugar sin haber elegido, te pregunta antes de empezar; cada partida se elige de nuevo. En el mapa, marcá un punto. Si tocás un edificio, aparecés en la vereda más cercana. Si entrás a la partida de otro, antes de elegir ves en celeste dónde está cada jugador. Al morir se aparece siempre en otro lado, a más de 120 metros: al azar o donde marques.
 
 ## Cómo jugar con otros
 

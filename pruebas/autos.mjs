@@ -1,6 +1,6 @@
 // Maneja de verdad: con teclado, con los dedos y entre dos jugadores.
 // Antes hay que tener el juego corriendo (npm run dev). Uso: node pruebas/autos.mjs [carpeta para las fotos]
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 
 const D = process.argv[2];
 let mal = 0;
@@ -29,7 +29,7 @@ const estado = (p) => p.evaluate(() => ({ id: juego.manejo.id, v: juego.manejo.v
 try {
   // en la computadora
   await pc.goto(URL_); await pc.waitForFunction(() => window.juego, null, { timeout: 60000 });
-  await pc.click('#hospedar'); await hasta(pc, () => juego.partida()?.codigo && !document.querySelector('#invitacion').hidden, null, 20000);
+  await pc.click('#hospedar'); await enPlaza(pc); await hasta(pc, () => juego.partida()?.codigo && !document.querySelector('#invitacion').hidden, null, 20000);
   const enlace = await pc.inputValue('#enlace'); await pc.click('#seguir'); await quieto(pc);
   const auto = await alLado(pc);
   ver('al lado de un auto aparece el cartel para subir', await hasta(pc, () => !document.querySelector('#auto-cartel').hidden && /Subir: Gol/.test(document.querySelector('#auto-cartel').textContent)));
@@ -49,7 +49,7 @@ try {
 
   // otra persona lo ve y no se lo puede sacar
   await otro.goto(enlace); await otro.waitForFunction(() => window.juego, null, { timeout: 60000 }); await otro.click('#entrar button');
-  await otro.waitForSelector('#donde:not([hidden])', { timeout: 25000 }); await otro.click('#donde-plaza'); await hasta(otro, () => juego.foto()?.yo, null, 25000);
+  await otro.waitForSelector('#donde:not([hidden])', { timeout: 25000 }); await enPlaza(otro); await hasta(otro, () => juego.foto()?.yo, null, 25000);
   await pc.evaluate(() => { const m = juego.partida().mundo, i = m.jugadores.get('invitado-1'), q = juego.ciudad.libreCerca(juego.yo.x + Math.cos(juego.yo.r) * 2, juego.yo.z - Math.sin(juego.yo.r) * 2); i.x = q.x; i.z = q.z; });
   ver('el otro jugador ve el auto donde está, sin la persona parada encima', await hasta(otro, () => { const a = juego.foto().autos[0], v = a && juego.autos.usados.get(a[0]); return v && a[5] === 'anfitrion' && Math.hypot(v.x - a[1], v.z - a[2]) < 0.5 && !juego.gente.vivos.get('anfitrion').nodo.isEnabled(); }));
   await otro.waitForTimeout(500); await foto(otro, '3-visto-por-otro');
@@ -86,7 +86,7 @@ try {
     });
     ver(`${cuando}: los botones entran y no se tapan`, !malos.length, malos.join(' · '));
   };
-  await cel.goto(URL_); await cel.waitForFunction(() => window.juego, null, { timeout: 60000 }); await cel.tap('#solo'); await hasta(cel, () => juego.foto()?.yo); await quieto(cel);
+  await cel.goto(URL_); await cel.waitForFunction(() => window.juego, null, { timeout: 60000 }); await cel.tap('#solo'); await enPlaza(cel); await hasta(cel, () => juego.foto()?.yo); await quieto(cel);
   ver('lejos de los autos no está el botón', await hasta(cel, () => document.querySelector('#t-auto').hidden));
   await alLado(cel); await hasta(cel, () => !document.querySelector('#t-auto').hidden); await cel.waitForTimeout(700); await botones('celular, para subir'); await foto(cel, '6-celular-subir');
   await apoyar(5, ...(await medio('#t-auto'))); await soltar(5); ver('un toque sube', await hasta(cel, () => juego.manejo.id >= 0)); await cel.waitForTimeout(1200);

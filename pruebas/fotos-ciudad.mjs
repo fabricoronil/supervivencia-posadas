@@ -1,12 +1,12 @@
 // Saca fotos de los lugares conocidos, de día y sin zombis. Antes: npm run dev.
 // Uso: node pruebas/fotos-ciudad.mjs carpeta "nombre,x,z,giro en grados,distancia" ...
-import { abrir, URL_ } from './nav.mjs';
+import { abrir, enPlaza, URL_ } from './nav.mjs';
 const [carpeta, ...lugares] = process.argv.slice(2);
 const { nav, ps: [p] } = await abrir(1, 1000, 562, 2);
 await p.goto(URL_);
 await p.waitForFunction(() => window.juego, null, { timeout: 20000 }).catch(() => { console.log('no arrancó:', p.errores); process.exit(1); });
 await p.fill('#nombre', 'Fabri');
-await p.click('#hospedar');
+await p.click('#hospedar'); await enPlaza(p);
 await p.waitForFunction(() => juego.partida()?.codigo && juego.foto()?.yo, null, { timeout: 30000 });
 await p.click('#seguir');
 await p.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; });
