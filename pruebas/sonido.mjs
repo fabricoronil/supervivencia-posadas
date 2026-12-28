@@ -27,8 +27,7 @@ try {
   await p.click('#musica-menu');
   ver('se puede apagar la música sola', await p.evaluate(() => !juego.sonido.musica && juego.sonido.si && /no$/.test(document.querySelector('#musica-menu').textContent)));
   await p.click('#musica-menu');
-  await p.evaluate(() => document.querySelector('#donde-azar
-donde-menu-azar')?.click());   // si el menú pide elegir dónde aparecer
+  await p.evaluate(() => document.querySelector('#donde-menu-azar')?.click());   // si el menú pide elegir dónde aparecer
   await p.click('#solo');
   await hasta(() => juego.foto()?.yo, null, 20000);
   await p.evaluate(() => {
