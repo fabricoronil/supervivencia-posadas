@@ -120,7 +120,7 @@ export class Ficha {
     lugares.append(lugar('En la mano', arma, () => this.orden({ o: 'usar', i: y.arma })), ...PARTES.map((q) => lugar(NOMBRE_PARTE[q], y.ropa[q], () => this.orden({ o: 'desvestir', parte: q }))));
     this.puesto.replaceChildren(silueta(y.ropa, y.salud.heridas), lugares, nuevo('p', 'ayuda', `Tu ropa frena el ${Math.round(abrigo(y.ropa) * 100)}% de los rasguños y mordidas`));
     const l = ordenada(y.mochila);
-    document.getElementById('mochila')!.replaceChildren(...(l.length ? l.flatMap(({ c, i, g }, k) => [...(k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]), this.celda(c, i, y.arma === i)]) : [nuevo('p', 'grupo', 'No tenés nada encima. Revisá casas, tachos y zombis caídos.')]));
+    document.getElementById('mochila')!.replaceChildren(...(l.length ? l.flatMap(({ c, i, g }, k) => [...(k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]), this.celda(c, i, y.arma === i)]) : [nuevo('p', 'grupo vacia', 'No tenés nada encima. Revisá casas, tachos y zombis caídos.')]));
   }
   private celda(c: Cosa, i: number, enMano: boolean) {
     const o = objeto(c.o), d = nuevo('div', 'celda'), b = boton(enMano ? 'puesta' : '', () => this.orden({ o: 'usar', i }));
@@ -186,7 +186,7 @@ export class Ficha {
       const f = falta(r, y.mochila), d = nuevo('div', 'renglon'), b = boton('mas', () => this.orden({ o: 'fabricar', id: r.id }));
       b.textContent = 'Hacer';
       b.disabled = f.length > 0;
-      const pide = [...r.pide.map((p) => `${p.n} ${objeto(p.o).nombre.toLowerCase()}`), ...(r.con ? [`con ${objeto(r.con).nombre.toLowerCase()}`] : [])].join(' + ');
+      const pide = [...r.pide.map((p) => `${p.n > 1 ? `${p.n} ` : ''}${objeto(p.o).nombre.toLowerCase()}`), ...(r.con ? [objeto(r.con).nombre.toLowerCase()] : [])].join(' + ');
       d.append(nuevo('span', '', r.icono), nuevo('b', '', r.nombre), nuevo('small', f.length ? 'bajo' : '', f.length ? `Te falta: ${f.join(', ')}` : r.ayuda ?? pide), b);
       d.title = pide;
       return d;

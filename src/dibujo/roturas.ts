@@ -56,8 +56,8 @@ export class Humo {
     t.hasAlpha = true;
     this.mat.diffuseTexture = t;
     this.mat.useAlphaFromDiffuseTexture = true;
-    this.mat.emissiveColor = new Color3(0.28, 0.27, 0.26);
-    this.mat.diffuseColor = new Color3(0.4, 0.39, 0.38);
+    this.mat.emissiveColor = new Color3(0.1, 0.1, 0.1);
+    this.mat.diffuseColor = new Color3(0.22, 0.21, 0.2);
     this.mat.specularColor = Color3.Black();
   }
   largar(x: number, y: number, z: number) {

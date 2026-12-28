@@ -6,7 +6,10 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] Guardar la partida para seguir otro día.
 - [x] Entrar a las casas y a los edificios importantes.
 - [ ] Subir a los pisos de arriba y al resto de los edificios altos.
-- [ ] Trabar puertas con muebles, repararlas y armar un refugio.
+- [x] Tapiar y reparar puertas.
+- [ ] Trabar puertas con muebles y tapiar ventanas.
+- [x] Heridas, ropa, habilidades, fabricar y autos con llave que se rompen.
+- [ ] Atacar por la espalda sin que te escuchen.
 - [ ] Caminar agachado para pasar sin que te escuchen.
 - [x] Auto para cruzar la ciudad.
 - [ ] Bicicleta, y llevar acompañantes en el auto.

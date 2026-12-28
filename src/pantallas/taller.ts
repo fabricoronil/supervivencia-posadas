@@ -19,18 +19,21 @@ export class PanelAuto {
   private firma = '';
   private id = -1;
   abierto = false;
+  /** Cuándo se abrió: el mismo toque que lo abre no tiene que apretar un botón del panel. */
+  private desde = 0;
   constructor(private ciudad: Ciudad, private orden: (o: Orden) => void) {
     this.caja.id = 'taller';
     this.caja.className = 'caja';
     this.caja.hidden = true;
     $('hud').append(this.caja);
   }
-  alternar() { if (this.abierto) this.cerrar(); else if (this.id >= 0) this.abierto = true; }
+  alternar() { if (this.abierto) this.cerrar(); else if (this.id >= 0) this.abrir(); }
+  private abrir() { this.abierto = true; this.desde = performance.now(); }
   cerrar() { this.abierto = false; this.caja.hidden = true; this.firma = ''; }
   /** Quiso subir y está cerrado: que vea cómo abrirlo. */
   siEstaCerrado(f: Foto) {
     const y = f.yo;
-    if (y && this.id >= 0 && verAuto(f, this.ciudad, this.id).cerrado && !tieneLlave(y.mochila, this.id)) this.abierto = true;
+    if (y && this.id >= 0 && verAuto(f, this.ciudad, this.id).cerrado && !tieneLlave(y.mochila, this.id)) this.abrir();
   }
   /** `id`: el auto que está a mano, o -1. */
   actualizar(f: Foto, id: number, adentro: boolean) {
@@ -46,7 +49,7 @@ export class PanelAuto {
     const poner = (t: string, texto: string, clase = '') => { const q = document.createElement(t); q.textContent = texto; q.className = clase; return q; };
     const cab = document.createElement('header'), cerrar = poner('button', '✕') as HTMLButtonElement;
     cerrar.ariaLabel = 'Cerrar';
-    cerrar.onclick = () => this.cerrar();
+    cerrar.onclick = () => performance.now() - this.desde > 400 && this.cerrar();
     cab.append(poner('b', AUTOS[this.ciudad.autos[id].modelo].nombre), cerrar);
     const datos = poner('div', '', 'datos'), dato = (n: string, v: string, mal: boolean) => datos.append(poner('span', n), poner('b', v, mal ? 'mal' : ''));
     const malas = e.ruedas.flatMap((q, i) => (q ? [`${RUEDAS[i]} ${q === 2 ? 'falta' : 'pinchada'}`] : []));
@@ -62,7 +65,7 @@ export class PanelAuto {
       b.append(poner('span', o.icono), poner('b', o.nombre));
       if (o.falta) b.append(poner('small', o.falta));
       b.disabled = !!o.falta;
-      b.onclick = () => this.orden({ o: 'auto', id, que: o.que });
+      b.onclick = () => performance.now() - this.desde > 400 && this.orden({ o: 'auto', id, que: o.que });
       return b;
     }));
     this.caja.replaceChildren(cab, datos, hacer);

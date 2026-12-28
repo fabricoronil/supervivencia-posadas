@@ -145,7 +145,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   let tHorda = 0, conteo = 0;
 
   const cartelPuerta = (a: HTMLElement, cerrada: boolean) => {
-    const tecla = tactil.activo ? '🚪' : 'E', dice = `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`;
+    const tecla = tactil.activo ? '🚪' : 'E', dice = foto?.tapias.some(([t]) => t === puerta!.id) ? 'Sacar las tablas' : `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`;
     if (a.dataset.f === tecla + dice) return;
     a.dataset.f = tecla + dice;
     const b = document.createElement('b');

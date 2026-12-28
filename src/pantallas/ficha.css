@@ -43,7 +43,7 @@
 .puntos u { display: block; height: 100%; background: var(--oro); }
 .puntos small { opacity: .7; font-size: .78rem; }
 
-#tarea { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); min-width: 12rem; padding: .5rem 1rem .65rem; text-align: center; background: var(--caja); border-radius: 4px; overflow: hidden; }
+#tarea { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); min-width: 12rem; padding: .5rem 1rem .65rem; text-align: center; background: var(--caja); border-radius: 4px; overflow: hidden; z-index: 4; pointer-events: none; }
 #tarea u { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--oro); }
 
 #estado .sangra { display: flex; flex-wrap: wrap; gap: .1rem .7rem; }
@@ -66,14 +66,28 @@
 .tactil #pestanias small { font-size: .66rem; }
 .tactil #bolsillos > div:last-of-type header { padding-right: 0; min-height: 0; }
 .tactil .cosas .celda > button { min-height: 60px; }
-.tactil #mochila .celda .dejar { padding: .1rem; text-align: center; justify-content: center; grid-template-columns: 1fr; border-top: 0; }
+.tactil #mochila .celda .dejar { min-height: 44px; padding: .1rem; text-align: center; justify-content: center; grid-template-columns: 1fr; border-top: 0; }
 .tactil .silueta svg { height: 9rem; }
 .tactil #taller { right: calc(var(--der) + .5rem); top: calc(var(--arr) + .5rem); width: min(23rem, 56vw); max-height: calc(100dvh - var(--arr) - var(--aba) - 1rem); touch-action: pan-y; z-index: 3; }
 .tactil #hud:has(#taller:not([hidden])) :is(#rapido, #t-empujar) { display: none; }
 #tactil #t-taller { right: calc(var(--der) + 9.6rem); bottom: calc(var(--aba) + 10.4rem); border: 2px solid var(--oro); }
 .tactil #tarea { bottom: 42%; }
+.tactil #hud:has(#taller:not([hidden])) #tarea { left: 26%; }
 @media (orientation: portrait) {
+  .tactil #hud #accion { bottom: calc(var(--aba) + 14.6rem); }
+  .tactil #tarea, .tactil #hud:has(#taller:not([hidden])) #tarea { left: 50%; bottom: auto; top: 11rem; }
   .tactil #bolsillos, .tactil #bolsillos:has(#suelo:not([hidden])) { width: auto; max-height: 74dvh; }
   .tactil #taller { left: .5rem; right: .5rem; top: auto; bottom: calc(var(--aba) + .5rem); width: auto; max-height: 62dvh; }
   .tactil #bolsillos:has(#suelo:not([hidden])) #pestanias { padding-right: 0; }
+}
+
+/* En la computadora hay lugar: lo puesto a la izquierda y la mochila a la derecha. */
+@media (min-width: 900px) {
+  body:not(.tactil) #bolsillos:has(#p-cosas:not([hidden])) { width: 43rem; max-height: calc(100vh - 7rem); z-index: 2; }
+  body:not(.tactil) #p-cosas:not([hidden]) { display: grid; grid-template-columns: 16rem 1fr; gap: 0 1rem; align-items: start; }
+  body:not(.tactil) #p-cosas header { grid-column: 1 / -1; }
+  body:not(.tactil) #puesto { grid-template-columns: 1fr; }
+  body:not(.tactil) #puesto .silueta svg { height: 9rem; }
+  body:not(.tactil) #mochila .grupo:not(.vacia) { display: none; }
+  body:not(.tactil) #hud #mochila { grid-template-columns: repeat(4, 1fr); }
 }
