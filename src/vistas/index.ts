@@ -16,6 +16,8 @@ import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { VistaAutos } from './autos';
 import { VistaArmas } from './armas';
 
+import { VistaAberturas } from './aberturas';
+
 export interface Contexto {
   ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
   /** Dónde está el personaje de esta pantalla. */
@@ -58,5 +60,6 @@ export interface Vista {
 export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   autos: new VistaAutos(_c),
   armas: new VistaArmas(_c),
+  aberturas: new VistaAberturas(_c),
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
 });

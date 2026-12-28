@@ -90,7 +90,7 @@ export class Autos implements Sistema {
       return;
     }
     if (q.que !== 'acompanar' || j.auto >= 0 || j.va !== undefined || !a.quien) return;
-    if (hastaElAuto(a, AUTOS[m.ciudad.autos[a.id].modelo], j.x, j.z) > 2.8 || !m.ciudad.seVe(j.x, j.z, a.x, a.z)) return;
+    if (hastaElAuto(a, AUTOS[m.ciudad.autos[a.id].modelo], j.x, j.z) > 2.8 || !m.ciudad.alcanza(j.x, j.z, a.x, a.z)) return;
     if (a.cerrado) { m.avisar(j, 'Tiene las puertas trabadas', 'mal'); return; }
     if (Math.abs(a.vel) > 3) { m.avisar(j, 'Va muy rápido para subirte', 'mal'); return; }
     if (this.pasajeros(a.id).length >= ASIENTOS) { m.avisar(j, 'No entra nadie más', 'mal'); return; }

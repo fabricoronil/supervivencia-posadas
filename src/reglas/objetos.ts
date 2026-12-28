@@ -50,6 +50,7 @@ export const OBJETOS = {
   alambre: { nombre: 'Alambre', icono: '➰', peso: 0.1 },
   bateria: { nombre: 'Batería de auto', icono: '🔋', peso: 5 },
   llaveauto: { nombre: 'Llave de auto', icono: '🔑', peso: 0.1 },
+  llavecasa: { nombre: 'Llave de casa', icono: '🗝️', peso: 0.1 },
   palo: { nombre: 'Palo de escoba', icono: '🧹', peso: 0.8, arma: { dano: 22, alcance: 1.9, cansa: 7, golpes: 25 } },
   bate: { nombre: 'Bate', icono: '🏏', peso: 1.2, arma: { dano: 38, alcance: 1.9, cansa: 9, golpes: 60 } },
   llave: { nombre: 'Llave inglesa', icono: '🔧', peso: 1.4, arma: { dano: 34, alcance: 1.6, cansa: 8, golpes: 90 } },

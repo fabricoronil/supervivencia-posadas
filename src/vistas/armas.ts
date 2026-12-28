@@ -152,7 +152,7 @@ export class VistaArmas implements Vista {
     if (cuantas(y.mochila, 'hacha')) {
       let id = -1, d = 2;
       for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const q of this.arboles.get(this.clave(yo.x + i * CUADRO, yo.z + k * CUADRO)) ?? []) if (!ciudad.talados.has(q) && a(ciudad.adornos[q]) < d) { id = q; d = a(ciudad.adornos[q]); }
-      if (id >= 0 && ciudad.seVe(yo.x, yo.z, ciudad.adornos[id].x, ciudad.adornos[id].z)) l.push({ id: `talar ${id}`, texto: `Talar ${ARBOL[ciudad.adornos[id].t]}`, icono: 'hacha', d, hacer: hacer('talar', id) });
+      if (id >= 0 && ciudad.alcanza(yo.x, yo.z, ciudad.adornos[id].x, ciudad.adornos[id].z)) l.push({ id: `talar ${id}`, texto: `Talar ${ARBOL[ciudad.adornos[id].t]}`, icono: 'hacha', d, hacer: hacer('talar', id) });
       const p = ciudad.puertaAMano(yo.x, yo.z, 1.9);
       if (p && ciudad.estadoPuerta(p.id) === CERRADA) l.push({ id: `hachar ${p.id}`, texto: 'Romper la puerta a hachazos', icono: 'romper', d: a(p) + 0.01, aparte: true, hacer: hacer('puerta', p.id) });
     }
@@ -164,7 +164,7 @@ export class VistaArmas implements Vista {
     }
     for (const id of this.armeros) {
       const s = ciudad.saqueables[id], d = a(s);
-      if (d < 2.2 && !this.abiertos.includes(id) && paraForzar(y.mochila) && ciudad.seVe(yo.x, yo.z, s.x, s.z)) l.push({ id: `armero ${id}`, texto: 'Forzar el armero (hace ruido)', icono: 'herramienta', d: d + 0.01, aparte: true, hacer: hacer('armero', id) });
+      if (d < 2.2 && !this.abiertos.includes(id) && paraForzar(y.mochila) && ciudad.alcanza(yo.x, yo.z, s.x, s.z)) l.push({ id: `armero ${id}`, texto: 'Forzar el armero (hace ruido)', icono: 'herramienta', d: d + 0.01, aparte: true, hacer: hacer('armero', id) });
     }
     return l;
   }

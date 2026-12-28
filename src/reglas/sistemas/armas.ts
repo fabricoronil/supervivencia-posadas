@@ -230,7 +230,7 @@ export class Armas implements Sistema {
   }
   talar(j: Jugador, id: number) {
     const a = this.m.ciudad.adornos[id];
-    if (!esArbol(a) || this.talados.has(id) || Math.hypot(a.x - j.x, a.z - j.z) > 2.4 || !this.m.ciudad.seVe(j.x, j.z, a.x, a.z) || !this.conHacha(j)) return;
+    if (!esArbol(a) || this.talados.has(id) || Math.hypot(a.x - j.x, a.z - j.z) > 2.4 || !this.m.ciudad.alcanza(j.x, j.z, a.x, a.z) || !this.conHacha(j)) return;
     this.empezar(j, 'talar', id, this.marcas.get(id) ?? 0, hachazosPara(a, j.saber.niveles.fuerza), 'hacha');
   }
   hachar(j: Jugador, id: number) {
@@ -247,7 +247,7 @@ export class Armas implements Sistema {
     if (!con) { this.m.avisar(j, 'Te falta algo para hacer palanca: hacha, martillo, llave inglesa o destornillador', 'mal'); return; }
     this.empezar(j, 'armero', id, 0, con[1], con[0]);
   }
-  private alcanza(j: Jugador, p: { x: number; z: number }) { return Math.hypot(p.x - j.x, p.z - j.z) < 2.6 && this.m.ciudad.seVe(j.x, j.z, p.x, p.z); }
+  private alcanza(j: Jugador, p: { x: number; z: number }) { return Math.hypot(p.x - j.x, p.z - j.z) < 2.6 && this.m.ciudad.alcanza(j.x, j.z, p.x, p.z); }
 
   private pasoTrabajo(j: Jugador, t: Trabajo, dt: number) {
     const { m } = this;

@@ -56,12 +56,11 @@ describe('entrar a las casas', () => {
     }
     expect(pasan / ciudad.interiores.length).toBeGreaterThan(0.93);   // en el resto hay un mueble enfrente: se esquiva
   });
-  it('la puerta se abre y se cierra de cerca, no de lejos ni con alguien en el medio', () => {
+  it('la puerta se abre y se cierra de cerca, no de lejos; el que está en el medio se corre', () => {
     const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const id = casa().puertas[0]; ciudad.ponerPuerta(id, CERRADA);
     m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA);
     ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ABIERTA);
-    ir('a', frente(id, 0)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ABIERTA);
-    ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA);
+    ir('a', frente(id, 0)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA); expect(ciudad.entra(j.x, j.z)).toBe(true);
     m.orden('a', { o: 'puerta', id: 1e9 }); expect(j.muerto).toBe(false);
   });
   it('un zombi no muerde a través de la puerta: primero la rompe y después entra', () => {

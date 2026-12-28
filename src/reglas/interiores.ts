@@ -13,9 +13,9 @@ export type Uso = 'living' | 'cocina' | 'dormitorio' | 'banio' | 'ambiente' | 'd
 export interface Caja { cx: number; cz: number; ux: number; uz: number; largo: number; ancho: number }
 export interface Cuarto { u0: number; u1: number; v0: number; v1: number; uso: Uso; /** contorno en el mapa */ p: number[] }
 /** (ux, uz) va a lo largo de la pared y (nx, nz) hacia afuera. */
-export interface Puerta { id: number; casa: number; x: number; z: number; ux: number; uz: number; nx: number; nz: number; calle: boolean; celdas: number[]; cerrada: boolean }
+export interface Puerta { id: number; casa: number; x: number; z: number; ux: number; uz: number; nx: number; nz: number; calle: boolean; celdas: number[]; cerrada: boolean; /** empieza con llave */ llave?: boolean }
 /** Una ventana de la pared de afuera. Mismos rumbos que una puerta; `celdas` es lo que ocupa en la grilla. `cerrada`: cómo está al empezar. */
-export interface Ventana { id: number; casa: number; x: number; z: number; ux: number; uz: number; nx: number; nz: number; ancho: number; celdas: number[]; cerrada: boolean }
+export interface Ventana { id: number; casa: number; x: number; z: number; ux: number; uz: number; nx: number; nz: number; ancho: number; celdas: number[]; cerrada: boolean; /** empieza trabada por dentro */ pestillo?: boolean }
 /** r: hacia dónde mira · w ancho · f fondo · e número para sortear detalles */
 export interface Mueble { t: TipoMueble; x: number; z: number; r: number; w: number; f: number; e: number }
 /** tipo: qué se encuentra ahí. null: le toca a un comercio del mapa. */

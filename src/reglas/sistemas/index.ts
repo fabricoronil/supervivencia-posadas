@@ -7,6 +7,7 @@
  * Lo que pide la pantalla llega con `{ o: 'hacer', s: nombre, que, id, v }`: puede venir de otra computadora, así que
  * se revisa siempre (distancia, que exista, que esté vivo).
  */
+import { Aberturas } from './aberturas';
 import type { Jugador, Mundo, Zombi } from '../mundo';
 import { Autos } from './autos';
 import { Armas } from './armas';
@@ -32,6 +33,7 @@ export interface Sistema {
 
 export const crearSistemas = (_m: Mundo) => ({
   autos: new Autos(_m),
+  aberturas: new Aberturas(_m),
   // nombre: new Clase(_m),
   armas: new Armas(_m),
 });

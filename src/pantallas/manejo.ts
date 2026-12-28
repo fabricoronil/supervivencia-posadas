@@ -157,7 +157,7 @@ export class Manejo {
         const u = usados.get(e.id), a = u ? { x: u[1], z: u[2], r: u[3] } : e;
         if (u?.[5] || Math.abs(a.x - yo.x) > 5 || Math.abs(a.z - yo.z) > 5) continue;
         const d = hastaElAuto(a, AUTOS[e.modelo], yo.x, yo.z);
-        if (d < dm && this.ciudad.seVe(yo.x, yo.z, a.x, a.z)) { dm = d; this.cerca = e.id; }
+        if (d < dm && this.ciudad.alcanza(yo.x, yo.z, a.x, a.z)) { dm = d; this.cerca = e.id; }
       }
     }
     const dice = this.va >= 0 ? 'Bajar del auto' : this.id >= 0 ? (this.velocidad < 0.5 ? 'Bajar del auto' : '') : this.cerca >= 0 ? `Subir: ${nombreAuto(this.ciudad.autos[this.cerca].modelo, this.ciudad.autos[this.cerca].color)}` : '';

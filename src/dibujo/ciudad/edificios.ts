@@ -27,8 +27,12 @@ export interface Obra {
 const PIEDRA: RGB = [0.8, 0.79, 0.76], OSCURO: RGB = [0.2, 0.2, 0.21];
 const uno = (o: Obra, prefijo: string) => o.atlas.en(elegir(o.r, o.atlas.hay(prefijo)));
 
+/** Puertas y ventanas de verdad del edificio que se está dibujando: ahí no va una pintada. */
+let reales: { x: number; z: number; ancho: number }[] = [];
+const ocupada = (l: Lado, s: number, y: number, w: number) => y < 2 && reales.some((q) => Math.abs((q.x - l.ax) * l.nx + (q.z - l.az) * l.nz) < 0.4 && Math.abs((q.x - l.ax) * l.ux + (q.z - l.az) * l.uz - s) < (w + q.ancho) / 2 + 0.3);
 /** Una abertura con su marco y su alféizar. */
 function abertura(o: Obra, l: Lado, s: number, y: number, w: number, h: number, dibujo: string, marco: RGB | null = null, alfeizar = true) {
+  if (ocupada(l, s, y, w)) { uno(o, dibujo); return; }
   if (marco) { l.caja(o.d, s - w / 2 - 0.13, s + w / 2 + 0.13, y + h, y + h + 0.16, 0, 0.1, o.blanco, marco); l.plancha(o.d, s - w / 2 - 0.12, s + w / 2 + 0.12, y - (alfeizar ? 0.1 : 0), y + h, 0.02, o.blanco, marco); }
   l.plancha(o.d, s - w / 2, s + w / 2, y, y + h, 0.035, uno(o, dibujo), [1, 1, 1]);
   if (alfeizar) l.caja(o.d, s - w / 2 - 0.08, s + w / 2 + 0.08, y - 0.1, y, 0, 0.14, o.blanco, marco ?? o.losa);
@@ -127,7 +131,7 @@ function galpon(o: Obra, l: Lado) {
 /** El fondo o un costado que no da a la calle: paredón manchado y alguna ventana. */
 function fondo(o: Obra, l: Lado, desde: number) {
   const { n, w } = tramos(l.largo, 4.2);
-  for (let p = 0; p < o.e.n; p++) { const y = altoDe(p); if (y < desde - 0.5) continue; for (let k = 0; k < n; k++) { const q = o.r(); if (w < 1.9 || q > (o.e.n > 3 ? 0.7 : 0.38)) continue; const s = (k + 0.5) * w; if (q < 0.12) l.plancha(o.d, s - 0.3, s + 0.3, y + 1.6, y + 2.1, 0.03, o.atlas.en('ventanita'), [1, 1, 1]); else abertura(o, l, s, y + 0.95, 1.5, 1.25, p ? 'ventana' : 'reja'); if (o.r() < 0.2) aire(o, l, s + 1.2, y + 1.7); } }
+  for (let p = 0; p < o.e.n; p++) { const y = altoDe(p); if (y < desde - 0.5) continue; for (let k = 0; k < n; k++) { const q = o.r(); if (w < 1.9 || q > (o.e.n > 3 ? 0.7 : 0.38)) continue; const s = (k + 0.5) * w; if (ocupada(l, s, y, 1)) continue; if (q < 0.12) l.plancha(o.d, s - 0.3, s + 0.3, y + 1.6, y + 2.1, 0.03, o.atlas.en('ventanita'), [1, 1, 1]); else abertura(o, l, s, y + 0.95, 1.5, 1.25, p ? 'ventana' : 'reja'); if (o.r() < 0.2) aire(o, l, s + 1.2, y + 1.7); } }
 }
 const FRENTES: Partial<Record<Tipo, (o: Obra, l: Lado) => void>> = { local, antigua, casa, edificio, publico, galpon };
 
@@ -172,10 +176,12 @@ export function seccion(m: Malla, p: number[], plano: Plano) {
 }
 
 export function levantar(ciudad: Ciudad, atlas: Atlas, capas: Capas, plano: (m: Malla, p: number[], y: number, c: readonly number[], uv: (x: number, z: number) => [number, number]) => void) {
-  const vecinos = new Vecinos(ciudad), tanques: { x: number; y: number; z: number; dato: number }[] = [], franjas: [Lado, number][] = [], blanco = atlas.en('blanco'), lista = ciudad.mapa.edificios;
+  const vecinos = new Vecinos(ciudad), tanques: { x: number; y: number; z: number; dato: number }[] = [], franjas: [Lado, number][] = [], blanco = atlas.en('blanco'), lista = ciudad.mapa.edificios, casas = new Map(ciudad.interiores.map((c) => [c.edificio, c]));
   lista.forEach((e, k) => {
     if (e.t === 'rosadita' || e.t === 'catedral') return;
     obra.id = alturas.sumar(e.p, e.h); obra.alto = e.h;
+    const casa = casas.get(k);
+    reales = casa ? [...casa.puertas.map((id) => ciudad.puertas[id]).filter((q) => q.calle).map((q) => ({ x: q.x, z: q.z, ancho: 1.8 })), ...casa.ventanas.map((id) => ciudad.ventanas[id])] : [];
     const r = crearAzar(e.e * 31 + k + 11), p = e.p, [cx, cz] = centro(p), torre = e.t === 'edificio' ? sortear(r, TORRES) : null, propio = e.c ? deHex(e.c) : null;
     const pared: RGB = propio ?? torre?.pared ?? elegir(r, PINTURAS as RGB[]), conLadrillo = !propio && (torre ? torre.ladrillo : e.t !== 'antigua' && e.t !== 'publico' && r() < 0.13), capa = conLadrillo ? capas.ladrillo : capas.revoque;
     const o: Obra = { e, r, atlas, muro: capa.en(cx, cz), metros: conLadrillo ? 1.9 : 5, d: capas.detalle.en(cx, cz), pared: conLadrillo && !torre ? [0.98, 0.9, 0.84] : pared, losa: torre?.losa ?? (r() < 0.6 ? [0.95, 0.94, 0.9] : claro(pared, 0.82)), zocalo: elegir(r, ZOCALOS as RGB[]), blanco, cerca: 99 };

@@ -276,7 +276,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       // lo saqueable más cerca
       cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando() && manejo.id < 0 && manejo.va < 0) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: b.c ? 'cuerpo' : 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
       // lo que está del otro lado de una pared no se alcanza; si la puerta está más cerca que lo demás, la tecla es para la puerta
-      if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.seVe(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
+      if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.alcanza(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
       puerta = jugando() && manejo.id < 0 && manejo.va < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
       const enAuto = manejo.id >= 0 || manejo.va >= 0, puedo = jugando() && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
       if (puedo && puerta) {

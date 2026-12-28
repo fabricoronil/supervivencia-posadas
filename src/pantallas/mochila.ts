@@ -21,6 +21,7 @@ export function sirve(c: Cosa) {
   if (o.ropa) return o.ropa.carga ? `+${o.ropa.carga} kg` : `cuida ${Math.round((o.ropa.mordida + o.ropa.rasguno) * 50)}% · ${Math.round(c.uso ?? 100)}%`;
   if (o.pastilla || o.desinfecta) return 'baja infección';
   if (o.venda && !o.cura) return 'corta la sangre';
+  if (c.o === 'llavecasa') return 'abre y cierra su casa';
   if (c.o === 'llaveauto') return 'tocá: dónde está';
   if (c.o === 'alambre') return 'abre autos sin ruido';
   const l: string[] = [];
