@@ -1,6 +1,7 @@
 /** La ciudad para las reglas: qué se puede pisar, qué tapa la vista y dónde hay algo para saquear. No dibuja nada. */
 import { AUTOS, PINTURAS_POR_MODELO, type AutoEstacionado } from './autos';
 import { crearAzar, entre } from './azar';
+import { Paseos } from './lugares';
 import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Puerta } from './interiores';
 
 export interface MapaCrudo {
@@ -33,6 +34,8 @@ export class Ciudad {
   readonly celdas: Uint8Array;
   readonly saqueables: Saqueable[] = [];
   readonly adornos: Adorno[] = [];
+  /** Lo que hay en la plaza, la Costanera y las paradas (ver lugares.ts). */
+  paseos!: Paseos;
   /** Casas y edificios a los que se puede entrar, y todas sus puertas (ver interiores.ts). */
   readonly interiores: Interior[] = [];
   readonly puertas: Puerta[] = [];
@@ -268,9 +271,11 @@ export class Ciudad {
   }
   private adornar() {
     this.hacerMuelle();
+    this.paseos = new Paseos(this, (x, z) => (this.en(x, z) & CALLE) !== 0, (x, z, radio) => this.marcarCirculo(x, z, radio, SOLIDO));
     const r = crearAzar(1870);   // año de la fundación de Posadas: la ciudad sale siempre igual
     const poner = (t: Adorno['t'], x: number, z: number, rumbo: number, radio: number, e = r()) => {
       if (!this.entra(x, z, radio + 0.3)) return false;
+      if (t !== 'auto' && !this.paseos.libre(x, z)) return false;
       this.adornos.push({ t, x, z, r: rumbo, e });
       if (radio > 0) {
         if (t === 'auto') {
