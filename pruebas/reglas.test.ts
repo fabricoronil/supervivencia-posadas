@@ -33,7 +33,7 @@ describe('la ciudad', () => {
 });
 
 describe('entrar a las casas', () => {
-  const casa = () => ciudad.interiores.filter((c) => c.clase === 'casa' && c.cuartos.length > 3).sort((a, b) => Math.hypot(a.caja.cx, a.caja.cz) - Math.hypot(b.caja.cx, b.caja.cz))[0];
+  const casa = () => ciudad.interiores.filter((c) => c.clase === 'casa' && c.cuartos.length > 3 && c.caja.largo < 20).sort((a, b) => Math.hypot(a.caja.cx, a.caja.cz) - Math.hypot(b.caja.cx, b.caja.cz))[0];
   /** Un punto a "d" metros de la puerta: positivo afuera, negativo adentro. */
   const frente = (id: number, d: number) => { const p = ciudad.puertas[id]; return { x: p.x + p.nx * d, z: p.z + p.nz * d }; };
   const caminar = (p: { x: number; z: number }, a: { x: number; z: number }) => { for (let i = 0; i < 80; i++) { const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 0.1) break; ciudad.mover(p, ((a.x - p.x) / d) * 0.1, ((a.z - p.z) / d) * 0.1); } return Math.hypot(a.x - p.x, a.z - p.z); };
@@ -281,4 +281,21 @@ describe('los autos', () => {
     const { j } = subir(3); j.vida = -5; m.paso(0.05); expect(j.muerto).toBe(true); expect(j.auto).toBe(-1);
     ciudad.dejarAuto(3, 0, 0, 0); new Mundo(ciudad, 1); expect(ciudad.solido(e.x, e.z)).toBe(true); expect(ciudad.saqueables).toEqual(new Ciudad(ciudad.mapa).saqueables);
   }, 40000);
+});
+
+describe('los lugares conocidos', () => {
+  const { hitos, costanera } = ciudad.paseos;
+  it('la plaza, la Costanera y las paradas tienen lo suyo, y nada se atraviesa', () => {
+    const cuantos = (t: string) => hitos.filter((h) => h.t === t).length;
+    for (const t of ['libertad', 'madre', 'dorados', 'matero', 'letras']) expect(cuantos(t), t).toBe(1);
+    expect(cuantos('farola')).toBeGreaterThan(20);
+    expect(cuantos('colectivo')).toBeGreaterThan(5);
+    for (const h of hitos) expect(ciudad.solido(h.x, h.z), h.t).toBe(true);
+  });
+  it('se puede caminar toda la vereda de la Costanera y rodear cada cosa', () => {
+    const anchos = costanera.filter((p) => p.ancho > 4), llega = (x: number, z: number) => { const q = ciudad.libreCerca(x, z); return Math.hypot(q.x - x, q.z - z) < 3; };
+    expect(anchos.length).toBeGreaterThan(200);
+    for (const p of anchos) expect(llega(p.x + p.nx * p.ancho * 0.6, p.z + p.nz * p.ancho * 0.6)).toBe(true);
+    for (const h of hitos) { const q = ciudad.libreCerca(h.x, h.z); expect(Math.hypot(q.x - h.x, q.z - h.z), h.t).toBeLessThan(5); }
+  });
 });
