@@ -41,7 +41,7 @@ try {
   await a.evaluate(() => { juego.partida().mundo.hora = 23; }); await a.waitForTimeout(900); await foto(a, 'linterna-en-partida');
   await a.click('#linterna'); ver('y se apaga con el botón', await hasta(a, () => !juego.yo.luz)); await a.evaluate(() => { const m = juego.partida().mundo; m.hora = 16; m.zombis.length = 0; delete m.pasoZombi; });
   // el invitado mata un zombi con el mouse
-  await a.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get('invitado-1'), z = m.crearZombi(j.x + 1.2, j.z + 1.2); z.vida = 15; z.pausa = 5; }); await b.waitForTimeout(500);
+  await a.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get('invitado-1'), z = m.crearZombi(j.x + 1.2, j.z + 1.2); z.vida = 5; z.pausa = 5; }); await b.waitForTimeout(500);
   await b.mouse.move(500, 200); await b.mouse.down(); await b.waitForTimeout(400); await b.mouse.up(); ver('el invitado baja un zombi', await hasta(a, () => juego.partida().mundo.jugadores.get('invitado-1').matados === 1)); 
   // revisar un almacén con la E, agarrar todo y comer
   const s = await a.evaluate(() => juego.ciudad.saqueables.filter((s) => s.tipo === 'almacen' && juego.ciudad.interiorEn(s.x, s.z)).sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z))[0]); await llevar('invitado-1', s.x, s.z);

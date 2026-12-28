@@ -100,3 +100,7 @@
   .tactil #hud #taller { left: .5rem; right: .5rem; top: auto; bottom: calc(var(--aba) + .5rem); width: auto; max-height: 62dvh; }
   .tactil #tarea, .tactil #hud:has(#taller:not([hidden])) #tarea { left: 50%; bottom: auto; top: 13rem; }
 }
+/* el tablero del auto dice más cosas: en el celular va en renglones, debajo del estado */
+.tactil.manejando #arma { max-width: 8.7rem; white-space: normal; line-height: 1.15; }
+.tactil.manejando #hud #animos { top: calc(var(--arr) + 7.4rem); }
+@media (orientation: portrait) { .tactil.manejando #hud #animos { top: calc(var(--arr) + 14.5rem); } }

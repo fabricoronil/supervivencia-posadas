@@ -43,7 +43,7 @@ body:not(.tactil) :is(#tactil, #t-cerrar, #t-cerrar-mapa, #t-completa, #t-compar
 .tactil #animos { left: calc(var(--izq) + .6rem); top: calc(var(--arr) + 5rem); bottom: auto; }
 .tactil #animos div { font-size: .84rem; padding: 2px .45rem 2px 2px; }
 .tactil #animos .ico { width: 20px; height: 20px; padding: 3px; }
-.tactil #misiones { left: calc(var(--izq) + 9.5rem); top: calc(var(--arr) + .5rem); width: min(15rem, 33vw); max-height: calc(100dvh - 1rem); overflow: auto; touch-action: pan-y; }
+.tactil #misiones { left: calc(var(--izq) + 9.5rem); top: calc(var(--arr) + .5rem); width: min(15rem, 30vw); max-height: calc(100dvh - 1rem); overflow: auto; touch-action: pan-y; }
 .tactil #misiones article { padding: .35rem .6rem; }
 .tactil #misiones h3 { font-size: .92rem; }
 .tactil #misiones p { font-size: .78rem; line-height: 1.25; }

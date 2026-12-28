@@ -78,9 +78,9 @@ try {
   const medio = async (s) => { const r = await cel.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const botones = async (cuando) => {
     const malos = await cel.evaluate(() => {
-      const cs = ['t-golpe', 't-acelera', 't-frena', 't-auto', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion', 'arma', 'estado', 'misiones'].map((id) => [id, document.getElementById(id)]).filter(([, e]) => e.getClientRects().length).map(([id, e]) => [id, e.getBoundingClientRect(), e]);
+      const cs = ['t-golpe', 't-acelera', 't-frena', 't-auto', 't-taller', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion', 'arma', 'estado', 'misiones'].map((id) => [id, document.getElementById(id)]).filter(([, e]) => e.getClientRects().length).map(([id, e]) => [id, e.getBoundingClientRect(), e]);
       const fuera = cs.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(([i]) => i);
-      const tapados = cs.filter(([i]) => /^t-/.test(i)).filter(([, r, e]) => { const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return q !== e || Math.min(r.width, r.height) < 44; }).map(([i]) => i);
+      const tapados = cs.filter(([i]) => /^t-/.test(i)).filter(([, r, e]) => { const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e.contains(q) || Math.min(r.width, r.height) < 44; }).map(([i]) => i);
       const chocan = cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([b, q]) => { const dos = /^t-|mini/.test(a) && /^t-|mini/.test(b); return dos ? Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 3 : p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1; }).map(([b]) => `${a}/${b}`));
       return [...fuera, ...tapados, ...chocan];
     });
