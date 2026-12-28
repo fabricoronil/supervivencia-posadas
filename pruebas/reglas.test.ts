@@ -6,8 +6,8 @@ import { Ciudad, type MapaCrudo } from '../src/reglas/ciudad';
 import { ABIERTA, CERRADA, ROTA } from '../src/reglas/interiores';
 import { guiar } from '../src/reglas/guia';
 import { MISIONES } from '../src/reglas/misiones';
-import { MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
-import { cuantas, OBJETOS, PESO_MAXIMO, pesoDe } from '../src/reglas/objetos';
+import { capacidad, MAX_JUGADORES, Mundo } from '../src/reglas/mundo';
+import { cuantas, OBJETOS, pesoDe } from '../src/reglas/objetos';
 import { enVision } from '../src/reglas/vision';
 
 const ciudad = new Ciudad(JSON.parse(readFileSync('public/mapa/posadas.json', 'utf8')) as MapaCrudo);
@@ -106,7 +106,7 @@ describe('sobrevivir', () => {
     j.hambre = 0; j.sed = 0; const v = j.vida; correr(10); expect(j.vida).toBeLessThan(v);
   });
   it('comer, tomar y vendarse sirven', () => {
-    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.hambre = 20; j.sangra = true; j.vida = 50;
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.mochila = [{ o: 'chipa', n: 1 }, { o: 'venda', n: 1 }]; j.hambre = 20; j.sangra = true; j.vida = 50;
     m.orden('a', { o: 'usar', i: j.mochila.findIndex((c) => c.o === 'chipa') }); expect(j.hambre).toBe(38);
     m.orden('a', { o: 'usar', i: j.mochila.findIndex((c) => c.o === 'venda') }); expect(j.sangra).toBe(false); expect(j.vida).toBe(58);
   });
@@ -122,7 +122,7 @@ describe('sobrevivir', () => {
     m.hora = 12; quieto(); const dia = contar(); m.hora = 1; quieto(); expect(contar()).toBeGreaterThan(dia);
   });
   it('al morir deja sus cosas en el piso y puede volver', () => {
-    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.vida = 0.01; j.sangra = true; correr(1); expect(j.muerto).toBe(true); expect(m.sueltos.size).toBe(1);
+    const j = m.sumar('a', 'Ana', 0)!; sinZombis(); j.mochila = [{ o: 'agua', n: 1 }]; j.vida = 0.01; j.sangra = true; correr(1); expect(j.muerto).toBe(true); expect(m.sueltos.size).toBe(1);
     m.orden('a', { o: 'revivir' }); expect(j.muerto).toBe(false); expect(j.vida).toBe(100);
   });
 });
@@ -136,8 +136,8 @@ describe('saquear', () => {
   it('no se puede desde lejos ni cargar de más', () => {
     const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'nafta')!;
     m.orden('a', { o: 'saquear', id: s.id }); expect(j.saqueo).toBeNull();
-    j.mochila.push({ o: 'nafta', n: 3 }); const id = 100500; m.sueltos.set(id, { id, x: j.x, z: j.z, cosas: [{ o: 'nafta', n: 1 }] });
-    m.orden('a', { o: 'saquear', id }); correr(1); m.orden('a', { o: 'tomarTodo', id }); expect(pesoDe(j.mochila)).toBeLessThanOrEqual(PESO_MAXIMO); expect(m.sueltos.has(id)).toBe(true);
+    j.mochila.push({ o: 'nafta', n: 2 }); const id = 100500; m.sueltos.set(id, { id, x: j.x, z: j.z, cosas: [{ o: 'nafta', n: 1 }] });
+    m.orden('a', { o: 'saquear', id }); correr(1); m.orden('a', { o: 'tomarTodo', id }); expect(pesoDe(j.mochila)).toBeLessThanOrEqual(capacidad(j)); expect(m.sueltos.has(id)).toBe(true);
   });
 });
 
@@ -151,9 +151,9 @@ describe('misiones', () => {
     const cuidar = (s: number) => { for (let i = 0; i < s; i++) { for (const j of [a, b]) Object.assign(j, { vida: 100, hambre: 100, sed: 100 }); correr(1); } };
     const matar = (n: number) => { for (let i = 0; i < n; i++) { const z = m.crearZombi(a.x, a.z + 1); z.vida = 1; z.pausa = 9; a.aguante = 100; a.pausaGolpe = 0; m.orden('a', { o: 'golpe', r: 0 }); expect(z.estado).toBe('muerto'); } };
     const hecha = (id: string) => m.misiones.find((q) => q.id === id)!.hecha;
-    a.mochila.push({ o: 'lata', n: 1 }); b.mochila.push({ o: 'gaseosa', n: 1 }); cuidar(1); matar(3); cuidar(1); expect(hecha('provisiones')).toBe(true);
+    a.mochila.push({ o: 'lata', n: 3 }); b.mochila.push({ o: 'gaseosa', n: 2 }); cuidar(1); matar(3); cuidar(1); expect(hecha('provisiones')).toBe(true);
     expect(cuantas(a.mochila, 'bate') + cuantas(b.mochila, 'bate')).toBe(2);
-    a.mochila.push({ o: 'botiquin', n: 1 }); ir('a', m.lugares.catedral); cuidar(1); ir('b', m.lugares.catedral); cuidar(1); expect(hecha('catedral')).toBe(true);
+    a.mochila.push({ o: 'botiquin', n: 1 }, { o: 'venda', n: 2 }); ir('a', m.lugares.catedral); cuidar(1); ir('b', m.lugares.catedral); cuidar(1); expect(hecha('catedral')).toBe(true);
     ir('a', m.lugares.bosetti); cuidar(1); matar(8); cuidar(1); expect(hecha('bosetti')).toBe(true);
     m.hora = 6.95; cuidar(4); expect(hecha('amanecer')).toBe(true);
     b.mochila = [{ o: 'radio', n: 1 }, { o: 'pilas', n: 2 }]; cuidar(1); ir('b', m.lugares.andresito); cuidar(50); expect(hecha('radio')).toBe(true);
@@ -227,7 +227,7 @@ describe('pelear y sobrevivir mejor', () => {
     expect(m.sacarSucesos().filter((s) => s.s === 'aviso' && /hambre/.test(s.texto)).length).toBe(1);
   });
   it('agarrar un arma mejor la empuña', () => {
-    const j = solo(); m.sueltos.set(100500, { id: 100500, x: j.x, z: j.z, cosas: [{ o: 'machete', n: 1, uso: 50 }] });
+    const j = solo(); j.mochila = [{ o: 'palo', n: 1, uso: 25 }]; j.arma = 0; m.sueltos.set(100500, { id: 100500, x: j.x, z: j.z, cosas: [{ o: 'machete', n: 1, uso: 50 }] });
     m.orden('a', { o: 'saquear', id: 100500 }); correr(1); m.orden('a', { o: 'tomarTodo', id: 100500 }); expect(j.mochila[j.arma].o).toBe('machete');
     m.orden('a', { o: 'cambiarArma' }); expect(j.mochila[j.arma].o).toBe('palo');
   });
@@ -242,6 +242,7 @@ describe('pelear y sobrevivir mejor', () => {
 describe('los autos', () => {
   const subir = (n = 0) => {
     const j = m.sumar('a', 'Fabri', 0)!, e = ciudad.autos[n];
+    Object.assign(m.auto(n)!, { cerrado: false, puente: true, motor: 100, ruedas: [0, 0, 0, 0] });   // listo para andar: cómo abrirlo se prueba en realismo.test.ts
     ir('a', ciudad.libreCerca(e.x, e.z)); m.orden('a', { o: 'subir', id: n });
     return { j, e, a: m.autos.get(n)! };
   };

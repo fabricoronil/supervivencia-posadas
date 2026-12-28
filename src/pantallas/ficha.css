@@ -1,0 +1,79 @@
+/* Mochila con pestañas, ropa puesta, salud, habilidades, fabricar, y el panel del auto. */
+#bolsillos { width: 25rem; }
+#pestanias { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; order: -1; margin-bottom: .6rem; }
+#bolsillos > div:last-of-type { display: flex; flex-direction: column; }
+#pestanias button { position: relative; display: grid; justify-items: center; gap: .1rem; padding: .35rem .1rem; font-size: 1.1rem; line-height: 1.1; }
+#pestanias small { font-size: .72rem; opacity: .8; }
+#pestanias [aria-pressed=true] { background: rgba(230, 182, 85, .18); border-color: var(--oro); }
+#pestanias .avisa::after { content: ''; position: absolute; right: 5px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--mal); }
+
+#puesto { display: grid; grid-template-columns: 6rem 1fr; gap: .3rem .7rem; align-items: center; margin-bottom: .5rem; }
+#puesto .ayuda { grid-column: 1 / -1; margin: 0; }
+.silueta svg { display: block; height: 11rem; max-width: 100%; margin: auto; }
+.lugares { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; min-width: 0; }
+.lugar { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0 .35rem; align-items: center; text-align: left; padding: .3rem .4rem; border-left-width: 4px; min-width: 0; }
+.lugar span { grid-row: 1 / 3; font-size: 1.25rem; text-align: center; }
+.lugar b { font-size: .8rem; font-weight: 600; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lugar small { font-size: .7rem; opacity: .65; }
+.lugar.vacio { opacity: .5; cursor: default; border-style: dashed; }
+
+#hud #mochila { grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+#mochila .celda { display: grid; min-width: 0; }
+#mochila .celda > button:first-child { position: relative; display: flex; flex-direction: column; align-items: center; gap: .1rem; text-align: center; padding: .45rem .25rem .5rem; border-left-width: 4px; overflow: hidden; }
+#mochila .celda span { font-size: 1.6rem; line-height: 1.15; }
+#mochila .celda b { font-size: .78rem; font-weight: 600; line-height: 1.15; }
+#mochila .celda small { font-size: .7rem; }
+#mochila .celda i { position: absolute; right: .35rem; top: .2rem; font-style: normal; font-weight: 700; font-size: .85rem; color: var(--oro); }
+#mochila .celda u { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--bien); }
+#mochila .puesta { border-color: var(--oro); background: rgba(230, 182, 85, .14); }
+
+.renglon { display: grid; grid-template-columns: 1.9rem 1fr auto; gap: 0 .5rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--linea); }
+.renglon > span { grid-row: 1 / 3; font-size: 1.35rem; text-align: center; }
+.renglon b { font-size: .92rem; }
+.renglon small { grid-column: 2; font-size: .78rem; opacity: .75; line-height: 1.25; }
+.renglon small.bajo { color: #ff9d87; opacity: 1; }
+.renglon .mas { grid-column: 3; grid-row: 1 / 3; padding: .4rem .7rem; min-width: 4rem; }
+.renglon button:disabled, #taller button:disabled { cursor: default; }
+.renglon em { font-style: normal; color: var(--oro); font-size: .75rem; letter-spacing: .05em; }
+.renglon.mal b { color: #ff9d87; }
+.acciones { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+.puntos { display: grid; gap: .3rem; margin-bottom: .3rem; }
+.puntos b { color: var(--oro); }
+.puntos i { height: 7px; background: rgba(0, 0, 0, .5); border-radius: 3px; overflow: hidden; }
+.puntos u { display: block; height: 100%; background: var(--oro); }
+.puntos small { opacity: .7; font-size: .78rem; }
+
+#tarea { position: absolute; left: 50%; bottom: 36%; transform: translateX(-50%); min-width: 12rem; padding: .5rem 1rem .65rem; text-align: center; background: var(--caja); border-radius: 4px; overflow: hidden; }
+#tarea u { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--oro); }
+
+#estado .sangra { display: flex; flex-wrap: wrap; gap: .1rem .7rem; }
+#estado .sangra em { font-style: normal; }
+
+#taller { position: absolute; right: 1rem; top: 5.8rem; width: 23rem; padding: .8rem; max-height: calc(100vh - 19rem); overflow: auto; z-index: 2; background: rgba(20, 16, 14, .94); }
+#taller header { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+#taller .datos { display: grid; grid-template-columns: auto 1fr; gap: .25rem .7rem; font-size: .88rem; margin: .2rem 0 .6rem; }
+#taller .datos .mal { color: #ff9d87; }
+#taller .datos .bien { color: var(--bien); }
+#taller .hacer { display: grid; gap: .3rem; }
+#taller .hacer button { display: grid; grid-template-columns: 1.7rem 1fr; gap: 0 .5rem; text-align: left; align-items: center; min-height: 44px; padding: .35rem .6rem; }
+#taller .hacer small { grid-column: 2; color: #ff9d87; font-size: .76rem; }
+#auto-cartel b + b, #auto-cartel span + b { margin-left: .8rem; }
+
+.tactil #bolsillos { width: min(26rem, 60vw); }
+.tactil #bolsillos:has(#suelo:not([hidden])) { width: min(46rem, 86vw); }
+.tactil #bolsillos:has(#suelo:not([hidden])) #suelo { flex: .7; }
+.tactil #pestanias { padding-right: 3.2rem; }
+.tactil #pestanias small { font-size: .66rem; }
+.tactil #bolsillos > div:last-of-type header { padding-right: 0; min-height: 0; }
+.tactil .cosas .celda > button { min-height: 60px; }
+.tactil #mochila .celda .dejar { padding: .1rem; text-align: center; justify-content: center; grid-template-columns: 1fr; border-top: 0; }
+.tactil .silueta svg { height: 9rem; }
+.tactil #taller { right: calc(var(--der) + .5rem); top: calc(var(--arr) + .5rem); width: min(23rem, 56vw); max-height: calc(100dvh - var(--arr) - var(--aba) - 1rem); touch-action: pan-y; z-index: 3; }
+.tactil #hud:has(#taller:not([hidden])) :is(#rapido, #t-empujar) { display: none; }
+#tactil #t-taller { right: calc(var(--der) + 9.6rem); bottom: calc(var(--aba) + 10.4rem); border: 2px solid var(--oro); }
+.tactil #tarea { bottom: 42%; }
+@media (orientation: portrait) {
+  .tactil #bolsillos, .tactil #bolsillos:has(#suelo:not([hidden])) { width: auto; max-height: 74dvh; }
+  .tactil #taller { left: .5rem; right: .5rem; top: auto; bottom: calc(var(--aba) + .5rem); width: auto; max-height: 62dvh; }
+  .tactil #bolsillos:has(#suelo:not([hidden])) #pestanias { padding-right: 0; }
+}

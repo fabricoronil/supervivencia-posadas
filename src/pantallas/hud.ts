@@ -2,22 +2,24 @@ import type { Ciudad } from '../reglas/ciudad';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from '../reglas/misiones';
 import type { Foto, Orden } from '../reglas/mundo';
 import { Mapa, type Base, type Marca } from './mapas';
-import { BOTIN, objeto, PESO_MAXIMO, pesoDe, type Cosa } from '../reglas/objetos';
+import { BOTIN, objeto, type Cosa } from '../reglas/objetos';
+import { color, Ficha } from './ficha';
 import { Guia } from './guia';
-import { GRUPOS, mejora, ordenada, sirve } from './mochila';
+import { mejora, sirve } from './mochila';
 import { Rapido } from './rapido';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const nuevo = (t: string, clase = '', texto = '') => { const e = document.createElement(t); if (clase) e.className = clase; if (texto) e.textContent = texto; return e; };
-export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda', 'acercar'], ['Esc', 'pausa e invitar']];
+export const TECLAS: [string, string][] = [['WASD', 'moverse'], ['Mouse', 'mirar (atrás no se ve)'], ['Shift', 'correr (hace ruido)'], ['Clic', 'golpear'], ['R', 'empujar (o clic derecho)'], ['E', 'revisar y agarrar todo · abrir puertas'], ['1 2 3', 'comer, tomar, curarse'], ['4', 'cambiar de arma'], ['V', 'subir o bajar del auto'], ['G', 'mirar el auto: abrirlo, nafta, ruedas, motor'], ['W S A D', 'en auto: acelerar, frenar y doblar · Espacio: freno'], ['I', 'mochila, ropa, salud, habilidades y fabricar'], ['F', 'linterna'], ['N', 'silenciar'], ['M', 'mapa: rueda acerca, arrastrar mueve, clic marca'], ['Q / C', 'girar la vista'], ['Rueda', 'acercar'], ['Esc', 'pausa e invitar']];
 
 /** Todo lo que se ve encima del juego: estado, misiones, mochila, mapa y avisos. */
 export class Hud {
   sigo = ''; readonly fondo: HTMLCanvasElement; private firma = ''; private firmaM = ''; private esc: number; mochilaAbierta = false; mapaAbierto = false;
-  private rapido = new Rapido(); private guia: Guia;
+  private rapido = new Rapido(); private guia: Guia; private ficha: Ficha;
   private base: Base; private mini: Mapa; private grande: Mapa;
   constructor(private ciudad: Ciudad, private lugares: Record<IdLugar, { x: number; z: number }>, private orden: (o: Orden) => void) {
     this.guia = new Guia(ciudad, lugares);
+    this.ficha = new Ficha((o) => this.orden(o));
     this.esc = 2800 / (ciudad.x1 - ciudad.x0); this.fondo = this.pintarMapa();
     const calles: Base['calles'] = []; for (const c of ciudad.mapa.calles) if (c.n) for (let i = 0; i + 3 < c.p.length; i += 2) { const [ax, az, bx, bz] = c.p.slice(i, i + 4), largo = Math.hypot(bx - ax, bz - az); if (largo > 25) calles.push({ x: (ax + bx) / 2, z: (az + bz) / 2, a: Math.atan2(bz - az, bx - ax), n: c.n, largo }); }
     this.base = { fondo: this.fondo, esc: this.esc, x0: ciudad.x0, z1: ciudad.z1, calles: calles.sort((a, b) => b.largo - a.largo), marca: null, alMarcar: () => {} };
@@ -48,17 +50,28 @@ export class Hud {
     this.mapas(f, yoId, { x, z, giro, mira });
   }
   private estado(f: Foto) {
-    const y = f.yo!, filas: [string, number, string][] = [['Vida', y.vida, '#c8452f'], ['Hambre', y.hambre, '#c98d3f'], ['Sed', y.sed, '#4f93b8'], ['Aire', y.aguante, '#9aa96b']], firma = JSON.stringify([filas.map((q) => Math.round(q[1])), y.sangra]);
-    const c = $('estado'); if (c.dataset.f !== firma) { c.dataset.f = firma; c.replaceChildren(...(y.sangra ? [nuevo('div', 'sangra', 'Sangrando: usá una venda')] : []), ...filas.flatMap(([n, v, col]) => { const i = nuevo('i'), u = nuevo('u'); u.style.cssText = `width:${v}%;background:${col}`; i.append(u); i.title = String(Math.round(v)); return [nuevo('span', v < 25 ? 'bajo' : '', n), i]; })); }
+    const y = f.yo!, filas: [string, number, string][] = [['Vida', y.vida, '#c8452f'], ['Hambre', y.hambre, '#c98d3f'], ['Sed', y.sed, '#4f93b8'], ['Aire', y.aguante, '#9aa96b']], males = this.males(y), firma = JSON.stringify([filas.map((q) => Math.round(q[1])), males.map((d) => d.textContent)]);
+    const c = $('estado'); if (c.dataset.f !== firma) { c.dataset.f = firma; c.replaceChildren(...males, ...filas.flatMap(([n, v, col]) => { const i = nuevo('i'), u = nuevo('u'); u.style.cssText = `width:${v}%;background:${col}`; i.append(u); i.title = String(Math.round(v)); return [nuevo('span', v < 25 ? 'bajo' : '', n), i]; })); }
     this.rapido.actualizar(y);
+    this.ficha.actualizar(y);
     const a = y.mochila[y.arma]; $('arma').textContent = a ? `${objeto(a.o).icono} ${objeto(a.o).nombre} · ${Math.round(((a.uso ?? 0) / objeto(a.o).arma!.golpes) * 100)}%` : '✊ A mano limpia';
     this.abierto = y.abierto?.id ?? -1; $('bolsillos').hidden = !(this.mochilaAbierta || y.abierto); $('suelo').hidden = !y.abierto;
     const fi = JSON.stringify([y.mochila, y.arma, y.abierto]); if (fi === this.firma) return; this.firma = fi;
-    const boton = (q: Cosa, extra = '') => { const b = nuevo('button'), o = objeto(q.o); b.append(nuevo('span', '', o.icono), nuevo('span', '', o.nombre + (q.n > 1 ? ` ×${q.n}` : '')), nuevo('small', '', extra)); return b; };
+    const boton = (q: Cosa, extra = '') => { const b = nuevo('button'), o = objeto(q.o); if (q.c !== undefined) b.style.borderLeft = `4px solid ${color(q.c)}`; b.append(nuevo('span', '', o.icono), nuevo('span', '', o.nombre + (q.n > 1 ? ` ×${q.n}` : '')), nuevo('small', '', extra)); return b; };
     if (y.abierto) { const id = y.abierto.id; $('suelo-nombre').textContent = BOTIN[y.abierto.tipo]?.nombre ?? 'Bolso'; $('suelo-cosas').replaceChildren(...y.abierto.cosas.map((q) => { const pide = this.pide.includes(q.o), mejor = !!objeto(q.o).arma && mejora(q.o, a), b = boton(q, mejor ? `mejor · daño ${objeto(q.o).arma!.dano}` : pide ? `★ ${sirve(q)}` : sirve(q)); b.classList.toggle('mejor', mejor); b.classList.toggle('pedida', pide); b.onclick = () => this.orden({ o: 'tomar', id, cosa: q.o }); return b; })); }
-    $('peso').classList.toggle('lleno', pesoDe(y.mochila) > PESO_MAXIMO * 0.85);
-    $('peso').textContent = `${pesoDe(y.mochila).toFixed(1)} / ${PESO_MAXIMO} kg`;
-    $('mochila').replaceChildren(...ordenada(y.mochila).flatMap(({ c: q, i, g }, k, l) => { const o = objeto(q.o), b = boton(q, (y.arma === i ? 'en la mano · ' : '') + sirve(q)), titulo = k && l[k - 1].g === g ? [] : [nuevo('p', 'grupo', GRUPOS[g])]; if (y.arma === i) b.classList.add('puesta'); b.onclick = () => this.orden({ o: 'usar', i }); b.oncontextmenu = (e) => { e.preventDefault(); if (!document.body.classList.contains('tactil')) this.orden({ o: 'dejar', i }); }; const d = nuevo('button', 'dejar', 'Dejar'); d.ariaLabel = `Dejar ${o.nombre}`; d.onclick = () => this.orden({ o: 'dejar', i }); return [...titulo, b, d]; }));
+  }
+  /** Lo que anda mal, en un renglón: en el celular quedan solo los dibujos. */
+  private males(y: NonNullable<Foto['yo']>) {
+    const l: [string, string][] = [];
+    if (y.sangra) l.push(['🩸', 'Sangrando']);
+    if (y.salud.infectado && y.salud.fiebre >= 5) l.push(['🤒', `Fiebre ${Math.round(y.salud.fiebre)}%`]);
+    if (y.salud.heridas.some((h) => !h.mordida)) l.push(['🐾', 'Rasguño']);
+    if (y.hambre < 25) l.push(['🍗', y.hambre < 12 ? 'Muerto de hambre' : 'Con hambre']);
+    if (y.sed < 25) l.push(['💧', y.sed < 12 ? 'Muerto de sed' : 'Con sed']);
+    if (!l.length) return [];
+    const d = nuevo('div', 'sangra');
+    for (const [icono, t] of l) { const s = nuevo('span', '', icono); s.title = t; s.append(nuevo('em', 'solo-pc', ` ${t}`)); d.append(s); }
+    return [d];
   }
   /** Lo que pide el paso de la misión que se sigue. */
   private pide: string[] = [];
@@ -73,7 +86,7 @@ export class Hud {
   }
   private mapas(f: Foto, yoId: string, yo: { x: number; z: number; giro: number; mira: number }) {
     const d = this.destino(f.misiones), otros = f.jugadores.filter((j) => j.id !== yoId).map((j): Marca => ({ x: j.x, z: j.z, color: '#6cc3e8', radio: 5, texto: j.n, borde: true })), meta: Marca[] = d ? [{ x: d.x, z: d.z, color: '#e6b655', radio: 6, texto: d.nombre, borde: true }] : [];
-    this.mini.actualizar(yo, [...f.bolsos.map((b): Marca => ({ x: b.x, z: b.z, color: '#d8c9a8', radio: 3 })), ...meta, ...otros]);
+    this.mini.actualizar(yo, [...f.bolsos.filter((b) => !b.c).map((b): Marca => ({ x: b.x, z: b.z, color: '#d8c9a8', radio: 3 })), ...meta, ...otros]);
     if (this.mapaAbierto) this.grande.actualizar(yo, [...(Object.keys(LUGARES) as IdLugar[]).filter((k) => LUGARES[k].nombre !== d?.nombre).map((k): Marca => ({ ...this.lugares[k], color: '#e9dfcd', radio: 4, texto: LUGARES[k].nombre })), ...meta, ...otros]);
     const m = this.base.marca; $('mini-lejos').textContent = m ? `Tu marca: ${Math.round(Math.hypot(m.x - yo.x, m.z - yo.z))} m` : '';
   }

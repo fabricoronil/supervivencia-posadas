@@ -61,7 +61,7 @@ try {
   await foto(cel, '3-pausa-e-invitar');
   const enlace = await cel.inputValue('#enlace');
   await cel.tap('#seguir');
-  await cel.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; });
+  await cel.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; Object.assign(m.jugadores.get(juego.partida().yo), { mochila: [{ o: 'palo', n: 1, uso: 25 }, { o: 'chipa', n: 1 }, { o: 'agua', n: 1 }, { o: 'venda', n: 1 }], arma: 0, sed: 60 }); });
   await pc.goto(enlace);
   await pc.waitForFunction(() => window.juego, null, { timeout: 40000 });
   await pc.fill('#nombre', 'Primo');

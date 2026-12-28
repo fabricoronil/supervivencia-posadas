@@ -11,7 +11,7 @@ import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBu
 import { CreateCylinderVertexData } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 
 export type Tono = [number, number, number];
-export interface Estilo { remera?: Tono; pantalon?: Tono; tierra?: number; sangre?: number; gorra?: Tono; sombrero?: Tono; mochila?: Tono }
+export interface Estilo { remera?: Tono; pantalon?: Tono; tierra?: number; sangre?: number; gorra?: Tono; sombrero?: Tono; mochila?: Tono; calzado?: Tono; /** mochila grande */ grande?: boolean }
 
 const TIERRA: Tono = [158, 66, 34], SANGRE: Tono = [88, 8, 8];
 /** Partes del cuerpo según el hueso que manda en cada vértice. */
@@ -23,7 +23,7 @@ function huesos(m: Mesh) {
   return Array.from({ length: idx.length / 4 }, (_, v) => { let k = 0; for (let i = 1; i < 4; i++) if (pes[v * 4 + i] > pes[v * 4 + k]) k = i; return idx[v * 4 + k]; });
 }
 
-async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla: number) {
+export async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla: number) {
   const t = mat.diffuseTexture!, { width: W, height: H } = t.getSize();
   const px = new Uint8ClampedArray(((await t.readPixels()) as Uint8Array).buffer.slice(0) as ArrayBuffer);
   const terminar = () => {
@@ -33,7 +33,7 @@ async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla: number
     nueva.hasAlpha = t.hasAlpha; nueva.wrapU = t.wrapU; nueva.wrapV = t.wrapV; nueva.coordinatesIndex = t.coordinatesIndex;
     mat.diffuseTexture = nueva;
   };
-  if (!e.remera && !e.pantalon && !e.tierra && !e.sangre) return terminar();
+  if (!e.remera && !e.pantalon && !e.tierra && !e.sangre && !e.calzado) return terminar();
   // mapa de partes, dibujando los triángulos sobre la textura
   const lienzo = new OffscreenCanvas(W, H), c = lienzo.getContext('2d', { willReadFrequently: true })!;
   const uv = m.getVerticesData(VertexBuffer.UVKind)!, ind = m.getIndices()!, h = huesos(m), nombres = m.skeleton!.bones.map((b) => b.name);
@@ -56,7 +56,7 @@ async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla: number
   const ruido = Array.from({ length: 33 * 33 }, azar), grano = (x: number, y: number) => { const u = (x * 32) / W, v = (y * 32) / H, a = u | 0, b = v | 0, fu = u - a, fv = v - b, n = (i: number, j: number) => ruido[j * 33 + i]; return (n(a, b) * (1 - fu) + n(a + 1, b) * fu) * (1 - fv) + (n(a, b + 1) * (1 - fu) + n(a + 1, b + 1) * fu) * fv; };
   for (let i = 0; i < px.length; i += 4) {
     const p = parteDe(i); if (p < 2) continue;
-    const x = (i / 4) % W, y = (i / 4 / W) | 0, tono = p === 2 ? e.remera : p < 5 ? e.pantalon : undefined;
+    const x = (i / 4) % W, y = (i / 4 / W) | 0, tono = p === 2 ? e.remera : p < 5 ? e.pantalon : e.calzado;
     if (tono && !esPiel(i) && !esSangre(i, p)) { const k = Math.min(1.6, luz(i) / Math.max(25, medio[p] / cuantos[p])); px[i] = tono[0] * k * 0.85; px[i + 1] = tono[1] * k * 0.85; px[i + 2] = tono[2] * k * 0.85; }
     // tierra colorada en los zapatos y las botamangas
     if (e.tierra && p >= 4) { const a = e.tierra * (p === 5 ? 0.3 : 0.4 * grano(x, y) ** 2); for (let k = 0; k < 3; k++) px[i + k] += (TIERRA[k] - px[i + k]) * a; }
@@ -75,7 +75,7 @@ async function pintar(m: Mesh, mat: StandardMaterial, e: Estilo, semilla: number
 }
 
 /** Suma gorra, sombrero o mochila a la misma malla, pegados al hueso que corresponde. */
-function accesorios(m: Mesh, e: Estilo) {
+export function accesorios(m: Mesh, e: Estilo) {
   if (!e.gorra && !e.sombrero && !e.mochila) return;
   const pos = m.getVerticesData(VertexBuffer.PositionKind)!, h = huesos(m), huesosM = m.skeleton!.bones;
   const caja = (r: RegExp) => {
@@ -109,7 +109,7 @@ function accesorios(m: Mesh, e: Estilo) {
     sumar(tubo, 'Head', [70, 40, 25], [cx, corona - sa * alto * 0.13, cz], [ancho * 1.16, alto * 0.09, hondo * 1.09]);
   }
   if (e.mochila) {
-    const espalda = sf > 0 ? pecho.min[frente] : pecho.max[frente], g = pecho.t[frente], a = pecho.t[lado] * 0.62, al = Math.abs(cabeza.c[arriba] - cadera.c[arriba]) * 0.42, y = pecho.c[arriba] - sa * al * 0.1;
+    const k = e.grande === false ? 0.74 : 1, espalda = sf > 0 ? pecho.min[frente] : pecho.max[frente], g = pecho.t[frente] * k, a = pecho.t[lado] * 0.62 * k, al = Math.abs(cabeza.c[arriba] - cadera.c[arriba]) * 0.42 * k, y = pecho.c[arriba] - sa * al * 0.1;
     sumar(bulto, 'Spine2', e.mochila, [pecho.c[lado], y, espalda - sf * g * 0.2], [a, al, g * 0.6]);
     sumar(bulto, 'Spine2', e.mochila.map((v) => v * 0.7) as Tono, [pecho.c[lado], y - sa * al * 0.2, espalda - sf * g * 0.56], [a * 0.72, al * 0.45, g * 0.2]);
     sumar(tubo, 'Spine2', [96, 108, 74], [pecho.c[lado], y + sa * al * 0.6, espalda - sf * g * 0.22], [a * 1.1, al * 0.2, g * 0.45]);
@@ -145,7 +145,17 @@ export const ROPA_ZOMBI: Estilo[][] = [
   [{ tierra: 1, sangre: 1 }, { remera: [176, 88, 48], pantalon: [44, 62, 100], tierra: 1, sangre: 3, mochila: [86, 92, 52] }],
   [{ tierra: 1, sangre: 1 }, { tierra: 1, sangre: 5 }],
 ];
-/** Los jugadores salen con su mochila. */
-export const ROPA_GENTE: Estilo[] = [
-  { mochila: [200, 222, 126] }, { mochila: [118, 168, 255] }, { mochila: [255, 196, 90] }, { mochila: [180, 184, 200] }, { mochila: [255, 96, 80] }, { mochila: [94, 220, 200] },
-];
+/** Lo que un jugador tiene puesto ("remera:c0ffee,gorra:112233"), para pintarlo sobre su personaje. */
+export function estiloDe(w: string): Estilo {
+  const e: Estilo = {};
+  for (const q of w.split(',')) {
+    const [o, hex] = q.split(':'), n = parseInt(hex, 16), t: Tono = [n >> 16, (n >> 8) & 255, n & 255];
+    if (['remera', 'camisa', 'campera', 'chaleco'].includes(o)) e.remera = t;
+    else if (o === 'pantalon') e.pantalon = t;
+    else if (o === 'zapatillas' || o === 'borcegos') e.calzado = t;
+    else if (o === 'gorra') e.gorra = t;
+    else if (o === 'sombrero') e.sombrero = t;
+    else if (o === 'mochila' || o === 'mochilita') { e.mochila = t; e.grande = o === 'mochila'; }
+  }
+  return e;
+}
