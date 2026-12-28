@@ -1,0 +1,11 @@
+/* La nota que se lee en una casa y los ojos cerrados del que duerme. */
+#nota { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.2deg); z-index: 4; box-sizing: border-box; width: min(27rem, 86vw); max-height: 82dvh; overflow: auto; padding: 1.5rem 1.7rem 1.2rem; background: #efe6cb; color: #2a2620; border-radius: 2px; box-shadow: 0 1rem 3rem rgba(0, 0, 0, .6); pointer-events: auto; cursor: pointer; }
+#nota[hidden], #sueno[hidden] { display: none; }
+#nota small { display: block; margin-bottom: .7rem; color: #7b6a4d; font-size: .85rem; }
+#nota p { margin: 0 0 1rem; font: 400 1.35rem/1.45 "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; }
+#nota button { min-height: 44px; padding: .3rem 1.1rem; background: #2a2620; color: #efe6cb; border: 0; border-radius: 2px; }
+#sueno { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: .4rem; background: rgba(4, 5, 9, .84); pointer-events: none; text-align: center; animation: cierra 1.4s ease-in; }
+#sueno b { font: 600 3rem/1 var(--angosta); }
+#sueno span { color: var(--tenue); }
+@keyframes cierra { from { background: rgba(4, 5, 9, 0); } }
+@media (max-height: 480px) { #nota { padding: .9rem 1.2rem .7rem; } #nota p { font-size: 1.15rem; margin-bottom: .6rem; } #sueno b { font-size: 2.2rem; } }

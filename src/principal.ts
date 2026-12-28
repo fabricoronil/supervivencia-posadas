@@ -46,6 +46,7 @@ import { enVision } from './reglas/vision';
 import { Acciones, type Accion } from './pantallas/acciones';
 import { crearVistas, type Contexto } from './vistas';
 import './pantallas/tablet.css';   // último: ajusta lo de los demás
+import type { FotoVida } from './reglas/sistemas/vida';
 
 for (const c of document.querySelectorAll('.teclas')) for (const [t, q] of TECLAS) { const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t; s.textContent = q; c.append(b, s); }
 const avisoMenu = (t: string) => { $('menu-aviso').textContent = t; };
@@ -186,7 +187,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     if (e.code === 'KeyV') { if (manejo.id < 0) taller.siEstaCerrado(foto!); manejo.subirOBajar(); }
     if (e.code === 'KeyG') taller.alternar();
     if (e.code === 'KeyQ') escena.giroMeta -= Math.PI / 4; if (e.code === 'KeyC') escena.giroMeta += Math.PI / 4;
-    if (e.code === 'KeyE') { const ab = foto?.yo?.abierto; if (ab) { partida.orden(todoDe === ab.id ? { o: 'cerrar' } : { o: 'tomarTodo', id: ab.id }); todoDe = ab.id; sonido.revisar(); } else if (!foto?.yo?.saqueo) { acciones.principal?.hacer(); acciones.cerrar(); } }
+    if (e.code === 'KeyE') { const ab = foto?.yo?.abierto; if (ab) { partida.orden(todoDe === ab.id && !foto?.yo?.saqueo ? { o: 'cerrar' } : { o: 'tomarTodo', id: ab.id }); todoDe = ab.id; sonido.revisar(); } else if (!foto?.yo?.saqueo) { acciones.principal?.hacer(); acciones.cerrar(); } }
   });
   addEventListener('keyup', (e) => { teclas.delete(e.code); for (const v of listaVistas) v.tecla?.(e.code, false); }); addEventListener('blur', () => { for (const c of teclas) for (const v of listaVistas) v.tecla?.(c, false); teclas.clear(); raton.abajo = false; });
   const L = $('lienzo'), camara = new Camara(L, (dx, dy) => { if (partida) escena.girar(dx, dy); }, acercar); L.tabIndex = 0; addEventListener('pointermove', (e) => { if (e.target !== L || camara.girando) return; raton.x = e.clientX; raton.y = e.clientY; raton.movido = true; }); L.addEventListener('pointerdown', (e) => { if (e.button === 0) { raton.abajo = true; golpePedido = t + 0.35; } }); addEventListener('pointerup', () => { raton.abajo = false; });
@@ -283,7 +284,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       }
       if (puedo && cercano) {
         const { id, tipo } = cercano;
-        hay.push({ id: `revisar ${id}`, texto: `Revisar: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
+        hay.push({ id: `revisar ${id}`, texto: `${(foto.extra.vida as FotoVida | undefined)?.q.includes(id) ? 'Seguir revisando' : 'Revisar'}: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
       }
       if (puedo) for (const v of listaVistas) hay.push(...(v.acciones?.() ?? []));
       acciones.actualizar(hay, !puedo);
@@ -298,7 +299,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
           a.replaceChildren(b, sq ? document.createElement('u') : `  ${dice}`);
         }
         const u = a.querySelector('u');
-        if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / 1.6) * 100}%`;
+        if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / (sq.total ?? 1.6)) * 100}%`;
       }
       // no se ven los zombis que quedan detrás de un edificio ni a la espalda (los caídos sí: no se mueven)
       const caido = !!gente.vivos.get(partida.yo)?.muerto, ciego = (x: number, z: number) => !caido && !enVision(yo.x, yo.z, vision.mira, x, z);
