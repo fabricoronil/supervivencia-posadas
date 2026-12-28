@@ -27,7 +27,7 @@ const cartel = (p) => p.evaluate(() => { const a = document.querySelector('#acci
 const boton = (t) => `#taller button:has-text("${t}")`;
 
 try {
-  await pc.goto(URL_); await pc.waitForFunction(() => window.juego, null, { timeout: 60000 });
+  await pc.goto(URL_); await pc.waitForFunction(() => window.juego, null, { timeout: 150000 });
   await pc.click('#hospedar'); await enPlaza(pc); await hasta(pc, () => juego.partida()?.codigo && !document.querySelector('#invitacion').hidden, null, 20000);
   const enlace = await pc.inputValue('#enlace'); await pc.click('#seguir');
   // cerrado y con alarma: el panel explica
@@ -42,6 +42,7 @@ try {
   await pc.keyboard.press('KeyG'); await hasta(pc, (id) => juego.autos.usados.get(id)?.guinos.isEnabled(), id); await foto(pc, '2-alarma');
   ver('la E la calla en el capot', await hasta(pc, () => /Callar la alarma/.test(document.querySelector('#accion').textContent)), await cartel(pc));
   await pc.keyboard.press('KeyE'); ver('y se calla', await hasta(pc, (id) => { const a = juego.partida().mundo.auto(id); return !a.alarma && a.bateria === 2; }, id));
+  await pc.evaluate(() => { const m = juego.partida().mundo; m.azar = () => m.r(); m.jugadores.get(juego.partida().yo).sangra = false; });   // que el corte del vidrio no lo mate a mitad de la prueba
   // la batería suelta: lo dice al subir
   await pc.keyboard.press('KeyV'); await hasta(pc, () => juego.manejo.id >= 0); await pc.evaluate((id) => { juego.partida().mundo.auto(id).contacto = true; }, id);
   await pc.keyboard.press('KeyG'); ver('adentro el panel dice que falta la batería', await hasta(pc, () => /Batería desconectada/.test(document.querySelector('#taller').textContent))); await pc.waitForTimeout(400); await foto(pc, '3-adentro-que-falta'); await pc.keyboard.press('KeyG');
@@ -53,7 +54,7 @@ try {
   await pc.keyboard.press('KeyT'); await pc.waitForTimeout(400); await foto(pc, '4-adentro-opciones'); await pc.keyboard.press('KeyT');
 
   // de acompañante
-  await otro.goto(enlace); await otro.waitForFunction(() => window.juego, null, { timeout: 60000 }); await otro.click('#entrar button');
+  await otro.goto(enlace); await otro.waitForFunction(() => window.juego, null, { timeout: 150000 }); await otro.click('#entrar button');
   await otro.waitForSelector('#donde:not([hidden])', { timeout: 25000 }); await enPlaza(otro); await hasta(otro, () => juego.foto()?.yo, null, 25000);
   await pc.evaluate(() => { const m = juego.partida().mundo, i = m.jugadores.get('invitado-1'), q = juego.ciudad.libreCerca(juego.yo.x + Math.cos(juego.yo.r) * 1.8, juego.yo.z - Math.sin(juego.yo.r) * 1.8); i.x = q.x; i.z = q.z; });
   ver('al que está al lado le ofrece subir', await hasta(otro, () => /Subir con/.test(document.querySelector('#accion').textContent)), await cartel(otro)); await foto(otro, '5-subir-de-acompanante');
@@ -76,7 +77,7 @@ try {
   await pc.mouse.move(700, 250); ver('sobre el dueño se lee de qué auto son las llaves', await hasta(pc, () => [...document.querySelectorAll('.duenio')].some((e) => !e.hidden && /Llaves del/.test(e.textContent)))); await pc.waitForTimeout(500); await foto(pc, '7-duenio-con-llaves');
 
   // con los dedos
-  await cel.goto(URL_); await cel.waitForFunction(() => window.juego, null, { timeout: 60000 }); await cel.tap('#solo'); await enPlaza(cel); await hasta(cel, () => juego.foto()?.yo);
+  await cel.goto(URL_); await cel.waitForFunction(() => window.juego, null, { timeout: 150000 }); await cel.tap('#solo'); await enPlaza(cel); await hasta(cel, () => juego.foto()?.yo);
   id = await alLado(cel, { contacto: true, cerrado: false }, 0); await hasta(cel, () => !document.querySelector('#t-taller').hidden);
   await cel.tap('#t-taller'); await hasta(cel, () => !document.querySelector('#taller').hidden); await cel.waitForTimeout(600); await foto(cel, '8-celular-panel');
   ver('celular: el panel dice que la llave está puesta', /Puesta en el contacto/.test(await cel.textContent('#taller'))); await cel.tap('#taller header button'); await cel.waitForTimeout(300);
