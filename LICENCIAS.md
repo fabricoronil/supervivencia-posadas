@@ -10,6 +10,8 @@
 | Ropa de otros colores, manchas, gorras, sombreros y mochilas de los personajes | Propias, hechas al cargar (`src/dibujo/ropa.ts`) | Del juego |
 | `public/texturas/` de pasto, tierra, asfalto, hormigón, adoquín y cemento | Propias, pintadas con `herramientas/pintar-suelo.py` | Del juego |
 | El resto de `public/modelos/` y `public/texturas/` | Poly Haven | CC0 |
+| `public/letras/` | Barlow y Barlow Condensed, de Jeremy Tribby | SIL Open Font License 1.1 (en `public/letras/OFL.txt`) |
+| Dibujos de la interfaz y del mapa (`src/pantallas/iconos.ts`, `cartografia.ts`) | Propios | Del juego |
 | Babylon.js | babylonjs.com | Apache 2.0 |
 | PeerJS | peerjs.com | MIT |
 | earcut | Mapbox | ISC |

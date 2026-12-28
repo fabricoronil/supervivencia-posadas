@@ -6,6 +6,7 @@
 import './celular.css';
 import { CONTROLES, masCercano, palanca, RADIO } from './controles';
 import { $ } from './hud';
+import { conIconos, icono } from './iconos';
 
 const COLA = 400;    // un toque para golpear espera esto (en milésimas) si todavía se está recuperando del anterior
 type Dedo = { id: number; x: number; y: number };
@@ -14,7 +15,7 @@ const boton = (id: string, dibujo: string, nombre: string) => {
   const b = document.createElement('button');
   b.id = id;
   b.type = 'button';
-  b.textContent = dibujo;
+  b.innerHTML = icono(dibujo) || dibujo;
   b.ariaLabel = nombre;
   return b;
 };
@@ -94,15 +95,15 @@ export class Tactil {
     zona.id = 'tactil';
     this.base.id = 't-palanca';
     this.base.append(document.createElement('i'));
-    const golpe = boton('t-golpe', '✊', 'Golpear');
+    const golpe = boton('t-golpe', 'puno', 'Golpear');
     zona.append(this.base, golpe);
-    for (const [id, dibujo, nombre, code] of [['t-mochila', '🎒', 'Mochila', 'KeyI'], ['t-linterna', '🔦', 'Linterna', 'KeyF'], ['t-girar', '↻', 'Girar la vista', 'KeyC'], ['t-pausa', '⏸', 'Pausa', 'Escape'], ['t-auto', '🚗', 'Subir al auto', 'KeyV']]) {
+    for (const [id, dibujo, nombre, code] of [['t-mochila', 'mochila', 'Mochila', 'KeyI'], ['t-linterna', 'linterna', 'Linterna', 'KeyF'], ['t-girar', 'girar', 'Girar la vista', 'KeyC'], ['t-pausa', 'pausa', 'Pausa', 'Escape'], ['t-auto', 'auto', 'Subir al auto', 'KeyV']]) {
       const b = boton(id, dibujo, nombre);
       this.alTocar(b, () => tecla(code));
       zona.append(b);
     }
     // los pedales se mantienen apretados, como la W y la S
-    for (const [id, dibujo, nombre, code] of [['t-acelera', '⬆', 'Acelerar', 'KeyW'], ['t-frena', '⬇', 'Frenar o marcha atrás', 'KeyS']]) {
+    for (const [id, dibujo, nombre, code] of [['t-acelera', 'sube', 'Acelerar', 'KeyW'], ['t-frena', 'baja', 'Frenar o marcha atrás', 'KeyS']]) {
       const b = boton(id, dibujo, nombre);
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -127,7 +128,7 @@ export class Tactil {
 
     this.alTocar($('accion'), () => tecla('KeyE'));
     this.mapas();
-    const cerrar = boton('t-cerrar', '✕', 'Cerrar la mochila');
+    const cerrar = boton('t-cerrar', 'cerrar', 'Cerrar la mochila');
     $('bolsillos').prepend(cerrar);
     cerrar.onclick = () => this.cerrarBolsillos();
     // en el celular se ve solo la misión que se sigue: un toque abre la lista, otro elige
@@ -157,7 +158,7 @@ export class Tactil {
       e.stopPropagation();
       tecla('KeyM');
     }, { capture: true });
-    const cerrar = boton('t-cerrar-mapa', '✕', 'Cerrar el mapa');
+    const cerrar = boton('t-cerrar-mapa', 'cerrar', 'Cerrar el mapa');
     this.alTocar(cerrar, () => tecla('KeyM'));
     $('mapa').querySelector('.botones')!.prepend(cerrar);
 
@@ -279,7 +280,7 @@ export class Tactil {
       l.className = 'toques';
       for (const q of CONTROLES) {
         const b = document.createElement('b'), s = document.createElement('span');
-        b.textContent = q.tactil;
+        b.innerHTML = conIconos(q.tactil);
         s.textContent = q.hace;
         l.append(b, s);
       }

@@ -7,6 +7,7 @@ import type { Foto, Orden } from '../reglas/mundo';
 import { POCO, sirvePara, type Necesidad } from '../reglas/necesidades';
 import { objeto } from '../reglas/objetos';
 import { $ } from './hud';
+import { icono } from './iconos';
 
 const ORDENES: Record<string, Orden> = {
   Digit1: { o: 'rapido', que: 'come' },
@@ -18,10 +19,10 @@ const ORDENES: Record<string, Orden> = {
 export const ordenRapida = (code: string): Orden | null => ORDENES[code] ?? null;
 
 const BOTONES: [id: string, code: string, dibujo: string, nombre: string, que: Necesidad | null][] = [
-  ['q-comer', 'Digit1', '🥯', 'Comer', 'come'],
-  ['q-tomar', 'Digit2', '💧', 'Tomar', 'toma'],
-  ['q-curar', 'Digit3', '🩹', 'Curarse', 'cura'],
-  ['q-arma', 'Digit4', '✊', 'Cambiar de arma', null],
+  ['q-comer', 'Digit1', 'chipa', 'Comer', 'come'],
+  ['q-tomar', 'Digit2', 'agua', 'Tomar', 'toma'],
+  ['q-curar', 'Digit3', 'venda', 'Curarse', 'cura'],
+  ['q-arma', 'Digit4', 'puno', 'Cambiar de arma', null],
 ];
 
 export class Rapido {
@@ -30,7 +31,7 @@ export class Rapido {
   constructor() {
     this.caja.id = 'rapido';
     for (const [id, code, dibujo, nombre] of BOTONES) this.caja.append(this.boton(id, code, dibujo, nombre));
-    $('hud').append(this.caja, this.boton('t-empujar', 'KeyR', '🖐', 'Empujar'));
+    $('hud').append(this.caja, this.boton('t-empujar', 'KeyR', 'mano', 'Empujar'));
     // en la computadora, el clic derecho también empuja
     $('lienzo').addEventListener('pointerdown', (e) => { if (e.button === 2 && e.pointerType === 'mouse') this.mandar('KeyR'); });
   }
@@ -45,7 +46,7 @@ export class Rapido {
     b.title = b.ariaLabel = nombre;
     b.tabIndex = -1;
     k.textContent = code.slice(-1);
-    d.textContent = dibujo;
+    d.innerHTML = icono(dibujo);
     b.append(k, d, n);
     // al apoyar y no al soltar: así anda con el otro pulgar caminando
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.mandar(code); });
@@ -61,7 +62,7 @@ export class Rapido {
     this.firma = firma;
     BOTONES.forEach(([id, , dibujo, , q]) => {
       const b = $(id), n = q ? cuantos(q) : armas;
-      b.querySelector('span')!.textContent = q || !arma ? dibujo : objeto(arma.o).icono;
+      b.querySelector('span')!.innerHTML = icono(q || !arma ? dibujo : arma.o);
       b.querySelector('small')!.textContent = String(n);
       b.classList.toggle('nada', !n);
       b.classList.toggle('pide', !!q && pide[q]);

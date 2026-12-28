@@ -55,7 +55,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
 | Q / C | girar la vista |
-| Rueda | acercar o alejar (de cerca, la cámara baja a la calle) |
+| Rueda, + y −, o los botones de la izquierda | acercar o alejar la cámara; queda como la dejaste (de cerca, baja a la calle) |
 | Esc | pausa e invitar |
 
 ### En el celular
@@ -66,13 +66,13 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 |---|---|
 | Pulgar izquierdo, en cualquier lado de esa mitad | moverse; bien afuera, correr |
 | Pulgar derecho | mirar hacia ahí |
-| ✊ tocar | golpear al zombi más cercano de los que ves |
-| ✊ arrastrar | golpear hacia ese lado |
-| Cartel ✋ | revisar, con un solo toque |
+| Puño: tocar | golpear al zombi más cercano de los que ves |
+| Puño: arrastrar | golpear hacia ese lado |
+| Cartel de la mano | revisar, con un solo toque |
 | 🚗 / 🚪 | subir o bajar del auto |
 | En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
 | En auto: pulgar izquierdo a los costados | doblar |
-| 🎒 · 🔦 · ↻ · ⏸ | mochila · linterna · girar la vista · pausa e invitar |
+| Los botones redondos | mochila · linterna · girar la vista · pausa e invitar |
 | 🔊 | silenciar |
 | Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
 | Pellizcar a la derecha | acercar o alejar |
@@ -122,7 +122,8 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Cómo se ven las casas, calles, árboles, semáforos y autos | `src/dibujo/ciudad/` (ver abajo) |
 | Las luces, la sangre y los personajes | `src/dibujo/` |
-| Minimapa y mapa grande | `src/pantallas/mapas.ts` |
+| Minimapa y mapa grande | `src/pantallas/mapas.ts`; cómo se pinta la ciudad, en `cartografia.ts` |
+| Los dibujitos de la interfaz (cosas, botones, comercios) | `src/pantallas/iconos.ts` |
 | Menú, mochila, mapa y sonidos | `src/pantallas/` e `index.html` |
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
