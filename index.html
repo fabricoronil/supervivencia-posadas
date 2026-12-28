@@ -40,6 +40,7 @@
     <nav id="barra" aria-label="Accesos">
       <button type="button" data-tecla="KeyI" title="Mochila"><i data-ico="mochila"></i><kbd>I</kbd></button>
       <button type="button" data-tecla="KeyM" title="Mapa"><i data-ico="mapa"></i><kbd>M</kbd></button>
+      <button type="button" data-tecla="Enter" title="Chat (Enter)"><i data-ico="charla"></i><kbd>Enter</kbd></button>
       <button id="linterna" type="button" title="Linterna"><i data-ico="linterna"></i><kbd>F</kbd></button>
       <button id="silencio" type="button" title="Silenciar"></button>
       <button type="button" data-tecla="Escape" title="Pausa"><i data-ico="pausa"></i><kbd>Esc</kbd></button>
@@ -93,6 +94,7 @@
       <div class="rotulo">Tu personaje</div><div id="personajes" role="radiogroup"></div>
       <button id="donde-boton" type="button" disabled><span>Aparecés en: <b id="donde-nombre">Plaza 9 de Julio</b></span><u>Cambiar</u></button>
       <button id="solo" class="grande">Jugar solo</button>
+      <button id="servidores-boton" type="button">Servidores en línea <span id="servidores-cuantos"></span></button>
       <button id="hospedar">Crear partida para jugar con otros</button>
       <form id="entrar" class="fila"><input id="sala-codigo" placeholder="Código de la partida" maxlength="8" autocomplete="off" aria-label="Código de la partida" /><button>Entrar</button></form>
       <button id="graficos-menu" type="button">Gráficos</button>
@@ -101,6 +103,12 @@
       <p class="creditos">Mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) · Edificios: además, Microsoft Building Footprints (ODbL) y Google Open Buildings (CC BY 4.0) · Árboles: Meta y WRI (CC BY 4.0) · Personajes: Microsoft Rocketbox (MIT) · Texturas y objetos: Poly Haven (CC0)</p>
     </div>
   </main>
+  <section id="servidores" role="dialog" aria-label="Servidores en línea" hidden><div class="cuadro">
+    <header><h2>Servidores en línea</h2><button id="servidores-cerrar" type="button" aria-label="Cerrar"><i data-ico="cerrar"></i></button></header>
+    <input id="servidores-buscar" type="search" placeholder="Buscar un servidor" aria-label="Buscar un servidor" autocomplete="off" />
+    <p id="servidores-aviso" role="status"></p>
+    <div id="servidores-lista"></div>
+  </div></section>
   <aside id="graficos" role="dialog" aria-label="Gráficos" hidden>
     <header><h2>Gráficos</h2><span id="graficos-fps"></span><button id="graficos-cerrar" type="button" aria-label="Cerrar"><i data-ico="cerrar"></i></button></header>
     <div class="cuerpo"><div id="graficos-nivel"></div><p id="graficos-cuenta"></p><p id="graficos-datos"></p><div id="graficos-lista"></div></div>
