@@ -64,12 +64,16 @@ class Vision extends MaterialPluginBase {
         return 1.0 - smoothstep(1.0, 1.0 + 0.12 / max(lejos, 0.5), lejos * inversa);
       }
       #if defined(VISIONLAMPARA) && defined(NORMAL)
-      // la luz de un cuarto: pareja, más fuerte abajo de la lámpara. Con medida.w es una vela, que alumbra poco y de cerca
+      // la luz de un cuarto: pareja, más fuerte abajo de la lámpara. Con medida.w en 1 es una vela y en 2 una tele, que alumbran poco y de cerca
       vec3 deLampara(vec4 caja, vec4 medida, vec3 donde, vec3 normal) {
         vec2 d = donde.xz - caja.xy; vec2 enCuarto = vec2(dot(d, caja.zw), dot(d, vec2(-caja.w, caja.z)));
         if (medida.z <= 0.0 || abs(enCuarto.x) > medida.x || abs(enCuarto.y) > medida.y) return vec3(0.0);
-        vec3 hacia = vec3(-d.x, 2.35 - donde.y, -d.y); float largo = length(hacia), da = 0.5 + 0.5 * max(0.0, dot(normal, hacia / max(largo, 0.01)));
-        return medida.w > 0.5 ? vec3(1.0, 0.56, 0.22) * medida.z * da / (1.0 + 0.55 * dot(d, d)) : vec3(1.0, 0.8, 0.54) * medida.z * da / (1.0 + 0.035 * largo * largo);
+        vec3 hacia = vec3(-d.x, 2.35 - donde.y, -d.y); float largo = length(hacia);
+        // la cara de afuera de una pared no recibe la luz de adentro
+        vec2 orilla = medida.xy - abs(enCuarto);
+        if (abs(normal.y) < 0.4 && min(orilla.x, orilla.y) < 0.22 && dot(normal.xz, d) > 0.1 * length(d)) return vec3(0.0);
+        float da = 0.5 + 0.5 * max(0.0, dot(normal, hacia / max(largo, 0.01)));
+        return medida.w > 0.5 ? (medida.w > 1.5 ? vec3(0.36, 0.52, 1.0) : vec3(1.0, 0.56, 0.22)) * medida.z * da / (1.0 + 0.55 * dot(d, d)) : vec3(1.0, 0.8, 0.54) * medida.z * da / (1.0 + 0.035 * largo * largo);
       }
       #endif`,
       CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `

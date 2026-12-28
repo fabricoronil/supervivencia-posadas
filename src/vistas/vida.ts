@@ -25,7 +25,7 @@ export class VistaVida implements Vista {
   private firma = '';
   private t = 0;
   private fuegos: { m: Mueble; hasta: number }[] = [];
-  private cerca: { q: Interior; cuarto: number; vela?: [number, number]; d: number }[] = [];
+  private cerca: { q: Interior; cuarto: number; vela?: [number, number]; tele?: boolean; d: number }[] = [];
   private aparatos: { radio: number; tele: number } = { radio: 0, tele: 0 };
   private nota = document.createElement('div');
   private sueno = document.createElement('div');
@@ -86,7 +86,7 @@ export class VistaVida implements Vista {
 
   acciones(): Accion[] {
     const { ciudad, yo, foto } = this.c, casa = this.f && ciudad.interiorEn(yo.x, yo.z), l: Accion[] = [];
-    if (!casa || !foto?.yo) return l;
+    if (!casa || !foto?.yo || foto.yo.tarea || !this.nota.hidden) return l;   // haciendo algo no se ofrece empezar de nuevo
     const pedir = (que: string, id: number, v = 0) => () => this.c.hacer('vida', que, id, v), mochila = foto.yo.mochila, uso = this.mio;
     if (uso) l.push({ id: 'levantarse', texto: 'Levantarte', icono: 'sube', d: 0, hacer: pedir('levantar', uso[2]) });
     for (const k of llavesDe(ciudad, casa)) {
@@ -151,6 +151,9 @@ export class VistaVida implements Vista {
       if (como) this.dejar(q);
       for (const [i, k] of q.cuartos.entries()) {
         const vela = !this.prendida(q, i) && this.velas.has(`${q.id},${i}`);
+        // a oscuras, la tele alumbra el cuarto
+        const tele = !vela && como && !this.prendida(q, i) ? f.p.map((id) => (Math.floor(id / 1000) === q.id ? q.muebles[id % 1000] : undefined)).find((t) => t?.t === 'tele' && cuartoEn(q, t.x, t.z) === i) : undefined;
+        if (tele) { const p = alFrente(tele, 0.1); this.cerca.push({ q, cuarto: i, vela: [p.x, p.z], tele: true, d: Math.hypot(p.x - yo.x, p.z - yo.z) }); }
         if (!vela && !this.prendida(q, i)) continue;
         if (q === mia || como === 'entera' || como === 'cortada') {
           const [u, v] = [(k.u0 + k.u1) / 2, (k.v0 + k.v1) / 2], p = deCaja(q, u, v), d = Math.max(0, Math.hypot(p.x - yo.x, p.z - yo.z) - Math.max(k.u1 - k.u0, k.v1 - k.v0) / 2) + (q === mia ? 0 : 12), donde = vela ? f.v.find(([c, n]) => c === q.id && n === i) : undefined;
@@ -176,13 +179,13 @@ export class VistaVida implements Vista {
     const n = 0.12 + 0.88 * vision.noche;
     lamparas.cuantas = this.cerca.length;
     lamparas.piso = enDibujo(this.c.yo.x, this.c.yo.z).y;
-    for (const [i, { q, cuarto, vela }] of this.cerca.entries()) {
-      const k = q.cuartos[cuarto], c = deCaja(q, (k.u0 + k.u1) / 2, (k.v0 + k.v1) / 2), a = enDibujo(c.x, c.z), l = lamparas.l[i], hu = (k.u1 - k.u0) / 2 + 0.05, hv = (k.v1 - k.v0) / 2 + 0.05;
+    for (const [i, { q, cuarto, vela, tele }] of this.cerca.entries()) {
+      const k = q.cuartos[cuarto], c = deCaja(q, (k.u0 + k.u1) / 2, (k.v0 + k.v1) / 2), a = enDibujo(c.x, c.z), l = lamparas.l[i], hu = (k.u1 - k.u0) / 2 - 0.03, hv = (k.v1 - k.v0) / 2 - 0.03;
       if (vela) {
         // la vela no está en el medio: se corre el centro y se agranda el rectángulo lo justo para llegar a las paredes
         const p = enDibujo(...vela), du = Math.abs((p.x - a.x) * q.caja.ux + (p.z - a.z) * q.caja.uz), dv = Math.abs(-(p.x - a.x) * q.caja.uz + (p.z - a.z) * q.caja.ux);
         l.caja = [p.x, p.z, q.caja.ux, q.caja.uz];
-        l.medida = [hu + du, hv + dv, n * (0.85 + 0.1 * Math.sin(this.t * 11 + i) + 0.07 * Math.sin(this.t * 27)), 1];
+        l.medida = tele ? [hu + du, hv + dv, n * (0.75 + 0.14 * Math.sin(Math.floor(this.t * 3) * 7.3)), 2] : [hu + du, hv + dv, n * (0.85 + 0.1 * Math.sin(this.t * 11 + i) + 0.07 * Math.sin(this.t * 27)), 1];
       } else { l.caja = [a.x, a.z, q.caja.ux, q.caja.uz]; l.medida = [hu, hv, n, 0]; }
     }
   }

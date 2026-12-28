@@ -87,7 +87,7 @@ export const HISTORIAS: Historia[] = [
   {
     id: 'encerrado', peso: 8, zombis: [1, 1], donde: ['banio'], luces: 0.3, desorden: 0.4, manchas: 0.5, puertas: 'banio',
     hay: { banio: ['botiquin'], ropero: ['campera'] },
-    notas: [['Pasado por debajo de la puerta', 'Me mordieron. Me encerré yo sola, la llave está de este lado. No abras, por favor. Decile a mamá que fui valiente.'], ['Pegado en la puerta del baño', 'OCUPADO. En serio. Ocupado para siempre.']],
+    notas: [['Pasado por debajo de la puerta', 'Me mordieron. Me encerré yo sola, la llave está de este lado. No abras, por favor. Decile a mamá que fui valiente.'], ['Una hoja arrugada', 'OCUPADO. En serio. Ocupado para siempre.']],
   },
   {
     id: 'alquiler', peso: 7, zombis: [0, 0], luces: 0, desorden: 0.05, manchas: 0, mesa: 'vacia', saqueada: 0.9, saca: ['sofa', 'tele', 'biblioteca', 'ropero', 'mesaluz', 'planta', 'cama', 'mesa', 'escritorio', 'cajas', 'alacena', 'sillon', 'archivo'],

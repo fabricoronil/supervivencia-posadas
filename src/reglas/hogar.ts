@@ -2,6 +2,7 @@
 import type { Ciudad } from './ciudad';
 import { dentroDe, type Interior, type Mueble, type TipoMueble } from './interiores';
 import { DENTRO, SOLIDO } from './ciudad';
+import { notaDe } from './historias';
 
 /** Cada mueble tiene un número único: la casa y su lugar en la lista. */
 export const POR_CASA = 1000;
@@ -73,6 +74,7 @@ export function brillosDe(c: Ciudad, casa: Interior): Brillo[] {
 /** El mueble donde quedó la nota de la casa, o -1. */
 export function dondeLaNota(c: Interior): number {
   if (c.clase !== 'casa') return -1;
-  for (const t of ['mesa', 'escritorio', 'mesaluz', 'heladera', 'mesada', 'comoda', 'alacena'] as TipoMueble[]) { const i = c.muebles.findIndex((m) => m.t === t); if (i >= 0) return i; }
+  const dice = notaDe(c)?.[0] ?? '', antes = dice.includes('heladera') ? ['heladera'] : dice.includes('mesita') ? ['mesaluz'] : [];
+  for (const t of [...antes, 'mesa', 'escritorio', 'mesaluz', 'heladera', 'mesada', 'comoda', 'alacena'] as TipoMueble[]) { const i = c.muebles.findIndex((m) => m.t === t); if (i >= 0) return i; }
   return c.muebles.length ? 0 : -1;
 }
