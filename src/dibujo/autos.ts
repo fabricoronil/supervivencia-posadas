@@ -6,6 +6,8 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { AUTOS, PINTURAS_POR_MODELO } from '../reglas/autos';
+import { desempacar } from '../reglas/averias';
+import { abollar, desinflar, Humo } from './roturas';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto } from '../reglas/mundo';
 import type { Escena } from './escena';
@@ -24,6 +26,7 @@ interface Andando {
   x: number; z: number; r: number;
   mx: number; mz: number; mr: number;
   vel: number; giro: number; vuelta: number;
+  alturas: number[]; chapa: number; mal: string; humea: number;
 }
 
 export class Autos3D {
@@ -31,10 +34,12 @@ export class Autos3D {
   private estacionados: { malla: Mesh; i: number }[] = [];
   readonly usados = new Map<number, Andando>();
   private luzFaro: StandardMaterial;
+  private humo: Humo;
   /** El que maneja esta pantalla: se dibuja donde dice `poner`, sin esperar a nadie. */
   propio = -1;
 
   constructor(private e: Escena, private ciudad: Ciudad) {
+    this.humo = new Humo(e);
     this.luzFaro = new StandardMaterial('faro prendido', e.escena);
     this.luzFaro.emissiveColor = new Color3(1, 0.95, 0.8);
     this.luzFaro.disableLighting = true;
@@ -105,7 +110,7 @@ export class Autos3D {
     faros.position.set(0, 0.63, AUTOS[modelo].largo / 2 + 0.01);
     faros.parent = nodo;
     faros.setEnabled(false);
-    const a: Andando = { nodo, piezas, ruedas, faros, x, z, r, mx: x, mz: z, mr: r, vel: 0, giro: 0, vuelta: 0 };
+    const a: Andando = { nodo, piezas, ruedas, faros, x, z, r, mx: x, mz: z, mr: r, vel: 0, giro: 0, vuelta: 0, alturas: ruedas.map((w) => w.position.y), chapa: 0, mal: '0000', humea: 0 };
     this.usados.set(id, a);
     return a;
   }
@@ -120,10 +125,14 @@ export class Autos3D {
   /** Pone los autos como dice la partida. Los que nadie tocó quedan en su lugar. */
   recibir(lista: Foto['autos'], conLuz: ReadonlySet<string>) {
     const vistos = new Set<number>();
-    for (const [id, x, z, r, vel, quien] of lista) {
+    for (const [id, x, z, r, vel, quien, , motor, chapa, bits] of lista) {
       vistos.add(id);
       const a = this.usados.get(id) ?? this.sacar(id);
       a.faros.setEnabled(conLuz.has(quien));
+      if (a.chapa !== chapa) abollar(a.piezas[0], (a.chapa = chapa), AUTOS[this.ciudad.autos[id].modelo].largo);
+      const { ruedas } = desempacar(motor, chapa, bits), mal = ruedas.join('');
+      if (a.mal !== mal) { a.mal = mal; desinflar(a.ruedas, a.alturas, a.piezas[0], ruedas); }
+      a.humea = motor < 45 && chapa > 12 ? (45 - motor) / 45 : 0;
       if (id === this.propio) continue;
       a.mx = x;
       a.mz = z;
@@ -144,6 +153,7 @@ export class Autos3D {
   }
   animar(dt: number) {
     const k = Math.min(1, dt * 10);
+    this.humo.animar(dt);
     for (const [id, a] of this.usados) {
       if (Math.hypot(a.mx - a.x, a.mz - a.z) > 8) { a.x = a.mx; a.z = a.mz; }
       a.x += (a.mx - a.x) * k;
@@ -151,6 +161,7 @@ export class Autos3D {
       a.r += angulo(a.mr - a.r) * k;
       a.nodo.position.set(a.x, ALTURA, a.z);
       a.nodo.rotation.y = a.r;
+      if (a.humea && Math.random() < dt * (3 + a.humea * 12)) this.humo.largar(a.x + Math.sin(a.r) * 1.4, 1, a.z + Math.cos(a.r) * 1.4);
       a.vuelta += (a.vel * dt) / 0.3;
       const [d1, d2, ...atras] = a.ruedas, giro = id === this.propio ? a.giro : 0;
       for (const w of [d1, d2]) w.rotation.set(a.vuelta, giro, 0);

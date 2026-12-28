@@ -3,11 +3,13 @@ import './manejo.css';
 import type { Autos3D } from '../dibujo/autos';
 import type { Escena } from '../dibujo/escena';
 import { ALCANCE_AUTO, AUTOS, conducir, hastaElAuto, type EnMarcha, type Obstaculo } from '../reglas/autos';
+import { desempacar, pinchadas, rinde } from '../reglas/averias';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { $ } from './hud';
 import { icono } from './iconos';
 import type { Sonido } from './sonido';
+import { verAuto } from './taller';
 
 type Yo = { x: number; z: number; r: number };
 const LEJOS = 22;            // la cámara se aleja para ver venir la calle
@@ -24,6 +26,8 @@ export class Manejo {
   private puestos = new Map<number, string>();
   private cartel = document.createElement('div');
   private pausaChoque = 0;
+  /** Segundos de aturdimiento después de un choque fuerte: no responde a los pedales. */
+  private aturdido = 0;
 
   constructor(private ciudad: Ciudad, private autos: Autos3D, private escena: Escena, private sonido: Sonido, private orden: (o: Orden) => void, private aviso: (t: string) => void) {
     this.cartel.id = 'auto-cartel';
@@ -88,17 +92,25 @@ export class Manejo {
 
   /** Un cuadro al volante. Deja a la persona donde está el auto. */
   avanzar(dt: number, q: { pedal: number; volante: number; freno: boolean }, f: Foto, yoId: string, yo: Yo) {
-    const m = AUTOS[this.ciudad.autos[this.id].modelo], a = this.marcha, nafta = f.autos.find((x) => x[0] === this.id)?.[6] ?? 0;
-    const f0 = conducir(this.ciudad, m, a, { ...q, volante: Math.max(-1, Math.min(1, q.volante)) }, dt, nafta > 0, this.obstaculos(f, yoId));
+    const e = f.autos.find((x) => x[0] === this.id), v = desempacar(e?.[7] ?? 100, 0, e?.[9] ?? 0), a = this.marcha;
+    const { modelo: m, tira } = rinde(AUTOS[this.ciudad.autos[this.id].modelo], v), chicotea = pinchadas(v) > 0 && this.velocidad > 2;
+    this.aturdido = Math.max(0, this.aturdido - dt);
+    if (this.aturdido) q = { pedal: 0, volante: q.volante * 0.3, freno: false };
+    if (chicotea) this.escena.temblar(0.05 + this.velocidad * 0.006);
+    const f0 = conducir(this.ciudad, m, a, { ...q, volante: Math.max(-1, Math.min(1, q.volante + tira * Math.min(1, a.vel / 5))) }, dt, v.anda, this.obstaculos(f, yoId));
     this.pausaChoque = Math.max(0, this.pausaChoque - dt);
     if (f0 > 1.5 && !this.pausaChoque) {
       this.pausaChoque = 0.5;
       this.sonido.choque(1, f0);
-      this.escena.temblar(Math.min(0.9, f0 * 0.07));
+      this.escena.temblar(Math.min(1.7, f0 * 0.13));
+      if (f0 > 5) {
+        this.aturdido = Math.min(1.6, f0 * 0.1);
+        $('lienzo').animate([{ filter: 'blur(5px) brightness(1.7)' }, { filter: 'blur(3px) brightness(.55)', offset: 0.3 }, { filter: 'none' }], { duration: Math.min(1800, f0 * 130) });
+      }
       this.orden({ o: 'choque', f: f0 });
     }
     if ((q.freno || q.pedal * a.vel < 0) && this.velocidad > 6) this.sonido.frenada();
-    this.sonido.motor(nafta > 0 ? this.velocidad / m.velocidad : -1, 1, q.pedal !== 0);
+    this.sonido.motor(v.anda ? this.velocidad / m.velocidad : -1, 1, q.pedal !== 0);
     this.autos.poner(this.id, a);
     yo.x = a.x;
     yo.z = a.z;
@@ -119,6 +131,8 @@ export class Manejo {
   suceso(s: Suceso, yoId: string, vol: (x: number, z: number) => number) {
     if (s.s === 'puertaAuto') this.sonido.puertaAuto(vol(s.x, s.z));
     else if (s.s === 'choque' && s.id !== yoId) this.sonido.choque(vol(s.x, s.z), s.f);
+    else if (s.s === 'alarma') this.sonido.alarma(Math.min(1, vol(s.x, s.z) + 0.05));
+    else if (s.s === 'pinchazo') this.sonido.pinchazo(vol(s.x, s.z));
     else if (s.s === 'atropello' && s.id === yoId) { this.marcha.vel *= 0.85; this.escena.temblar(0.3); this.sonido.choque(0.5, 4); }
   }
 
@@ -138,22 +152,27 @@ export class Manejo {
       }
     }
     const dice = this.id >= 0 ? (this.velocidad < 0.5 ? 'Bajar del auto' : '') : this.cerca >= 0 ? `Subir: ${AUTOS[this.ciudad.autos[this.cerca].modelo].nombre}` : '';
+    const cerrado = this.id < 0 && this.cerca >= 0 && verAuto(f, this.ciudad, this.cerca).cerrado;
     this.cartel.hidden = !dice || !puede;
-    if (this.cartel.dataset.f !== dice) {
-      this.cartel.dataset.f = dice;
+    if (this.cartel.dataset.f !== dice + cerrado) {
+      this.cartel.dataset.f = dice + cerrado;
       const b = document.createElement('b');
       b.textContent = 'V';
-      this.cartel.replaceChildren(b, dice);
+      const g = document.createElement('b'), t = document.createElement('span');
+      g.textContent = 'G';
+      t.textContent = dice + (cerrado ? ' (cerrado)' : '');
+      this.cartel.replaceChildren(b, t, g, 'Mirar');
     }
     const boton = $('t-auto');
     boton.hidden = !puede || (this.id < 0 && this.cerca < 0);
+    $('t-taller').hidden = boton.hidden;
     const hace = this.id >= 0 ? 'Bajar del auto' : 'Subir al auto';
     if (boton.ariaLabel !== hace || boton.dataset.f !== hace) { boton.ariaLabel = boton.dataset.f = hace; boton.innerHTML = icono(this.id >= 0 ? 'puerta' : 'auto'); }
   }
   /** Va donde se ve el arma: manejando no se usa. */
   tablero(f: Foto) {
     if (this.id < 0) return;
-    const nafta = f.autos.find((a) => a[0] === this.id)?.[6] ?? 0;
-    $('arma').textContent = `${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · nafta ${nafta}%`;
+    const e = f.autos.find((a) => a[0] === this.id), nafta = e?.[6] ?? 0, v = desempacar(e?.[7] ?? 0, 0, e?.[9] ?? 0), mal = pinchadas(v);
+    $('arma').textContent = `${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · nafta ${nafta}% · motor ${v.motor}%${mal ? ` · ${mal === 1 ? '1 rueda' : `${mal} ruedas`} mal` : ''}${v.anda ? '' : ' · no arranca'}`;
   }
 }

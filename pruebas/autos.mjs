@@ -20,6 +20,7 @@ const alLado = (p) => p.evaluate(() => {
   const a = ciudad.autos.filter((a) => a.modelo === 0).map((a) => ({ a, d: libre(a) })).sort((p, q) => q.d - p.d)[0].a;
   const q = [-1, 1].map((l) => ({ x: a.x + Math.cos(a.r) * 1.6 * l, z: a.z - Math.sin(a.r) * 1.6 * l })).find((q) => ciudad.entra(q.x, q.z)) ?? ciudad.libreCerca(a.x, a.z);
   j.x = yo.x = q.x; j.z = yo.z = q.z; j.vida = 100;
+  Object.assign(m.auto(a.id), { cerrado: false, puente: true, motor: 100, ruedas: [0, 0, 0, 0], nafta: 70 });   // listo para andar
   return { id: a.id, x: a.x, z: a.z, r: a.r };
 });
 const quieto = (p) => p.evaluate(() => { const m = juego.partida().mundo; m.poblar = () => {}; m.zombis.length = 0; m.hora = 14; });
@@ -62,7 +63,7 @@ try {
   await hasta(pc, () => juego.manejo.velocidad < 0.3); await pc.keyboard.press('KeyV');
   ver('la V baja y se queda al lado', await hasta(pc, () => juego.manejo.id < 0 && juego.ciudad.entra(juego.yo.x, juego.yo.z) && juego.gente.vivos.get('anfitrion').nodo.isEnabled()));
   ver('el invitado lo encuentra estacionado en el mismo lugar', await hasta(otro, () => { const a = juego.foto().autos[0]; return !a[5] && juego.ciudad.solido(a[1], a[2]); }));
-  await pc.evaluate(() => { const m = juego.partida().mundo, a = [...m.autos.values()][0], i = m.jugadores.get('invitado-1'), q = juego.ciudad.libreCerca(a.x, a.z); i.x = q.x; i.z = q.z; a.nafta = 60; });
+  await pc.evaluate(() => { const m = juego.partida().mundo, a = [...m.autos.values()][0], i = m.jugadores.get('invitado-1'), q = juego.ciudad.libreCerca(a.x, a.z); i.x = q.x; i.z = q.z; Object.assign(a, { nafta: 60, motor: 100, ruedas: [0, 0, 0, 0] }); });
   await hasta(otro, () => juego.manejo.cerca >= 0); await otro.keyboard.press('KeyV'); ver('y ahora lo maneja el invitado', await hasta(otro, () => juego.manejo.id >= 0));
   const i0 = await otro.evaluate(() => ({ ...juego.yo })); await otro.waitForTimeout(400); await otro.keyboard.down('KeyS'); await otro.waitForTimeout(1500); await otro.keyboard.up('KeyS'); await otro.waitForTimeout(900);
   const i1 = await otro.evaluate(() => ({ ...juego.yo })), i2 = await pc.evaluate(() => { const v = [...juego.autos.usados.values()][0]; return { x: v.x, z: v.z }; });
@@ -77,9 +78,9 @@ try {
   const medio = async (s) => { const r = await cel.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   const botones = async (cuando) => {
     const malos = await cel.evaluate(() => {
-      const cs = ['t-golpe', 't-acelera', 't-frena', 't-auto', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion', 'arma', 'estado', 'misiones'].map((id) => [id, document.getElementById(id)]).filter(([, e]) => e.getClientRects().length).map(([id, e]) => [id, e.getBoundingClientRect(), e]);
+      const cs = ['t-golpe', 't-acelera', 't-frena', 't-auto', 't-taller', 't-mochila', 't-linterna', 't-girar', 't-pausa', 'mini', 'accion', 'arma', 'estado', 'misiones'].map((id) => [id, document.getElementById(id)]).filter(([, e]) => e.getClientRects().length).map(([id, e]) => [id, e.getBoundingClientRect(), e]);
       const fuera = cs.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(([i]) => i);
-      const tapados = cs.filter(([i]) => /^t-/.test(i)).filter(([, r, e]) => { const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return q !== e || Math.min(r.width, r.height) < 44; }).map(([i]) => i);
+      const tapados = cs.filter(([i]) => /^t-/.test(i)).filter(([, r, e]) => { const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !e.contains(q) || Math.min(r.width, r.height) < 44; }).map(([i]) => i);
       const chocan = cs.flatMap(([a, p], i) => cs.slice(i + 1).filter(([b, q]) => { const dos = /^t-|mini/.test(a) && /^t-|mini/.test(b); return dos ? Math.hypot((p.left + p.right - q.left - q.right) / 2, (p.top + p.bottom - q.top - q.bottom) / 2) < (p.width + q.width) / 2 + 3 : p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1; }).map(([b]) => `${a}/${b}`));
       return [...fuera, ...tapados, ...chocan];
     });

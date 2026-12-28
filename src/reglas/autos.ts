@@ -1,4 +1,5 @@
 /** Los autos: qué modelos hay, cómo andan y contra qué chocan. No dibuja nada (eso está en `src/dibujo/autos.ts`). */
+import type { Estado } from './averias';
 import type { Ciudad } from './ciudad';
 
 export interface ModeloAuto {
@@ -34,7 +35,7 @@ export interface AutoEstacionado {
   nafta: number;
 }
 /** Un auto que alguien ya usó: puede estar en cualquier lado. */
-export interface AutoUsado {
+export interface AutoUsado extends Estado {
   id: number;
   x: number;
   z: number;

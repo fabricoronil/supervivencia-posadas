@@ -17,7 +17,8 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { MODELOS, MODELOS_ZOMBI, type FotoJugador } from '../reglas/mundo';
 import type { IdObjeto } from '../reglas/objetos';
-import { ROPA_GENTE, ROPA_ZOMBI, vestir } from './ropa';
+import { accesorios, estiloDe, pintar, ROPA_ZOMBI, vestir } from './ropa';
+import { armarArma } from './armas';
 import { deformar } from './gestos';
 import { GLTF } from './ciudad3d';
 import type { Escena } from './escena';
@@ -45,12 +46,13 @@ export class Horda {
     const malla = c.meshes.find((q): q is Mesh => q instanceof Mesh && !!q.skeleton)!, esq = malla.skeleton!, clips: Record<string, Clip> = {}, trozos: Float32Array[] = []; let cuadro = 0;
     for (const g of c.animationGroups) g.stop();
     // cada movimiento del modelo, y algunos retocados: brazos estirados, encorvado, abalanzarse
-    const tomas: [string, AnimationGroup, ReturnType<typeof deformar>?][] = c.animationGroups.map((g) => [g.name, g]);
+    const tomas: [string, AnimationGroup, ReturnType<typeof deformar>?, boolean?][] = c.animationGroups.map((g) => [g.name, g]);
     const de = (nombre: string) => c.animationGroups.find((g) => g.name === nombre)!;
     tomas.push(['brazos', de('caminar'), deformar('brazos', c.transformNodes)], ['encorvado', de('caminar2'), deformar('encorvado', c.transformNodes)], ['abalanzarse', de('morder'), deformar('abalanzarse', c.transformNodes)]);
-    for (const [nombre, g, gesto] of tomas) {
+    tomas.push(['levantarse', de('morir'), undefined, true]);   // la caída, al revés
+    for (const [nombre, g, gesto, alReves] of tomas) {
       const porCuadro = 60 / FPS, n2 = Math.max(2, Math.round((g.to - g.from) / porCuadro)); g.start(true); g.pause(); clips[nombre] = { de: cuadro, a: cuadro + n2 - 1 };
-      for (let i = 0; i < n2; i++) { g.goToFrame(g.from + ((g.to - g.from) * i) / (n2 - 1)); gesto?.(i / (n2 - 1)); for (const t of c.transformNodes) t.computeWorldMatrix(true); esq.prepare(true); trozos.push(new Float32Array(esq.getTransformMatrices(malla))); cuadro++; }
+      for (let i = 0; i < n2; i++) { g.goToFrame(g.from + ((g.to - g.from) * (alReves ? n2 - 1 - i : i)) / (n2 - 1)); gesto?.(i / (n2 - 1)); for (const t of c.transformNodes) t.computeWorldMatrix(true); esq.prepare(true); trozos.push(new Float32Array(esq.getTransformMatrices(malla))); cuadro++; }
       g.stop();
     }
     const todo = new Float32Array(trozos.length * trozos[0].length); trozos.forEach((t, i) => todo.set(t, i * t.length));
@@ -93,7 +95,9 @@ export class Zombi3D {
     const fase = bucle ? (this.id * 13) % N : (N - ((t * FPS * vel) % N)) % N; (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c.de, c.a, fase, FPS * vel);
   }
   estado(e: number, t: number) {
-    if (e === 4) { if (!this.muerto) { this.muerto = true; this.poner(this.id % 2 ? 'morir' : 'morir2', 1, false, t); } return; }
+    if (e === 4) { if (!this.muerto) { this.muerto = true; if (this.clip !== 'morir') this.poner(this.id % 2 ? 'morir' : 'morir2', 1, false, t); } return; }
+    if (e === 5) { this.poner('morir', 1.7, false, t); return; }
+    if (e === 6) { const c = this.m.clips.levantarse; this.poner('levantarse', (c.a - c.de) / FPS, false, t); return; }
     const paso = ['caminar', 'caminar2', 'brazos', 'encorvado'][this.id % 4];
     if (e === 3) this.poner(this.id % 2 ? 'morder' : 'abalanzarse', 1, true, t); else if (e === 2) this.poner('correr', 1.15, true, t); else if (e === 1) this.poner(paso, 0.9 + (this.id % 5) * 0.07, true, t); else this.poner('quieto', 1, true, t);
   }
@@ -115,21 +119,41 @@ export class Gente {
   async cargar() {
     const e = this.e.escena; this.cajas = await Promise.all(MODELOS.map((n) => LoadAssetContainerAsync(`${BASE}modelos/gente-${n}.glb`, e, GLTF)));
     for (const c of this.cajas) for (const m of c.meshes) if (m.material) { m.material = material(m.material as PBRMaterial, this.e); }
-    for (const [i, c] of this.cajas.entries()) for (const m of c.meshes) if (m instanceof Mesh && m.skeleton) await vestir(m, ROPA_GENTE[i % ROPA_GENTE.length], i);
     const b = await LoadAssetContainerAsync(`${BASE}modelos/bate.glb`, e, GLTF); b.addAllToScene(); this.bate = b.meshes.find((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0)!; this.bate.setParent(null); this.bate.bakeCurrentTransformIntoVertices(); this.bate.material = material(this.bate.material as PBRMaterial, this.e); this.bate.setEnabled(false);
+  }
+  /** Pinta lo que tiene puesto sobre una copia propia del cuerpo. Sin ropa encontrada, queda la que trae el personaje. */
+  vestir(p: Persona3D, modelo: number, w: string) {
+    if (p.puesto === w) return;
+    p.puesto = w;
+    void this.pintarRopa(p, modelo, w);
+  }
+  private async pintarRopa(p: Persona3D, modelo: number, w: string) {
+    const molde = this.cajas[modelo % this.cajas.length].meshes.find((m): m is Mesh => m instanceof Mesh && !!m.skeleton), cuerpo = p.cuerpo;
+    if (!molde || !cuerpo) return;
+    const base = molde.material as StandardMaterial;
+    let mat = base;
+    if (w) {
+      mat = new StandardMaterial('vestido', this.e.escena);
+      mat.diffuseTexture = base.diffuseTexture; mat.bumpTexture = base.bumpTexture; mat.specularColor = base.specularColor; mat.backFaceCulling = false; mat.maxSimultaneousLights = 5;
+      mat.useAlphaFromDiffuseTexture = base.useAlphaFromDiffuseTexture; mat.transparencyMode = base.transparencyMode; mat.alphaCutOff = base.alphaCutOff;
+      await pintar(molde, mat, estiloDe(w), modelo);
+      // mientras se pintaba se cambió de nuevo, o se fue
+      if (p.puesto !== w || cuerpo.isDisposed()) { mat.diffuseTexture?.dispose(); mat.dispose(); return; }
+    }
+    const antes = cuerpo.material as StandardMaterial;
+    (w ? molde.geometry!.copy(`vestido ${Math.random()}`) : molde.geometry!).applyToMesh(cuerpo);
+    if (w) accesorios(cuerpo, estiloDe(w));
+    cuerpo.material = mat;
+    if (antes !== base) { antes.diffuseTexture?.dispose(); antes.dispose(); }
   }
   instancia(modelo: number) { return this.cajas[modelo % this.cajas.length].instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }); }
   crear(f: FotoJugador) { const p = new Persona3D(this.instancia(f.m), this.e, (a) => this.arma(a)); p.x = p.mx = f.x; p.z = p.mz = f.z; this.vivos.set(f.id, p); return p; }
   quitar(id: string) { this.vivos.get(id)?.soltar(); this.vivos.delete(id); }
   /** Las armas simples se arman con piezas; el bate es un modelo. Todas apuntan hacia arriba (eje Y) desde la empuñadura. */
   arma(a: IdObjeto): Mesh {
-    const e = this.e.escena, color = (n: string, r: number, g: number, b: number, s = 0.1) => { const m = (e.getMaterialByName(n) as StandardMaterial) ?? new StandardMaterial(n, e); m.diffuseColor.set(r, g, b); m.specularColor.set(s, s, s); m.maxSimultaneousLights = 5; return m; };
+    const e = this.e.escena;
     if (a === 'bate') { const m = this.bate.clone('arma', null)!; m.setEnabled(true); const c = m.getBoundingInfo().boundingBox; m.position.y = -c.minimum.y - 0.1; const p = new Mesh('arma', e); m.parent = p; return p; }
-    const p = new Mesh('arma', e), pieza = (m: Mesh, mat: StandardMaterial, y: number) => { m.material = mat; m.position.y = y; m.parent = p; };
-    if (a === 'machete') { pieza(CreateBox('h', { width: 0.012, height: 0.5, depth: 0.065 }, e), color('acero', 0.62, 0.64, 0.66, 0.7), 0.33); pieza(CreateBox('m', { width: 0.03, height: 0.15, depth: 0.04 }, e), color('mango', 0.13, 0.09, 0.06), 0); }
-    else if (a === 'llave') { pieza(CreateBox('h', { width: 0.02, height: 0.38, depth: 0.045 }, e), color('fierro', 0.45, 0.46, 0.48, 0.5), 0.12); pieza(CreateBox('m', { width: 0.03, height: 0.09, depth: 0.11 }, e), color('fierro', 0.45, 0.46, 0.48, 0.5), 0.34); }
-    else pieza(CreateCylinder('p', { height: 1.15, diameter: 0.035, tessellation: 8 }, e), color('madera', 0.55, 0.4, 0.24), 0.38);
-    return p;
+    return armarArma(a, e);
   }
   animar(dt: number) { for (const p of this.vivos.values()) p.animar(dt); }
 }
@@ -141,6 +165,9 @@ export class Persona3D {
     this.mallas = this.nodo.getChildMeshes(); for (const m of this.mallas) { e.sombras.addShadowCaster(m); m.receiveShadows = true; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
     this.mano = (this.nodo.getDescendants(false).find((n) => n.name === 'Bip01RHand' || n.name === 'RHand') as TransformNode) ?? null;
   }
+  /** Cómo está vestido: lo maneja Gente. */
+  puesto = '';
+  get cuerpo() { return this.mallas.find((m): m is Mesh => m instanceof Mesh && !!m.skeleton); }
   private poner(n: string, vel = 1, bucle = true) { const clave = vel < 0 ? n + '<' : n; if (clave === this.actual) return; this.grupos.get(this.actual.replace('<', ''))?.stop(); this.actual = clave; const g = this.grupos.get(n)!; g.start(bucle, vel, g.from, g.to); }
   private antesX = 0; private antesZ = 0; private atras = false;
   golpe() { this.actual = ''; this.poner('golpear', 1.15, false); this.hastaGolpe = this.reloj + 0.52; }

@@ -3,8 +3,10 @@
  * Los de COSAS van en colores (lo que se lleva en la mochila); los de SIGNOS toman el color del texto.
  */
 import { esObjeto } from '../reglas/objetos';
+import { MAS_COSAS, MAS_SIGNOS } from './iconos-cosas';
 
 const COSAS: Record<string, string> = {
+  ...MAS_COSAS,
   chipa: '<ellipse cx="16" cy="19" rx="12" ry="8.5" fill="#8a5a26"/><ellipse cx="16" cy="17" rx="12" ry="8.5" fill="#d59a4a"/><ellipse cx="15" cy="15.5" rx="8.5" ry="5" fill="#e9bd72"/><ellipse cx="16" cy="17" rx="4" ry="2.4" fill="#6d4318"/><path d="M7 14l2 1M21 12l2 1M12 22l2 1M22 20l1-1" stroke="#a56f2c" stroke-width="1.2"/>',
   reviro: '<path d="M3 15h26c0 8-5 12-13 12S3 23 3 15z" fill="#5d646b"/><path d="M5 17h22c-1 5-4 8-11 8" fill="#7b848c"/><ellipse cx="16" cy="15" rx="13" ry="4" fill="#40464b"/><ellipse cx="16" cy="14.4" rx="11" ry="3.2" fill="#dcb56a"/><path d="M9 14l3-2 2 2 3-2.5 2 2.5 3-1.5" fill="none" stroke="#a87c35" stroke-width="1.4"/>',
   lata: '<path d="M7 8v17c0 2 4 3.5 9 3.5s9-1.500 9-3.500V8z" fill="#4f7a43"/><path d="M7 8v17c0 1.300 1.700 2.400 4 3V8z" fill="#6d9a5c"/><path d="M7 13v8c2 1.500 5 2 9 2s7-.5 9-2v-8c-2 1.500-5 2-9 2s-7-.5-9-2z" fill="#e6ddc2"/><g fill="#5d8f3f"><circle cx="13" cy="19" r="2"/><circle cx="17" cy="18.500" r="2"/><circle cx="20.500" cy="19.500" r="1.700"/></g><ellipse cx="16" cy="8" rx="9" ry="3" fill="#c3c8ca"/><ellipse cx="16" cy="8" rx="6.500" ry="1.900" fill="#989fa3"/>',
@@ -26,6 +28,7 @@ const COSAS: Record<string, string> = {
 
 const L = 'fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"';
 const SIGNOS: Record<string, string> = {
+  ...MAS_SIGNOS,
   vida: '<path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.900a4.600 4.600 0 0 1 8.500 2.400c0 6.200-8.500 11.200-8.500 11.200z" fill="currentColor"/>',
   hambre: `<path d="M7 3v7M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 10v11M17 21v-7h-2.500V7c0-2.500 1.200-4 2.500-4z" ${L}/>`,
   sed: '<path d="M12 2.500s7 7.500 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12z" fill="currentColor"/>',

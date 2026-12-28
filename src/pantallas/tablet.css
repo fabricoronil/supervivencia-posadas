@@ -1,0 +1,16 @@
+/* Tablet: lo mismo que en el celular, más grande. Solo con los dedos y cuando los dos lados de la pantalla son largos. */
+@media (min-width: 600px) and (min-height: 600px) {
+  .tactil { --agranda: 1.25; }
+  /* la palanca no: el código la pone donde se apoya el dedo */
+  .tactil :is(#estado, #arma, #animos, #misiones, #reloj, #mini, #silencio, #rapido, #avisos, #accion, #tarea, #t-empujar, #bolsillos, #taller),
+  .tactil #tactil button { zoom: var(--agranda); }
+  .tactil #misiones { max-height: calc(100dvh / var(--agranda) - 1rem); }
+  .tactil #hud :is(#bolsillos, #taller) { max-height: calc((100dvh - var(--arr) - var(--aba)) / var(--agranda) - 1rem); }
+  .tactil #hud #bolsillos { width: min(42rem, 72vw / var(--agranda)); }
+  .tactil .figura { height: 16rem; }
+  .tactil :is(#menu, #pausa) .panel { font-size: 1.1rem; }
+}
+@media (min-width: 600px) and (min-height: 600px) and (orientation: portrait) {
+  .tactil #hud :is(#bolsillos, #bolsillos:has(#suelo:not([hidden]))) { width: auto; max-height: calc(75dvh / var(--agranda)); }
+  .tactil #hud #taller { max-height: calc(62dvh / var(--agranda)); }
+}

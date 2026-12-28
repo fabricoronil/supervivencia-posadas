@@ -86,5 +86,8 @@ export class Sonido {
   puertaAuto(v: number) { this.tono('sine', 120, 55, 0.5 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1, 250); }
   choque(v: number, fuerza: number) { const k = v * Math.min(1, 0.25 + fuerza / 12); this.tono('sine', 95, 34, 0.9 * k, 0.3); this.soplo('lowpass', 2600, 0.8 * k, 0.4, 180); this.soplo('bandpass', 3200, 0.3 * k, 0.25, 900); }
   frenada() { const c = this.c; if (!c || c.currentTime - this.ultimaFrenada < 0.3) return; this.ultimaFrenada = c.currentTime; this.soplo('bandpass', 1500, 0.16, 0.36, 1150); }
+  alarma(v: number) { for (let i = 0; i < 2; i++) { this.tono('square', 620, 640, 0.13 * v, 0.28, i * 0.6); this.tono('square', 480, 470, 0.13 * v, 0.28, 0.3 + i * 0.6); } }
+  pinchazo(v: number) { this.tono('sine', 180, 60, 0.6 * v, 0.1); this.soplo('highpass', 1800, 0.5 * v, 0.7, 700); }
+  caida(v: number) { this.tono('sine', 85, 40, 0.5 * v, 0.16); this.soplo('lowpass', 500, 0.45 * v, 0.18, 120); }
   mision() { [262, 330, 392].forEach((f, i) => this.tono('triangle', f, f, 0.3, 0.55, i * 0.13)); }
 }
