@@ -1,5 +1,5 @@
 // Hablar de verdad entre navegadores, con un micrófono de mentira y sin parlantes.
-// Uso: node pruebas/voz.mjs codigo|servidor|celular [carpeta para las fotos]
+// Uso: node pruebas/voz.mjs codigo|servidor|celular|muchos [carpeta para las fotos]
 import { abrir, enPlaza, MIC_FALSO, URL_ } from './nav.mjs';
 const [, , QUE = 'codigo', D] = process.argv, dedos = QUE === 'celular';
 let mal = 0;
@@ -102,6 +102,34 @@ try {
     await b.keyboard.press('Escape'); await b.click('#salir');
     ver('al salir se apaga el micrófono y se corta todo', await pb.evaluate((t) => t.readyState) === 'ended' && await cuantas(b) === 0);
     for (const [i, p] of [a, b].entries()) { const t = Date.now(); await Promise.race([p.close(), new Promise((ok) => setTimeout(ok, 8000))]); ver(`la página ${i + 1} se cierra sin trabarse`, Date.now() - t < 5000, `${Date.now() - t} ms`); }
+  } else if (QUE === 'muchos') {
+    // sin el juego: solo las conexiones, con un tono en lugar de micrófono. 8 juntos (todos con todos) y 16 en fila, cada 12 metros
+    await a.route('**/vacia', (r) => r.fulfill({ contentType: 'text/html', body: '<p>hola</p>' }));
+    await a.goto(`${URL_}vacia`); await a.click('p');
+    for (const [cuantos, cada] of [[8, 1], [16, 12]]) {
+      const r = await a.evaluate(async ([cuantos, cada]) => {
+        const { Voces } = await import('/src/pantallas/voces.ts');
+        const ids = Array.from({ length: cuantos }, (_, i) => `j${String(i).padStart(2, '0')}`), voces = new Map(), fallas = [], t = performance.now();
+        const c = new AudioContext(), tono = c.createOscillator(), sale = c.createMediaStreamDestination();
+        tono.connect(sale); tono.start();
+        const lejos = (x, y) => Math.abs(ids.indexOf(x) - ids.indexOf(y)) * cada;
+        for (const id of ids) voces.set(id, new Voces((a, d) => setTimeout(() => voces.get(a).recibir(a, id, JSON.parse(JSON.stringify(d)), lejos(a, id) < 75), 5), (q) => fallas.push(q)));
+        for (const v of voces.values()) { v.prender(); v.hablar(sale.stream.getAudioTracks()[0]); }
+        const espera = ids.map((id) => ids.filter((q) => q !== id && lejos(q, id) <= 45).length), van = () => ids.map((id) => voces.get(id).estado().filter((q) => q.estado === 'connected').length);
+        const acomodar = () => { for (const id of ids) voces.get(id).acomodar(id, ids.filter((q) => q !== id).map((q) => ({ id: q, d: lejos(q, id) }))); };
+        while (performance.now() - t < 25000 && String(van()) !== String(espera)) { acomodar(); await new Promise((ok) => setTimeout(ok, 100)); }
+        const tardo = Math.round(performance.now() - t);
+        for (const id of ids) for (const q of voces.get(id).estado()) voces.get(id).ubicar(q.id, 1, 0, false);
+        await new Promise((ok) => setTimeout(ok, 1500));
+        const mudos = ids.flatMap((id) => voces.get(id).estado().filter((q) => q.suena < 0.05).map((q) => `${q.id}→${id}`)), conectados = van();
+        for (const v of voces.values()) v.cerrar();
+        await c.close();
+        return { espera, conectados, mudos, fallas, tardo, quedan: [...voces.values()].reduce((n, v) => n + v.estado().length, 0) };
+      }, [cuantos, cada]);
+      ver(`${cuantos} a la vez: cada uno conectado con los que tiene cerca`, String(r.conectados) === String(r.espera) && !r.fallas.length, `${r.conectados} en ${r.tardo} ms`);
+      ver(`${cuantos} a la vez: todos se oyen`, !r.mudos.length, r.mudos.join(' '));
+      ver(`${cuantos} a la vez: al cerrar no queda nada`, r.quedan === 0);
+    }
   } else {
     // dos por el servidor: hace falta npm run servidor
     const { nav: nav2, ps: [d] } = dedos ? { nav: null, ps: [null] } : await abrir(1, 960, 540, 1, MIC_FALSO);
