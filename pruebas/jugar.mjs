@@ -37,7 +37,7 @@ try {
   await mirar(1); const v1 = await venBien(); await foto(a, 'mira-a-un-lado'); await mirar(-1); const v2 = await venBien(); await foto(a, 'mira-al-otro');
   ver('se ve a quien está adelante y no a quien está a la espalda', [...v1, ...v2].every(([adelante, visto]) => adelante === visto), JSON.stringify([v1, v2]));
   ver('al darse vuelta cambia lo que se ve', v1.every(([, visto], i) => visto !== v2[i][1]));
-  await a.keyboard.press('KeyF'); ver('la linterna se prende', await hasta(a, () => juego.yo.luz && /prendida/.test(document.querySelector('#linterna').textContent))); ver('y los demás la ven prendida', await hasta(b, () => juego.foto().jugadores.some((j) => j.id !== juego.partida().yo && j.l)));
+  await a.keyboard.press('KeyF'); ver('la linterna se prende', await hasta(a, () => juego.yo.luz && document.querySelector('#linterna').classList.contains('prendida'))); ver('y los demás la ven prendida', await hasta(b, () => juego.foto().jugadores.some((j) => j.id !== juego.partida().yo && j.l)));
   await a.evaluate(() => { juego.partida().mundo.hora = 23; }); await a.waitForTimeout(900); await foto(a, 'linterna-en-partida');
   await a.click('#linterna'); ver('y se apaga con el botón', await hasta(a, () => !juego.yo.luz)); await a.evaluate(() => { const m = juego.partida().mundo; m.hora = 16; m.zombis.length = 0; delete m.pasoZombi; });
   // el invitado mata un zombi con el mouse

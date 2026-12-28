@@ -3,33 +3,34 @@
  * Regla: nada queda solo para computadora ni solo para celular. Si sumás una tecla en `principal.ts`,
  * sumala acá con su control táctil: `pruebas/tactil.test.ts` falla si falta.
  */
+/** `tactil` puede llevar dibujos: `{mapa}` es el de `iconos.ts`. */
 export interface Control { hace: string; teclas: string[]; tactil: string }
 
 export const CONTROLES: Control[] = [
   { hace: 'moverse', teclas: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], tactil: 'Pulgar izquierdo' },
   { hace: 'correr (hace ruido)', teclas: ['ShiftLeft', 'ShiftRight'], tactil: 'Izquierdo bien afuera' },
-  { hace: 'golpear al más cercano', teclas: ['Space'], tactil: '✊ Tocar' },
-  { hace: 'golpear hacia ahí', teclas: [], tactil: '✊ Arrastrar' },
-  { hace: 'empujar para hacer lugar', teclas: ['KeyR'], tactil: '🖐' },
-  { hace: 'comer', teclas: ['Digit1'], tactil: '🥯' },
-  { hace: 'tomar', teclas: ['Digit2'], tactil: '💧' },
-  { hace: 'curarse', teclas: ['Digit3'], tactil: '🩹' },
-  { hace: 'cambiar de arma', teclas: ['Digit4'], tactil: 'El arma, al lado de 🩹' },
+  { hace: 'golpear al más cercano', teclas: ['Space'], tactil: '{puno} Tocar' },
+  { hace: 'golpear hacia ahí', teclas: [], tactil: '{puno} Arrastrar' },
+  { hace: 'empujar para hacer lugar', teclas: ['KeyR'], tactil: '{mano}' },
+  { hace: 'comer', teclas: ['Digit1'], tactil: '{chipa}' },
+  { hace: 'tomar', teclas: ['Digit2'], tactil: '{agua}' },
+  { hace: 'curarse', teclas: ['Digit3'], tactil: '{venda}' },
+  { hace: 'cambiar de arma', teclas: ['Digit4'], tactil: 'El arma, al lado de {venda}' },
   { hace: 'mirar (atrás no se ve)', teclas: [], tactil: 'Pulgar derecho' },
-  { hace: 'revisar y agarrar todo', teclas: ['KeyE'], tactil: 'Cartel ✋' },
-  { hace: 'abrir o cerrar una puerta', teclas: ['KeyE'], tactil: 'Cartel 🚪' },
-  { hace: 'subir o bajar del auto', teclas: ['KeyV'], tactil: '🚗 / 🚪' },
-  { hace: 'manejar: acelerar', teclas: [], tactil: '⬆ Mantener' },
-  { hace: 'manejar: frenar, o marcha atrás', teclas: [], tactil: '⬇ Mantener' },
+  { hace: 'revisar y agarrar todo', teclas: ['KeyE'], tactil: 'Cartel {mano}' },
+  { hace: 'abrir o cerrar una puerta', teclas: ['KeyE'], tactil: 'Cartel {puerta}' },
+  { hace: 'subir o bajar del auto', teclas: ['KeyV'], tactil: '{auto} / {puerta}' },
+  { hace: 'manejar: acelerar', teclas: [], tactil: '{sube} Mantener' },
+  { hace: 'manejar: frenar, o marcha atrás', teclas: [], tactil: '{baja} Mantener' },
   { hace: 'manejar: doblar', teclas: [], tactil: 'Pulgar izquierdo a los costados' },
-  { hace: 'mochila', teclas: ['KeyI', 'Tab'], tactil: '🎒' },
-  { hace: 'linterna', teclas: ['KeyF'], tactil: '🔦' },
-  { hace: 'silenciar', teclas: ['KeyN'], tactil: '🔊' },
+  { hace: 'mochila', teclas: ['KeyI', 'Tab'], tactil: '{mochila}' },
+  { hace: 'linterna', teclas: ['KeyF'], tactil: '{linterna}' },
+  { hace: 'silenciar', teclas: ['KeyN'], tactil: '{sonido}' },
   { hace: 'mapa grande', teclas: ['KeyM'], tactil: 'Tocar el mapita' },
   { hace: 'marcar un lugar', teclas: [], tactil: 'Tocar el mapa grande' },
-  { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '↻' },
+  { hace: 'girar la vista', teclas: ['KeyC', 'KeyQ'], tactil: '{girar}' },
   { hace: 'acercar o alejar', teclas: [], tactil: 'Pellizcar a la derecha' },
-  { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '⏸' },
+  { hace: 'pausa e invitar', teclas: ['Escape'], tactil: '{pausa}' },
 ];
 
 export const RADIO = 52;             // píxeles del centro al borde de la palanca

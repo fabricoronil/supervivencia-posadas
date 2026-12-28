@@ -6,10 +6,11 @@ import { ALCANCE_AUTO, AUTOS, conducir, hastaElAuto, type EnMarcha, type Obstacu
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { $ } from './hud';
+import { icono } from './iconos';
 import type { Sonido } from './sonido';
 
 type Yo = { x: number; z: number; r: number };
-const LEJOS = 25;            // la cámara se aleja para ver venir la calle
+const LEJOS = 22;            // la cámara se aleja para ver venir la calle
 const PARA_BAJAR = 4;        // metros por segundo: más rápido no se puede bajar
 const angulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -146,13 +147,13 @@ export class Manejo {
     }
     const boton = $('t-auto');
     boton.hidden = !puede || (this.id < 0 && this.cerca < 0);
-    boton.textContent = this.id >= 0 ? '🚪' : '🚗';
-    boton.ariaLabel = this.id >= 0 ? 'Bajar del auto' : 'Subir al auto';
+    const hace = this.id >= 0 ? 'Bajar del auto' : 'Subir al auto';
+    if (boton.ariaLabel !== hace || boton.dataset.f !== hace) { boton.ariaLabel = boton.dataset.f = hace; boton.innerHTML = icono(this.id >= 0 ? 'puerta' : 'auto'); }
   }
   /** Va donde se ve el arma: manejando no se usa. */
   tablero(f: Foto) {
     if (this.id < 0) return;
     const nafta = f.autos.find((a) => a[0] === this.id)?.[6] ?? 0;
-    $('arma').textContent = `🚗 ${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · ⛽ ${nafta}%`;
+    $('arma').textContent = `${AUTOS[this.ciudad.autos[this.id].modelo].nombre} · ${Math.round(this.velocidad * 3.6)} km/h · nafta ${nafta}%`;
   }
 }

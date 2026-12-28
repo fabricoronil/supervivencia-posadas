@@ -102,13 +102,12 @@ export class Aparicion {
   }
   private dibujar() {
     const c = $<HTMLCanvasElement>('donde-mapa');
-    c.width = this.hud.fondo.width;
-    c.height = this.hud.fondo.height;
+    [c.width, c.height] = this.hud.medidas;
     const g = c.getContext('2d')!;
-    g.drawImage(this.hud.fondo, 0, 0);
+    g.drawImage(this.hud.fondo, 0, 0, c.width, c.height);
     // los tamaños son los que se ven en la pantalla, sin importar cuánto se achique el mapa
     const u = c.width / (c.clientWidth || c.width), alto = 15 * u;
-    g.font = `600 ${alto}px system-ui`;
+    g.font = `600 ${alto}px "Barlow Condensed", system-ui`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
