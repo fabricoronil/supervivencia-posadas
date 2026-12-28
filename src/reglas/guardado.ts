@@ -54,6 +54,8 @@ export interface Guardado {
   tapias: [id: number, capas: number][];
   aguantan: [id: number, fuerza: number][];
   autos: AutoGuardado[];
+  /** Lo de cada sistema (src/reglas/sistemas/), por su nombre. */
+  extra?: Record<string, unknown>;
 }
 
 /** Guarda el mundo y al jugador `id`. Los zombis no se guardan: al volver aparecen otros. */
@@ -97,6 +99,7 @@ export function guardar(m: Mundo, id: string): Guardado | null {
     aguantan: [...m.aguantan],
     autos: [...m.autos.values()].map(({ id: auto, x, z, r, nafta, motor, chapa, ruedas, cerrado, vidrioRoto, puente }) => ({ id: auto, x, z, r, nafta, motor, chapa, ruedas, cerrado, vidrioRoto, puente })),
   };
+  g.extra = Object.fromEntries(m.listaSistemas.filter(([, s]) => s.guardar).map(([n, s]) => [n, s.guardar!()]));
   return JSON.parse(JSON.stringify(g)) as Guardado;   // copia: el mundo sigue andando
 }
 
@@ -183,6 +186,10 @@ export function restaurar(m: Mundo, id: string, g: Guardado): boolean {
   m.dia = g.dia;
 
   restaurarCiudad(m, g);   // antes que el jugador: puede haber quedado detrás de una puerta o al lado de un auto
+
+  if (g.extra && typeof g.extra === 'object') for (const [n, s] of m.listaSistemas) {
+    try { if (n in g.extra) s.restaurar?.(g.extra[n]); } catch (e) { console.error(`no se pudo recuperar ${n}:`, e); }
+  }
 
   const q = g.jugador;
   const donde = m.ciudad.entra(q.x, q.z) ? { x: q.x, z: q.z } : m.ciudad.libreCerca(q.x, q.z);

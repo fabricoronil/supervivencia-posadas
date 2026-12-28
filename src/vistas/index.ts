@@ -1,0 +1,56 @@
+/**
+ * Las vistas: lo que cada sistema (`src/reglas/sistemas/`) dibuja, hace sonar y deja hacer. Una por archivo, anotada
+ * acá con una línea. Así no hace falta tocar `principal.ts` para sumar algo.
+ */
+import type { Autos3D } from '../dibujo/autos';
+import type { Ciudad3D } from '../dibujo/ciudad3d';
+import type { Escena } from '../dibujo/escena';
+import type { Gente, Horda } from '../dibujo/personajes';
+import type { Sangre } from '../dibujo/sangre';
+import type { Accion } from '../pantallas/acciones';
+import type { Hud } from '../pantallas/hud';
+import type { Sonido } from '../pantallas/sonido';
+import type { Partida } from '../red/partida';
+import type { Ciudad } from '../reglas/ciudad';
+import type { Foto, Orden, Suceso } from '../reglas/mundo';
+
+export interface Contexto {
+  ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
+  /** Dónde está el personaje de esta pantalla. */
+  yo: { x: number; z: number; r: number; anim: string; luz: boolean };
+  readonly partida: Partida | null;
+  readonly foto: Foto | null;
+  /** Vivo, sin pausa y sin la animación del comienzo. */
+  readonly jugando: boolean;
+  /** Qué auto maneja, o -1. */
+  readonly auto: number;
+  /** Se está jugando con los dedos. */
+  readonly tactil: boolean;
+  orden(o: Orden): void;
+  /** Atajo para pedirle algo al sistema `s`. */
+  hacer(s: string, que: string, id?: number, v?: number): void;
+  /** Volumen (0 a 1) y lado (-1 a 1) de algo que suena en un punto. */
+  vol(x: number, z: number): number;
+  lado(x: number, z: number): number;
+}
+export type SucesoDeSistema = Extract<Suceso, { s: 'sis' }>;
+export interface Vista {
+  /** Llegó una foto del mundo; `mio` es lo que mandó su sistema. */
+  recibir?(mio: unknown, f: Foto): void;
+  /** Un suceso de su sistema (`de` es su nombre). */
+  suceso?(s: SucesoDeSistema): void;
+  /** Cada cuadro, jugando. */
+  cuadro?(dt: number): void;
+  /** Lo que se puede hacer acá: la más cercana queda en la E y las demás en el menú de la T. */
+  acciones?(): Accion[];
+  /** Una tecla apretada (o soltada). Devuelve true si era suya. */
+  tecla?(code: string, baja: boolean): boolean;
+  /** Cuánto camina: 1 normal, 0 clavado en el lugar (trepando, sentado). */
+  paso?(): number;
+  /** Terminó la partida: dejar todo limpio para la próxima. */
+  terminar?(): void;
+}
+
+export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
+  // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
+});

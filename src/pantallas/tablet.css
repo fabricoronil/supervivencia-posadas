@@ -2,7 +2,7 @@
 @media (min-width: 600px) and (min-height: 600px) {
   .tactil { --agranda: 1.25; }
   /* la palanca no: el código la pone donde se apoya el dedo */
-  .tactil :is(#estado, #arma, #animos, #misiones, #reloj, #mini, #silencio, #rapido, #avisos, #accion, #tarea, #t-empujar, #bolsillos, #taller),
+  .tactil :is(#estado, #arma, #animos, #misiones, #reloj, #mini, #silencio, #rapido, #avisos, #accion, #acciones, #mas-acciones, #tarea, #t-empujar, #bolsillos, #taller),
   .tactil #tactil button { zoom: var(--agranda); }
   .tactil #misiones { max-height: calc(100dvh / var(--agranda) - 1rem); }
   .tactil #hud :is(#bolsillos, #taller) { max-height: calc((100dvh - var(--arr) - var(--aba)) / var(--agranda) - 1rem); }

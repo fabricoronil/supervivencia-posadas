@@ -19,6 +19,7 @@ import { armarBotin, cuantas, esObjeto, esUnica, nueva, objeto, PESO_BASE, pesoD
 import { avisoDe, CASI_NADA, conviene, FALTA, NECESIDADES, SOBRA, type Necesidad } from './necesidades';
 import { APURO, BUSQUEDAS, dondeBuscar, MEMORIA, PIERDE, rumbo, ZARPAZO } from './persecucion';
 import { alAzar, OTRO_LADO } from './salidas';
+import { crearSistemas, listaDe } from './sistemas';
 
 export const PASOS_POR_SEGUNDO = 20;
 export const MAX_JUGADORES = 8;
@@ -46,6 +47,8 @@ export interface Jugador {
   ropa: Puesto;
   /** Algo que lleva unos segundos (fabricar, forzar un auto). Se corta al caminar o si lo golpean. */
   tarea: { nombre: string; falta: number; total: number; fin: () => void } | null;
+  /** Lo acaba de mover el juego (trepó, subió una escalera): hasta que su pantalla se entere no vale lo que mande. */
+  llevado?: { x: number; z: number; falta: number };
 }
 /** Un bolso en el piso, o lo que tiene encima un zombi caído. */
 export interface Suelto { id: number; x: number; z: number; cosas: Cosa[]; tipo?: 'cuerpo' }
@@ -58,11 +61,13 @@ export type Orden =
   | { o: 'empujar'; r: number } | { o: 'rapido'; que: Necesidad } | { o: 'cambiarArma' }
   | { o: 'usar'; i: number } | { o: 'puerta'; id: number } | { o: 'revivir'; salida?: Punto | null }
   | { o: 'decir'; texto: string }
+  /** Para un sistema de src/reglas/sistemas/. */
+  | { o: 'hacer'; s: string; que: string; id: number; v: number }
   | { o: 'subir'; id: number } | { o: 'bajar' } | { o: 'choque'; f: number }
   | { o: 'auto'; id: number; que: QueAuto } | { o: 'fabricar'; id: string } | { o: 'mejorar'; h: Habilidad } | { o: 'desvestir'; parte: Parte };
 
-type EstadoZombi = 'quieto' | 'caminar' | 'correr' | 'morder' | 'muerto' | 'caido' | 'levanta';
-interface Zombi {
+export type EstadoZombi = 'quieto' | 'caminar' | 'correr' | 'morder' | 'muerto' | 'caido' | 'levanta';
+export interface Zombi {
   id: number; modelo: number; x: number; z: number; r: number; vida: number; estado: EstadoZombi; corre: boolean; vel: number;
   blanco: string | null; destino: { x: number; z: number } | null; pausa: number; mordio: boolean; t: number; empuje: { x: number; z: number }; rodeo: number;
   vidaMax: number;
@@ -76,6 +81,9 @@ export type Suceso =
   | { s: 'empujon'; id: number; r: number } | { s: 'muerte'; id: number; x: number; z: number }
   | { s: 'golpe'; id: string } | { s: 'mordida'; id: string; x: number; z: number; r: number } | { s: 'aviso'; texto: string; para?: string; clase?: 'bien' | 'mal' }
   | { s: 'charla'; texto: string; /** quién lo escribió; sin esto, es un aviso de quién entra o sale */ n?: string; id?: string }
+  /** De un sistema (`de`) para su vista. Con `para`, lo recibe solo ese jugador. */
+  | { s: 'sis'; de: string; que: string; x: number; z: number; id?: number; v?: number; quien?: string; para?: string }
+  | { s: 'llevar'; x: number; z: number; r?: number; para: string }
   | { s: 'mision'; id: string } | { s: 'gemido'; x: number; z: number } | { s: 'rompe'; id: string }
   | { s: 'puerta'; x: number; z: number; que: 'abre' | 'cierra' | 'golpe' | 'rompe' }
   | { s: 'choque'; id: string; x: number; z: number; f: number } | { s: 'atropello'; id: string; x: number; z: number } | { s: 'puertaAuto'; x: number; z: number }
@@ -91,6 +99,8 @@ export interface Foto {
   sucesos: Suceso[]; misiones: Avance[]; vacios: number[]; bolsos: { id: number; x: number; z: number; /** es un zombi caído */ c?: 1 }[];
   /** Puertas que no están como al empezar la partida. */
   puertas: [id: number, estado: number][];
+  /** Lo que manda cada sistema, por su nombre. */
+  extra: Record<string, unknown>;
   /** Puertas tapiadas, con cuántas capas de tablas. */
   tapias: [id: number, capas: number][];
   yo: { vida: number; hambre: number; sed: number; aguante: number; sangra: boolean; mochila: Cosa[]; arma: number; saqueo: { id: number; falta: number } | null; abierto: { id: number; tipo: string; cosas: Cosa[] } | null;
@@ -120,12 +130,14 @@ export class Mundo {
   readonly autos = new Map<number, AutoUsado>();
   readonly tapias = new Map<number, number>();
   readonly contenidos = new Map<number, Cosa[]>();   // lo que queda en cada lugar ya revisado
-  private sucesos: Suceso[] = [];
-  private r: Azar; private sigZombi = 1; private sigSuelto = 100000; private tSpawn = 0; private rutas = new Map<string, Ruta>();
-  private limpieza = new Map<string, number>();
+  sucesos: Suceso[] = [];
+  r: Azar; sigZombi = 1; sigSuelto = 100000; tSpawn = 0; rutas = new Map<string, Ruta>();
+  limpieza = new Map<string, number>();
   readonly aguantan = new Map<number, number>();   // cuánto le falta a cada puerta golpeada para romperse
 
-  private turnos = new Turnos();
+  turnos = new Turnos();
+  readonly sistemas = crearSistemas(this);
+  readonly listaSistemas = listaDe(this.sistemas);
 
   constructor(readonly ciudad: Ciudad, semilla = 1, readonly cupo = MAX_JUGADORES) {
     this.r = crearAzar(semilla);
@@ -147,7 +159,9 @@ export class Mundo {
       salida,
       auto: -1,
     };
-    this.jugadores.set(id, j); this.sucesos.push({ s: 'charla', texto: `${j.nombre} se conectó` });
+    this.jugadores.set(id, j);
+    for (const [, s] of this.listaSistemas) s.nace?.(j);
+    this.sucesos.push({ s: 'charla', texto: `${j.nombre} se conectó` });
     return j;
   }
   presentes(): Presente[] {
@@ -157,6 +171,7 @@ export class Mundo {
   sacar(id: string, vuelve = false) {
     const j = this.jugadores.get(id); if (!j) return;
     this.bajar(j);
+    for (const [, s] of this.listaSistemas) s.seVa?.(j);
     if (!j.muerto && !vuelve) this.soltarBolso(j);
     this.jugadores.delete(id); this.rutas.delete(id); this.turnos.olvidar(id); this.sucesos.push({ s: 'charla', texto: `${j.nombre} se desconectó` });
   }
@@ -169,17 +184,17 @@ export class Mundo {
     return Object.assign(j, antes, { id, nombre: j.nombre, modelo: j.modelo, x: p.x, z: p.z, anim: 'quieto', auto: -1, saqueo: null, abierto: -1, tarea: null, gracia: 4 });
   }
   /** Lo elegido puede venir de otra computadora: se acomoda a un lugar pisable, y si no hay ninguno cerca vale la plaza. */
-  private salidaValida(q?: Punto | null): Punto | null {
+  salidaValida(q?: Punto | null): Punto | null {
     if (!q || !finito(q.x, q.z)) return null;
     const p = this.ciudad.libreCerca(q.x, q.z);
     return this.ciudad.en(p.x, p.z) & LLEGA ? p : null;
   }
   /** Después de morir no se vuelve al mismo lugar: vale lo elegido si queda lejos del cuerpo, y si no, uno al azar. */
-  private otroLado(j: Jugador, elegida?: Punto | null): Punto {
+  otroLado(j: Jugador, elegida?: Punto | null): Punto {
     const p = this.salidaValida(elegida);
     return p && Math.hypot(p.x - j.x, p.z - j.z) >= OTRO_LADO ? p : alAzar(this.ciudad, this.r, j);
   }
-  private puntoDeSalida(salida: Punto | null) {
+  puntoDeSalida(salida: Punto | null) {
     // en el lugar elegido; si hay zombis encima, cada vez un poco más lejos
     if (salida) for (let i = 0; i < 40; i++) {
       const lejos = i * 0.6, p = this.ciudad.libreCerca(salida.x + entre(this.r, -lejos, lejos), salida.z + entre(this.r, -lejos, lejos));
@@ -203,6 +218,10 @@ export class Mundo {
       if (d < VEL_AUTO * Math.min(dt, 1.5) * 1.6 + 1.2 && !this.ciudad.solido(x, z)) { a.x = j.x = x; a.z = j.z = z; }
       a.r = j.r = r; j.luz = !!luz; j.anim = 'manejar';
       return;
+    }
+    if (j.llevado) {
+      if (Math.hypot(x - j.llevado.x, z - j.llevado.z) > 0.9) return;
+      j.llevado = undefined;
     }
     if (d < VEL_CORRER * Math.min(dt, 1.5) * 1.6 + 1.2 && !this.ciudad.solido(x, z)) { j.x = x; j.z = z; }
     j.r = r; j.luz = !!luz; j.anim = ['quieto', 'caminar', 'correr'].includes(anim) ? anim : 'quieto';
@@ -239,10 +258,21 @@ export class Mundo {
       case 'empujar': if (finito(q.r)) { j.r = q.r; this.empujar(j); } break;
       case 'rapido': if (NECESIDADES.includes(q.que)) this.usarRapido(j, q.que); break;
       case 'cambiarArma': this.cambiarArma(j); break;
+      case 'hacer':
+        if (typeof q.que === 'string' && finito(q.id, q.v)) this.listaSistemas.find(([n]) => n === q.s)?.[1].hacer?.(j, { que: q.que, id: q.id, v: q.v });
+        break;
     }
   }
-  private get segundos() { return (this.dia * 24 + this.hora) * SEGUNDOS_POR_HORA; }
-  private decir(j: Jugador, dicho: string) {
+  /** Pone a un jugador en otro lugar (trepó una ventana, subió una escalera) y se lo avisa a su pantalla. */
+  llevar(j: Jugador, x: number, z: number, r?: number) {
+    j.x = x;
+    j.z = z;
+    if (r !== undefined) j.r = r;
+    j.llevado = { x, z, falta: 1.5 };
+    this.sucesos.push({ s: 'llevar', x, z, r, para: j.id });
+  }
+  get segundos() { return (this.dia * 24 + this.hora) * SEGUNDOS_POR_HORA; }
+  decir(j: Jugador, dicho: string) {
     const texto = limpiarTexto(dicho);
     if (!texto) return;
     if (!this.turnos.puede(j.id, this.segundos)) { this.avisar(j, 'Esperá un poco para escribir de nuevo', 'mal'); return; }
@@ -255,7 +285,7 @@ export class Mundo {
     const bolsos = [...this.sueltos.values()].filter((b) => !b.tipo && lejos(b));
     for (const b of bolsos.slice(0, Math.max(0, bolsos.length - 150))) this.sueltos.delete(b.id);
   }
-  private moverPuerta(j: Jugador, id: number) {
+  moverPuerta(j: Jugador, id: number) {
     const p = this.ciudad.puertas[id], estado = this.ciudad.estadoPuerta(id);
     if (!p || estado === ROTA || Math.hypot(p.x - j.x, p.z - j.z) > 2.4) return;
     const abre = estado === CERRADA;
@@ -268,12 +298,12 @@ export class Mundo {
     this.sucesos.push({ s: 'puerta', x: p.x, z: p.z, que: abre ? 'abre' : 'cierra' });
     this.ruido(p.x, p.z, 5);
   }
-  private enElVano(p: Puerta) {
+  enElVano(p: Puerta) {
     const en = (q: Punto) => Math.abs((q.x - p.x) * p.ux + (q.z - p.z) * p.uz) < 1.15 && Math.abs((q.x - p.x) * p.nx + (q.z - p.z) * p.nz) < (p.calle ? 0.95 : 0.65);
     return [...this.jugadores.values()].some((q) => !q.muerto && en(q)) || this.zombis.some((z) => z.estado !== 'muerto' && en(z));
   }
   /** Un zombi trabado contra una puerta cerrada la golpea hasta romperla. */
-  private golpearPuerta(z: Zombi) {
+  golpearPuerta(z: Zombi) {
     const p = this.ciudad.puertasCerca(z.x, z.z, 1.5).find((q) => this.ciudad.estadoPuerta(q.id) === CERRADA);
     if (!p) return false;
     const falta = (this.aguantan.get(p.id) ?? (p.calle ? AGUANTA_CALLE : AGUANTA_ADENTRO)) - entre(this.r, 8, 14);
@@ -286,14 +316,14 @@ export class Mundo {
     for (const j of this.jugadores.values()) if (Math.hypot(j.x - p.x, j.z - p.z) < 14) this.avisar(j, 'Rompieron una puerta', 'mal');
     return true;
   }
-  private contenedor(id: number) { return this.sueltos.get(id) ?? this.ciudad.saqueables[id]; }
-  private cosasDe(id: number) { return this.sueltos.get(id)?.cosas ?? this.contenidos.get(id) ?? []; }
-  private tomarTodo(j: Jugador, id: number) {
+  contenedor(id: number) { return this.sueltos.get(id) ?? this.ciudad.saqueables[id]; }
+  cosasDe(id: number) { return this.sueltos.get(id)?.cosas ?? this.contenidos.get(id) ?? []; }
+  tomarTodo(j: Jugador, id: number) {
     let quedo = false;
     for (const c of [...this.cosasDe(id)]) for (let n = c.n; n > 0; n--) if (!this.tomar(j, id, c.o, true)) { quedo = true; break; }
     if (quedo) this.avisar(j, 'No te entra todo: dejá algo de la mochila', 'mal');
   }
-  private tomar(j: Jugador, id: number, o: IdObjeto, callado = false) {
+  tomar(j: Jugador, id: number, o: IdObjeto, callado = false) {
     const l = this.cosasDe(id), c = l.find((q) => q.o === o); if (!c) return false;
     if (pesoDe(j.mochila) + objeto(o).peso > capacidad(j)) { if (!callado) this.avisar(j, 'No te entra más peso en la mochila', 'mal'); return false; }
     const arma = objeto(o).arma, uso = c.uso ?? arma?.golpes;
@@ -307,22 +337,22 @@ export class Mundo {
     if (!l.length) { this.sueltos.delete(id); j.abierto = -1; }
     return true;
   }
-  private quitarDeMochila(j: Jugador, i: number, n = 1) {
+  quitarDeMochila(j: Jugador, i: number, n = 1) {
     const c = j.mochila[i]; c.n -= n;
     if (c.n <= 0) { j.mochila.splice(i, 1); if (j.arma === i) j.arma = -1; else if (j.arma > i) j.arma--; }
   }
-  private dejar(j: Jugador, i: number) {
+  dejar(j: Jugador, i: number) {
     const c = j.mochila[i]; if (!c) return;
     let b = [...this.sueltos.values()].find((q) => !q.tipo && Math.hypot(q.x - j.x, q.z - j.z) < 1.5);
     if (!b) { b = { id: this.sigSuelto++, x: j.x, z: j.z, cosas: [] }; this.sueltos.set(b.id, b); }
     sumarCosa(b.cosas, { ...c, n: 1 }); this.quitarDeMochila(j, i);
   }
-  private soltarBolso(j: Jugador) {
+  soltarBolso(j: Jugador) {
     j.mochila.push(...Object.values(j.ropa)); j.ropa = {};
     if (!j.mochila.length) return;
     const id = this.sigSuelto++; this.sueltos.set(id, { id, x: j.x, z: j.z, cosas: j.mochila }); j.mochila = []; j.arma = -1;
   }
-  private usar(j: Jugador, i: number) {
+  usar(j: Jugador, i: number) {
     const c = j.mochila[i]; if (!c) return; const o = objeto(c.o);
     if (c.o === 'nafta' && j.auto >= 0) { this.cargarNafta(j, i); return; }
     if (o.arma) { j.arma = j.arma === i ? -1 : i; return; }
@@ -337,7 +367,7 @@ export class Mundo {
     this.quitarDeMochila(j, i);
   }
   /** Un solo botón para comer, tomar o curarse: elige lo que conviene. */
-  private usarRapido(j: Jugador, que: Necesidad) {
+  usarRapido(j: Jugador, que: Necesidad) {
     if (que === 'cura' && !j.sangra) {
       const i = j.mochila.findIndex((c) => (objeto(c.o).desinfecta && sinTratar(j.salud, 'limpia')) || (objeto(c.o).pastilla && sinTratar(j.salud, 'pastilla')));
       if (i >= 0) { this.medicar(j, i); return; }
@@ -347,20 +377,20 @@ export class Mundo {
     const i = conviene(j.mochila, que, falta);
     if (i < 0) this.avisar(j, FALTA[que], 'mal'); else this.usar(j, i);
   }
-  private cambiarArma(j: Jugador) {
+  cambiarArma(j: Jugador) {
     const armas = j.mochila.flatMap((c, i) => (objeto(c.o).arma ? [i] : []));
     if (!armas.length) { this.avisar(j, 'No tenés otra arma'); return; }
     j.arma = armas[(armas.indexOf(j.arma) + 1) % armas.length];
   }
   // ---------- ropa, remedios, fabricar y aprender
-  private vestir(j: Jugador, i: number) {
+  vestir(j: Jugador, i: number) {
     const c = j.mochila[i], parte = objeto(c.o).ropa!.parte, antes = j.ropa[parte];
     this.quitarDeMochila(j, i);
     j.ropa[parte] = c;
     if (antes) j.mochila.push(antes);
     this.avisar(j, `Te pusiste: ${objeto(c.o).nombre}`, 'bien');
   }
-  private desvestir(j: Jugador, parte: Parte) {
+  desvestir(j: Jugador, parte: Parte) {
     const c = j.ropa[parte];
     if (!c) return;
     delete j.ropa[parte];
@@ -368,7 +398,7 @@ export class Mundo {
     // sin la mochila capaz no entra todo: lo que sobra va al piso
     while (pesoDe(j.mochila) > capacidad(j) && j.mochila.length) this.dejar(j, j.mochila.length - 1);
   }
-  private medicar(j: Jugador, i: number) {
+  medicar(j: Jugador, i: number) {
     const o = objeto(j.mochila[i].o), con = o.pastilla ? 'pastilla' : 'limpia';
     if (!sinTratar(j.salud, con) && !(o.pastilla && j.salud.infectado && !j.salud.alivio)) { this.avisar(j, 'No tenés ningún rasguño para tratar con eso'); return; }
     const sirvio = tratar(j.salud, con, j.saber.niveles.curar);
@@ -376,7 +406,7 @@ export class Mundo {
     if (sirvio) this.ganar(j, DA.curar);
     this.avisar(j, sirvio ? 'Bajaste el riesgo de infección' : 'Te baja un poco la fiebre, pero no te cura', sirvio ? 'bien' : undefined);
   }
-  private fabricar(j: Jugador, id: string) {
+  fabricar(j: Jugador, id: string) {
     const q = RECETAS.find((k) => k.id === id);
     if (!q || j.auto >= 0) return;
     const f = falta(q, j.mochila);
@@ -420,7 +450,7 @@ export class Mundo {
   azar = () => this.r();
   suceder(s: Suceso) { this.sucesos.push(s); }
   /** Un auto cerrado no se revisa: hay que abrirlo primero. */
-  private bajoLlave(j: Jugador, id: number) {
+  bajoLlave(j: Jugador, id: number) {
     const s = this.sueltos.has(id) ? undefined : this.ciudad.saqueables[id];
     if (s?.tipo !== 'auto') return false;
     const e = this.ciudad.autos.map((q) => this.autos.get(q.id) ?? q).find((q) => Math.hypot(q.x - s.x, q.z - s.z) < 3.6);
@@ -429,14 +459,14 @@ export class Mundo {
     return true;
   }
   /** La llave de algún auto cerrado de por ahí. */
-  private llaveCerca(x: number, z: number): Cosa | null {
+  llaveCerca(x: number, z: number): Cosa | null {
     const l = this.ciudad.autos.filter((e) => Math.hypot(e.x - x, e.z - z) < 90 && !this.autos.get(e.id)?.puente && (this.autos.get(e.id) ?? comoEsta(e.id)).motor > FUNDIDO);
     return l.length ? { o: 'llaveauto', n: 1, de: l[Math.floor(this.r() * l.length)].id } : null;
   }
   avisar(j: Jugador, texto: string, clase?: 'bien' | 'mal') { this.sucesos.push({ s: 'aviso', texto, para: j.id, clase }); }
 
   /** Hace lugar: no lastima, pero los tira para atrás y corta el mordisco. */
-  private empujar(j: Jugador) {
+  empujar(j: Jugador) {
     if (j.pausaGolpe > 0 || j.auto >= 0) return;
     if (j.aguante < 8) { this.avisar(j, 'Estás sin aire', 'mal'); return; }
     j.pausaGolpe = 0.55; j.aguante -= 8 * (1 - 0.1 * j.saber.niveles.fisico); j.saqueo = j.tarea = null; j.abierto = -1;
@@ -452,7 +482,7 @@ export class Mundo {
     }
   }
   /** Lo manda al piso un rato: ahí no muerde, y se lo puede pisar. */
-  private tirar(z: Zombi) {
+  tirar(z: Zombi) {
     if (z.estado === 'muerto' || z.estado === 'caido') return;
     z.estado = 'caido';
     z.t = 0;
@@ -474,11 +504,11 @@ export class Mundo {
     const a = this.autos.get(id) ?? e;
     return j.auto === id || (j.auto < 0 && hastaElAuto(a, AUTOS[e.modelo], j.x, j.z) <= ALCANCE_AUTO + 0.5 && this.ciudad.seVe(j.x, j.z, a.x, a.z));
   }
-  private anda(a: AutoUsado) {
+  anda(a: AutoUsado) {
     const j = a.quien ? this.jugadores.get(a.quien) : undefined;
     return (a.puente || (!!j && tieneLlave(j.mochila, a.id))) && a.motor > FUNDIDO && a.nafta > 0 && rueda(a);
   }
-  private subir(j: Jugador, id: number) {
+  subir(j: Jugador, id: number) {
     const e = this.ciudad.autos[id];
     if (!e || j.auto >= 0) return;
     if (!this.alcanzaAuto(j, id)) return;
@@ -500,7 +530,7 @@ export class Mundo {
     if (no) this.avisar(j, no, 'mal');
   }
   bajarDelAuto(id: string) { const j = this.jugadores.get(id); if (j) this.bajar(j); }
-  private bajar(j: Jugador) {
+  bajar(j: Jugador) {
     const a = this.autos.get(j.auto);
     j.auto = -1;
     j.tarea = null;
@@ -520,7 +550,7 @@ export class Mundo {
     for (const z of this.zombis) if (z.estado !== 'muerto' && !this.ciudad.entra(z.x, z.z)) Object.assign(z, this.ciudad.libreCerca(z.x, z.z));
     this.sucesos.push({ s: 'puertaAuto', x: a.x, z: a.z });
   }
-  private chocar(j: Jugador, f: number) {
+  chocar(j: Jugador, f: number) {
     if (j.auto < 0 || !finito(f) || j.pausaGolpe > 0) return;
     j.pausaGolpe = 0.5;
     const fuerza = Math.max(0, Math.min(VEL_AUTO, f));
@@ -533,7 +563,7 @@ export class Mundo {
     if (fuerza > GOLPE_FUERTE) j.vida -= (fuerza - GOLPE_FUERTE) * 3;
     if (fuerza > 11 && !j.sangra) { j.sangra = true; this.avisar(j, 'Te cortaste en el choque: estás sangrando', 'mal'); }
   }
-  private cargarNafta(j: Jugador, i: number) {
+  cargarNafta(j: Jugador, i: number) {
     const a = this.autos.get(j.auto)!;
     if (a.nafta > 100 - BIDON / 3) { this.avisar(j, 'El tanque ya está casi lleno'); return; }
     a.nafta = Math.min(100, a.nafta + BIDON);
@@ -541,7 +571,7 @@ export class Mundo {
     this.darle(j, 'bidonvacio');
     this.avisar(j, `Cargaste nafta: ${Math.round(a.nafta)}%`, 'bien');
   }
-  private pasoAuto(a: AutoUsado, dt: number) {
+  pasoAuto(a: AutoUsado, dt: number) {
     for (const [id, t] of a.tocados) if (t > dt) a.tocados.set(id, t - dt); else a.tocados.delete(id);
     if (a.alarma > 0) {
       const antes = a.alarma;
@@ -584,12 +614,12 @@ export class Mundo {
     }
   }
   /** A cuánto está un zombi de poder morder. Al que va en auto lo alcanza por la ventanilla. */
-  private aMano(z: Zombi, j: Jugador) {
+  aMano(z: Zombi, j: Jugador) {
     const a = this.autos.get(j.auto);
     return a ? hastaElAuto(a, AUTOS[this.ciudad.autos[a.id].modelo], z.x, z.z) + 0.7 : Math.hypot(j.x - z.x, j.z - z.z);
   }
 
-  private golpear(j: Jugador) {
+  golpear(j: Jugador) {
     if (j.pausaGolpe > 0) return;
     const c = j.mochila[j.arma], a = (c && objeto(c.o).arma) || PUNOS;
     if (j.aguante < a.cansa) { this.avisar(j, 'Estás sin aire', 'mal'); return; }
@@ -610,8 +640,9 @@ export class Mundo {
       this.quitarDeMochila(j, j.arma); j.arma = j.mochila.findIndex((q) => objeto(q.o).arma);
     }
   }
-  private morir(z: Zombi, j: Jugador) {
+  morir(z: Zombi, j: Jugador) {
     z.estado = 'muerto'; z.t = 0; j.matados++;
+    for (const [, s] of this.listaSistemas) s.muere?.(z, j);
     this.ganar(j, j.auto >= 0 ? DA.atropellar : DA.matar);
     const cosas = encimaDe(z.modelo, z.id, this.r), llave = this.r() < 0.14 ? this.llaveCerca(z.x, z.z) : null;
     if (llave) cosas.push(llave);
@@ -623,11 +654,13 @@ export class Mundo {
       if (p.tipo === 'matar' && (!p.lugar || this.enLugar(z, p.lugar, p.radio ?? 40))) m.cuenta++;
     }
   }
-  private revivir(j: Jugador) {
+  revivir(j: Jugador) {
     Object.assign(j, this.puntoDeSalida(j.salida), { vida: 100, hambre: 70, sed: 70, aguante: 100, sangra: false, muerto: false, abierto: -1, saqueo: null, anim: 'quieto', arma: -1, mochila: [], ...nuevoCuerpo() });
+    j.llevado = undefined;
+    for (const [, s] of this.listaSistemas) s.nace?.(j);
     this.sucesos.push({ s: 'aviso', texto: `${j.nombre} vuelve a empezar` });
   }
-  private zona(x: number, z: number) { return `${Math.floor(x / 60)},${Math.floor(z / 60)}`; }
+  zona(x: number, z: number) { return `${Math.floor(x / 60)},${Math.floor(z / 60)}`; }
   ruido(x: number, z: number, radio: number) {
     for (const q of this.zombis) if (q.estado !== 'muerto' && !q.blanco && Math.hypot(q.x - x, q.z - z) < radio) q.destino = { x: x + entre(this.r, -2, 2), z: z + entre(this.r, -2, 2) };
   }
@@ -640,6 +673,7 @@ export class Mundo {
     for (const [k, v] of this.limpieza) { const n = v - dt * 0.0012; if (n <= 0) this.limpieza.delete(k); else this.limpieza.set(k, n); }
     for (const j of this.jugadores.values()) if (!j.muerto) this.pasoJugador(j, dt);
     for (const a of this.autos.values()) this.pasoAuto(a, dt);
+    for (const [, s] of this.listaSistemas) s.paso?.(dt);
     this.poblar(dt);
     for (const z of this.zombis) this.pasoZombi(z, dt);
     this.separar();
@@ -648,7 +682,7 @@ export class Mundo {
     this.pasoMisiones(dt, amanecio);
   }
   /** Con muchos cuerpos en el piso se van primero los más lejanos y viejos, menos el que alguien está revisando: cada uno pesa como un zombi parado. */
-  private juntarCuerpos() {
+  juntarCuerpos() {
     const cuerpos = this.zombis.filter((z) => z.estado === 'muerto');
     if (cuerpos.length <= CUERPOS) return;
     const revisan = new Set([...this.jugadores.values()].flatMap((j) => [j.abierto, j.saqueo?.id ?? -1]).filter((id) => id >= 0));
@@ -656,14 +690,15 @@ export class Mundo {
     const sobran = cuerpos.filter((z) => !revisan.has(z.cuerpo)).sort((a, b) => lejos(b) - lejos(a));
     for (const z of sobran.slice(0, cuerpos.length - CUERPOS)) this.sacarZombi(this.zombis.indexOf(z));
   }
-  private sacarZombi(i: number) {
+  sacarZombi(i: number) {
     const [z] = this.zombis.splice(i, 1);
     this.sueltos.delete(z.cuerpo);
   }
-  private pasoJugador(j: Jugador, dt: number) {
+  pasoJugador(j: Jugador, dt: number) {
     j.pausaGolpe = Math.max(0, j.pausaGolpe - dt); j.vistoEn = Math.max(0, j.vistoEn - dt);
     const corre = j.anim === 'correr', hambre = j.hambre, sed = j.sed;
     j.gracia = Math.max(0, (j.gracia ?? 0) - dt);
+    if (j.llevado && (j.llevado.falta -= dt) <= 0) j.llevado = undefined;
     j.hambre = Math.max(0, j.hambre - dt * (corre ? 0.17 : 0.1)); j.sed = Math.max(0, j.sed - dt * (corre ? 0.24 : 0.13));
     const fisico = 0.1 * j.saber.niveles.fisico, mal = j.salud.fiebre > 35 ? 1.35 : 1;
     j.aguante = Math.max(0, Math.min(100, j.aguante + dt * (corre ? -7 * (1 - fisico) * mal : ((j.anim === 'caminar' ? 7 : 12) * (1 + fisico)) / mal) * (corre || j.sed > 15 ? 1 : 0.5)));
@@ -691,8 +726,9 @@ export class Mundo {
     }
     if (j.vida <= 0 || j.salud.fiebre >= 100) this.caer(j);
   }
-  private caer(j: Jugador) {
+  caer(j: Jugador) {
     this.bajar(j);
+    for (const [, s] of this.listaSistemas) s.cae?.(j);
     const infectado = j.salud.infectado;
     j.vida = 0; j.muerto = true; j.anim = 'quieto'; j.saqueo = null; j.abierto = -1; this.soltarBolso(j);
     this.sucesos.push({ s: 'aviso', texto: infectado ? `${j.nombre} murió infectado… y se levanta` : `${j.nombre} no aguantó`, clase: 'mal' });
@@ -704,7 +740,7 @@ export class Mundo {
   }
 
   /** Mantiene zombis alrededor de cada jugador; los de lejos se guardan. De noche hay más. */
-  private poblar(dt: number) {
+  poblar(dt: number) {
     if ((this.tSpawn -= dt) > 0) return; this.tSpawn = 0.35;
     const vivos = [...this.jugadores.values()].filter((j) => !j.muerto); if (!vivos.length) return;
     for (let i = this.zombis.length - 1; i >= 0; i--) { const z = this.zombis[i]; if (vivos.every((j) => Math.hypot(j.x - z.x, j.z - z.z) > 95)) this.sacarZombi(i); }
@@ -728,14 +764,14 @@ export class Mundo {
     const q: Zombi = { id: this.sigZombi++, modelo, x, z, r, vida, vidaMax: vida, alerta: 0, busca: 0, estado: 'quieto', corre, vel: corre ? entre(this.r, 3, 3.7) : entre(this.r, 0.95, 1.55), blanco: null, destino: null, pausa: entre(this.r, 0, 4), mordio: false, t: 0, empuje: { x: 0, z: 0 }, rodeo: 0, piso: 0, cuerpo: -1 };
     this.zombis.push(q); return q;
   }
-  private percibe(z: Zombi, j: Jugador) {
+  percibe(z: Zombi, j: Jugador) {
     const d = Math.hypot(j.x - z.x, j.z - z.z);
     let vista = 17 - 7 * oscuridad(this.hora) * (j.luz ? 0 : 1); if (j.anim === 'quieto') vista *= 0.8;
     if (d > vista) return false;
     if (d > 3.5 && Math.abs(angulo(Math.atan2(j.x - z.x, j.z - z.z) - z.r)) > 1.25) return false;
     return this.ciudad.seVe(z.x, z.z, j.x, j.z);
   }
-  private pasoZombi(z: Zombi, dt: number) {
+  pasoZombi(z: Zombi, dt: number) {
     z.t += dt; if (z.estado === 'muerto') return;
     if (z.empuje.x || z.empuje.z) {
       this.ciudad.mover(z, z.empuje.x * dt, z.empuje.z * dt); const f = Math.max(0, 1 - dt * 7); z.empuje.x *= f; z.empuje.z *= f;
@@ -798,7 +834,7 @@ export class Mundo {
     if (z.pausa <= 0) { const a = this.r() * 6.28, d = entre(this.r, 3, 14); z.destino = { x: z.x + Math.cos(a) * d, z: z.z + Math.sin(a) * d }; }
   }
   /** Un zombi alcanzó a alguien: golpe, rasguño o mordida. Devuelve false si lo frenó el vidrio del auto. */
-  private agarrar(z: Zombi, j: Jugador) {
+  agarrar(z: Zombi, j: Jugador) {
     const a = this.autos.get(j.auto);
     if (a && !a.vidrioRoto) {
       this.sucesos.push({ s: 'puerta', x: z.x, z: z.z, que: 'golpe' });
@@ -822,11 +858,11 @@ export class Mundo {
     if (que === 'mordida' || this.r() < 0.4) { if (!j.sangra) this.avisar(j, 'Estás sangrando: usá una venda', 'mal'); j.sangra = true; }
     return true;
   }
-  private andar(z: Zombi, dx: number, dz: number, vel: number, dt: number) {
+  andar(z: Zombi, dx: number, dz: number, vel: number, dt: number) {
     const d = Math.hypot(dx, dz) || 1, meta = Math.atan2(dx, dz); z.r += angulo(meta - z.r) * Math.min(1, dt * 7);
     this.ciudad.mover(z, (dx / d) * vel * dt, (dz / d) * vel * dt);
   }
-  private separar() {
+  separar() {
     const l = this.zombis.filter((z) => z.estado !== 'muerto');
     for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) {
       const a = l[i], b = l[k], dx = b.x - a.x, dz = b.z - a.z; if (Math.abs(dx) > 0.7 || Math.abs(dz) > 0.7) continue;
@@ -834,16 +870,16 @@ export class Mundo {
       this.ciudad.mover(a, (-dx / d) * e, (-dz / d) * e); this.ciudad.mover(b, (dx / d) * e, (dz / d) * e);
     }
   }
-  private ruta(j: Jugador) {
+  ruta(j: Jugador) {
     let r = this.rutas.get(j.id);
     if (!r) this.rutas.set(j.id, (r = new Ruta(this.ciudad)));
     r.actualizar(j.x, j.z, this.dia * 24 * SEGUNDOS_POR_HORA + this.hora * SEGUNDOS_POR_HORA); return r;
   }
 
   // ---------- misiones
-  private enLugar(p: { x: number; z: number }, l: IdLugar, radio: number) { return Math.hypot(p.x - this.lugares[l].x, p.z - this.lugares[l].z) < radio; }
-  private activas() { return this.misiones.filter((m) => { if (m.hecha) return false; const q = MISIONES.find((k) => k.id === m.id)!.requiere; return !q || this.misiones.find((k) => k.id === q)!.hecha; }); }
-  private pasoMisiones(dt: number, amanecio: boolean) {
+  enLugar(p: { x: number; z: number }, l: IdLugar, radio: number) { return Math.hypot(p.x - this.lugares[l].x, p.z - this.lugares[l].z) < radio; }
+  activas() { return this.misiones.filter((m) => { if (m.hecha) return false; const q = MISIONES.find((k) => k.id === m.id)!.requiere; return !q || this.misiones.find((k) => k.id === q)!.hecha; }); }
+  pasoMisiones(dt: number, amanecio: boolean) {
     const vivos = [...this.jugadores.values()].filter((j) => !j.muerto); if (!vivos.length) return;
     for (const m of this.activas()) {
       const def = MISIONES.find((q) => q.id === m.id)!, p = def.pasos[m.paso]; let listo = false;
@@ -880,7 +916,8 @@ export class Mundo {
       jugadores: [...this.jugadores.values()].map((q) => ({ id: q.id, n: q.nombre, m: q.modelo, x: redondo(q.x), z: redondo(q.z), r: redondo(q.r), a: q.saqueo || (q.tarea && q.auto < 0) ? 'saquear' : q.anim, l: q.luz, v: Math.round(q.vida), muerto: q.muerto, arma: q.mochila[q.arma]?.o ?? null, k: q.matados, auto: q.auto, w: dePies(q.ropa) })),
       autos: [...this.autos.values()].map((a) => [a.id, redondo(a.x), redondo(a.z), redondo(a.r), redondo(a.vel), a.quien ?? '', Math.ceil(a.nafta), ...empacar(a, this.anda(a))]),
       zombis: this.zombis.filter((z) => !j || Math.hypot(z.x - j.x, z.z - j.z) < 90).map((z) => [z.id, z.modelo, redondo(z.x), redondo(z.z), redondo(z.r), ESTADOS.indexOf(z.estado)]),
-      sucesos: sucesos.filter((s) => !(s.s === 'aviso' && s.para && s.para !== para)),
+      sucesos: sucesos.filter((s) => !('para' in s && s.para && s.para !== para)),
+      extra: Object.fromEntries(this.listaSistemas.filter(([, s]) => s.foto).map(([n, s]) => [n, s.foto!(j)])),
       misiones: this.misiones.map((m) => ({ ...m, cuenta: Math.floor(m.cuenta) })),
       vacios: [...this.contenidos].filter(([, c]) => !c.length).map(([id]) => id),
       puertas: this.ciudad.puertasMovidas(),

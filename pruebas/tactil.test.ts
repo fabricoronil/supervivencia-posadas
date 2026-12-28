@@ -1,10 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTROLES, masCercano, palanca, RADIO } from '../src/pantallas/controles';
 
 describe('jugar en el celular', () => {
   it('todo lo que se hace con una tecla se puede hacer también con los dedos', () => {
-    const codigo = ['principal', 'pantallas/rapido'].map((f) => readFileSync(`src/${f}.ts`, 'utf8')).join('\n').replace(/(Digit\d)(?=:)/g, "'$1'");
+    const codigo = ['principal', 'pantallas/rapido', ...readdirSync('src/vistas').filter((f) => f.endsWith('.ts')).map((f) => `vistas/${f.slice(0, -3)}`)].map((f) => readFileSync(`src/${f}.ts`, 'utf8')).join('\n').replace(/(Digit\d)(?=:)/g, "'$1'");
     const usadas = new Set([...codigo.matchAll(/'((?:Key|Digit|Arrow|Shift|Control|Alt|Numpad)\w+|F\d+|Space|Tab|Escape|Enter)'/g)].map((q) => q[1]));
     expect(usadas.size).toBeGreaterThan(10);
     const anotadas = new Set(CONTROLES.flatMap((c) => c.teclas));

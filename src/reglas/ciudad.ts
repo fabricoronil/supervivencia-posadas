@@ -2,7 +2,7 @@
 import { AUTOS, PINTURAS_POR_MODELO, type AutoEstacionado } from './autos';
 import { crearAzar, entre } from './azar';
 import { Paseos } from './lugares';
-import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Puerta } from './interiores';
+import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Puerta, type Ventana } from './interiores';
 
 export interface MapaCrudo {
   limites: [number, number, number, number];
@@ -39,6 +39,7 @@ export class Ciudad {
   /** Casas y edificios a los que se puede entrar, y todas sus puertas (ver interiores.ts). */
   readonly interiores: Interior[] = [];
   readonly puertas: Puerta[] = [];
+  readonly ventanas: Ventana[] = [];
   private estados: number[] = [];
   private movidas = new Set<number>();
   private cercanas = new Map<string, { casas: Set<number>; puertas: number[] }>();

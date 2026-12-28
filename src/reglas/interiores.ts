@@ -14,11 +14,13 @@ export interface Caja { cx: number; cz: number; ux: number; uz: number; largo: n
 export interface Cuarto { u0: number; u1: number; v0: number; v1: number; uso: Uso; /** contorno en el mapa */ p: number[] }
 /** (ux, uz) va a lo largo de la pared y (nx, nz) hacia afuera. */
 export interface Puerta { id: number; casa: number; x: number; z: number; ux: number; uz: number; nx: number; nz: number; calle: boolean; celdas: number[]; cerrada: boolean }
+/** Una ventana de la pared de afuera. Mismos rumbos que una puerta; `celdas` es lo que ocupa en la grilla. `cerrada`: cómo está al empezar. */
+export interface Ventana { id: number; casa: number; x: number; z: number; ux: number; uz: number; nx: number; nz: number; ancho: number; celdas: number[]; cerrada: boolean }
 /** r: hacia dónde mira · w ancho · f fondo · e número para sortear detalles */
 export interface Mueble { t: TipoMueble; x: number; z: number; r: number; w: number; f: number; e: number }
 /** tipo: qué se encuentra ahí. null: le toca a un comercio del mapa. */
 export interface Escondite { tipo: string | null; x: number; z: number }
-export interface Interior { id: number; edificio: number; clase: Clase; rubro: string; caja: Caja; p: number[]; cuartos: Cuarto[]; /** paredes de adentro, de punta a punta */ tabiques: [ax: number, az: number, bx: number, bz: number][]; puertas: number[]; muebles: Mueble[]; escondites: Escondite[] }
+export interface Interior { id: number; edificio: number; clase: Clase; rubro: string; caja: Caja; p: number[]; cuartos: Cuarto[]; /** paredes de adentro, de punta a punta */ tabiques: [ax: number, az: number, bx: number, bz: number][]; puertas: number[]; /** números de Ciudad.ventanas */ ventanas: number[]; muebles: Mueble[]; escondites: Escondite[] }
 export const CERRADA = 0, ABIERTA = 1, ROTA = 2;
 export const VANO = 1.3;                         // ancho de las puertas
 const PASA = 0.82, MURO = 0.5, TABIQUE = 0.27;   // en la grilla: medio vano, pared de afuera y media pared de adentro
@@ -321,7 +323,7 @@ function armar(c: Ciudad, e: Edificio, k: number, clase: Clase, rubro: string) {
       if (c.en(q.x, q.z) & DENTRO && Math.hypot(q.x - x, q.z - z) < 1.2) escondites.push({ tipo: m.guarda === 'comercio' ? null : m.guarda, ...q });
     }
     c.interiores.push({
-      id: casa, edificio: k, clase, rubro, caja, p: e.p, puertas, escondites,
+      id: casa, edificio: k, clase, rubro, caja, p: e.p, puertas, ventanas: [], escondites,
       tabiques: plano.tabiques.map((t) => (t.eje ? [...afuera(caja, t.desde, t.en), ...afuera(caja, t.hasta, t.en)] : [...afuera(caja, t.en, t.desde), ...afuera(caja, t.en, t.hasta)])),
       cuartos: lotes.map((q, i) => { const s = recortar(p, q), w: number[] = []; for (let n = 0; n < s.length; n += 2) w.push(...afuera(caja, s[n], s[n + 1])); return { ...q, uso: usos[i], p: w }; }),
       muebles: puestos.map((m) => { const [x, z] = afuera(caja, m.u, m.v), [ax, az] = afuera(caja, m.u + m.mu, m.v + m.mv); return { t: m.t, x, z, r: Math.atan2(ax - x, az - z), w: m.w, f: m.f, e: m.e }; }),

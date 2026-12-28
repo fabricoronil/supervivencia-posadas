@@ -95,7 +95,7 @@ class PartidaServidor implements Partida {
   }
   recibir(f: FotoCorta) {
     this.senal = performance.now();
-    this.foto = { ...this.foto, ...f };
+    this.foto = { ...this.foto, ...f, extra: { ...this.foto.extra, ...f.extra } };
     this.alFoto(this.foto);
   }
   cortar(motivo: string) {

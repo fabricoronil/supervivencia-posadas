@@ -43,6 +43,8 @@ import { CERRADA, type Puerta } from './reglas/interiores';
 import { BOTIN } from './reglas/objetos';
 import { Campo } from './reglas/campo';
 import { enVision } from './reglas/vision';
+import { Acciones, type Accion } from './pantallas/acciones';
+import { crearVistas, type Contexto } from './vistas';
 import './pantallas/tablet.css';   // último: ajusta lo de los demás
 
 for (const c of document.querySelectorAll('.teclas')) for (const [t, q] of TECLAS) { const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t; s.textContent = q; c.append(b, s); }
@@ -107,6 +109,20 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const tactil = new Tactil(acercar, (dx, dy) => escena.girar(dx * 1.6, dy * 1.6), () => { escena.distanciaMeta = camaraGuardada(); }); addEventListener('pointerup', () => sonido.despertar());
   const entrada = new Entrada(escena, ciudad); let entro = true;   // entro: ya se mostró el comienzo de esta partida
   const campo = new Campo(ciudad);   // hasta dónde ve el personaje en cada rumbo
+  const acciones = new Acciones(() => tactil.activo);
+  const contexto: Contexto = {
+    ciudad, escena, ciudad3d, horda, gente, autos, sangre, sonido, hud, yo,
+    get partida() { return partida; },
+    get foto() { return foto; },
+    get jugando() { return jugando(); },
+    get auto() { return manejo.id; },
+    get tactil() { return tactil.activo; },
+    orden: (o) => partida?.orden(o),
+    hacer: (s, que, id = 0, v = 0) => partida?.orden({ o: 'hacer', s, que, id, v }),
+    vol: (x, z) => vol(x, z),
+    lado: (x, z) => lado(x, z),
+  };
+  const vistas = crearVistas(contexto), listaVistas = Object.values(vistas);
   const golpes = new Golpes(); let golpePedido = 0, todoDe = -1;   // golpePedido: hasta cuándo vale un clic hecho justo antes de poder pegar
   const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
 
@@ -122,6 +138,8 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const terminar = () => {
     continuar.soltar();
     entrada.cortar();
+    acciones.actualizar([], true);
+    for (const v of listaVistas) v.terminar?.();
     manejo.terminar(); taller.cerrar(); tablones.recibir([]); charla.terminar();
     partida?.cerrar(); partida = null; foto = null; for (const id of [...horda.vivos.keys()]) horda.quitar(id); for (const id of [...gente.vivos.keys()]) gente.quitar(id); for (const e of etiquetas.values()) e.remove(); etiquetas.clear(); golpes.limpiar();
     for (const i of ['hud', 'pausa', 'muerte', 'donde']) $(i).hidden = true; $('menu').hidden = false; avisoMenu(''); teclas.clear();
@@ -156,9 +174,11 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const jugando = () => !!partida && !entrada.activa && !pausado() && !!foto?.yo && !gente.vivos.get(partida.yo)?.muerto;
   addEventListener('keydown', (e) => {
     if (!partida || (e.target as HTMLElement).tagName === 'INPUT') return; if (['Tab', 'Space'].includes(e.code)) e.preventDefault(); if (e.repeat) return; teclas.add(e.code);
-    if (e.code === 'Escape') { if (taller.abierto) taller.cerrar(); else if (hud.mapaAbierto) { hud.mapaAbierto = false; $('mapa').hidden = true; } else if (foto?.yo?.abierto || hud.mochilaAbierta) { hud.mochilaAbierta = false; partida.orden({ o: 'cerrar' }); } else $('pausa').hidden = !$('pausa').hidden; }
+    if (e.code === 'Escape') { if (acciones.abierta) acciones.cerrar(); else if (taller.abierto) taller.cerrar(); else if (hud.mapaAbierto) { hud.mapaAbierto = false; $('mapa').hidden = true; } else if (foto?.yo?.abierto || hud.mochilaAbierta) { hud.mochilaAbierta = false; partida.orden({ o: 'cerrar' }); } else $('pausa').hidden = !$('pausa').hidden; }
     if (e.code === 'Enter' && !pausado()) { e.preventDefault(); charla.abrir(); return; }
     if (!jugando()) return;
+    if (e.code === 'KeyT') { acciones.alternar(); return; }
+    if (acciones.tecla(e.code) || listaVistas.some((v) => v.tecla?.(e.code, true))) return;
     const rapida = ordenRapida(e.code); if (rapida) { partida.orden(rapida); sonido.revisar(); }
     if (e.code === 'KeyR') empujar();
     if (e.key === '+' || e.key === '-') acercar(e.key === '+' ? 1 / 1.2 : 1.2);
@@ -166,9 +186,9 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     if (e.code === 'KeyV') { if (manejo.id < 0) taller.siEstaCerrado(foto!); manejo.subirOBajar(); }
     if (e.code === 'KeyG') taller.alternar();
     if (e.code === 'KeyQ') escena.giroMeta -= Math.PI / 4; if (e.code === 'KeyC') escena.giroMeta += Math.PI / 4;
-    if (e.code === 'KeyE') { const ab = foto?.yo?.abierto; if (ab) { partida.orden(todoDe === ab.id ? { o: 'cerrar' } : { o: 'tomarTodo', id: ab.id }); todoDe = ab.id; sonido.revisar(); } else if (puerta) partida.orden({ o: 'puerta', id: puerta.id }); else if (cercano) { todoDe = -1; partida.orden({ o: 'saquear', id: cercano.id }); sonido.revisar(); } }
+    if (e.code === 'KeyE') { const ab = foto?.yo?.abierto; if (ab) { partida.orden(todoDe === ab.id ? { o: 'cerrar' } : { o: 'tomarTodo', id: ab.id }); todoDe = ab.id; sonido.revisar(); } else if (!foto?.yo?.saqueo) { acciones.principal?.hacer(); acciones.cerrar(); } }
   });
-  addEventListener('keyup', (e) => { teclas.delete(e.code); }); addEventListener('blur', () => { teclas.clear(); raton.abajo = false; });
+  addEventListener('keyup', (e) => { teclas.delete(e.code); for (const v of listaVistas) v.tecla?.(e.code, false); }); addEventListener('blur', () => { for (const c of teclas) for (const v of listaVistas) v.tecla?.(c, false); teclas.clear(); raton.abajo = false; });
   const L = $('lienzo'), camara = new Camara(L, (dx, dy) => { if (partida) escena.girar(dx, dy); }, acercar); L.tabIndex = 0; addEventListener('pointermove', (e) => { if (e.target !== L || camara.girando) return; raton.x = e.clientX; raton.y = e.clientY; raton.movido = true; }); L.addEventListener('pointerdown', (e) => { if (e.button === 0) { raton.abajo = true; golpePedido = t + 0.35; } }); addEventListener('pointerup', () => { raton.abajo = false; });
   // si el navegador se come el aviso de que se soltó (un arrastre, un gesto, Cmd), que no quede pegando solo
   addEventListener('pointercancel', () => { raton.abajo = false; });
@@ -194,6 +214,8 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   let deAcuerdo = 0;   // la última vez que el anfitrión y esta pantalla coincidieron en dónde estoy
   const suceso = (s: Suceso) => {
     manejo.suceso(s, partida?.yo ?? '', vol);
+    if (s.s === 'sis') { vistas[s.de]?.suceso?.(s); return; }
+    if (s.s === 'llevar') { yo.x = s.x; yo.z = s.z; if (s.r !== undefined) yo.r = s.r; deAcuerdo = performance.now(); return; }
     if (s.s === 'sangre') { sangre.salpicar(s.x, s.z, s.r, s.fuerte); sonido.impacto(vol(s.x, s.z), s.fuerte, lado(s.x, s.z), s.id); const mio = s.de === partida?.yo; escena.temblar(mio ? (s.fuerte ? 0.26 : 0.16) : 0.05); horda.vivos.get(s.id)?.sacudir(); if (mio) golpes.pego(s); } else if (s.s === 'empujon') { horda.vivos.get(s.id)?.sacudir(); const z = horda.vivos.get(s.id); if (z) sonido.impacto(0.45 * vol(z.x, z.z), false, lado(z.x, z.z), s.id); } else if (s.s === 'muerte') { sangre.charco(s.x, s.z); sonido.muerte(vol(s.x, s.z), lado(s.x, s.z), s.id); }
     else if (s.s === 'golpe') { if (s.id !== partida?.yo) gente.vivos.get(s.id)?.golpe(); } else if (s.s === 'mordida') { sangre.salpicar(s.x, s.z, Math.random() * 6.28, false); if (s.id === partida?.yo) { dolor = 1; golpes.mordieron(s.r); escena.temblar(0.45); sonido.mordida(); } else quejarse(s.id, vol(s.x, s.z), lado(s.x, s.z)); }
     else if (s.s === 'cae') sonido.caida(vol(s.x, s.z));
@@ -217,21 +239,13 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       let e = etiquetas.get(j.id); if (!e) { e = document.createElement('div'); $('nombres').append(e); etiquetas.set(j.id, e); } e.textContent = j.muerto ? `${j.n} ✝` : j.n;
     }
     tablones.recibir(f.tapias);
+    for (const [n, v] of Object.entries(vistas)) v.recibir?.(f.extra[n], f);
     manejo.recibir(f, partida.yo, yo, partida instanceof PartidaLocal);
     const zs = new Set<number>(); for (const [id, m, x, z, r, e] of f.zombis) { zs.add(id); const q = horda.vivos.get(id) ?? horda.crear(id, m, x, z); q.mx = x; q.mz = z; q.mr = r; q.estado(e, tHorda); }
     for (const id of [...horda.vivos.keys()]) if (!zs.has(id)) horda.quitar(id); for (const s of f.sucesos) suceso(s);
     const muerto = !!mio?.muerto; if ($('muerte').hidden === muerto) { $('muerte').hidden = !muerto; if (muerto) $('muerte-cuento').textContent = `Llegaste al día ${f.dia} y te sacaste ${mio!.k} zombis de encima. Tus cosas quedaron donde caíste.`; }
   }
   let tHorda = 0, conteo = 0;
-
-  const cartelPuerta = (a: HTMLElement, cerrada: boolean) => {
-    const tecla = tactil.activo ? 'puerta' : 'E', dice = foto?.tapias.some(([t]) => t === puerta!.id) ? 'Sacar las tablas' : `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`;
-    if (a.dataset.f === tecla + dice) return;
-    a.dataset.f = tecla + dice;
-    const b = document.createElement('b');
-    b.innerHTML = icono(tecla) || tecla;
-    a.replaceChildren(b, `  ${dice}`);
-  };
 
   // ---------- cada cuadro
   const cuadro = () => {
@@ -244,8 +258,9 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
         manejo.avanzar(dt, { pedal: si('KeyW', 'ArrowUp') - si('KeyS', 'ArrowDown'), volante: si('KeyD', 'ArrowRight') - si('KeyA', 'ArrowLeft') + (va ? tactil.la : 0), freno: !!si('Space') }, foto, partida.yo, yo);
       } else if (jugando() && p) {
         const ad = +(teclas.has('KeyW') || teclas.has('ArrowUp')) - +(teclas.has('KeyS') || teclas.has('ArrowDown')) + tactil.ad, la = +(teclas.has('KeyD') || teclas.has('ArrowRight')) - +(teclas.has('KeyA') || teclas.has('ArrowLeft')) + tactil.la, g = escena.giro;
-        if (ad || la) {
-          const l = Math.hypot(ad, la), dx = (Math.sin(g) * ad + Math.cos(g) * la) / l, dz = (Math.cos(g) * ad - Math.sin(g) * la) / l, corre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || tactil.corre) && foto.yo!.aguante > 3, golpea = t < golpeHasta, v = (corre ? VEL_CORRER : VEL_CAMINAR) * (golpea ? 0.35 : 1);
+        const camina = listaVistas.reduce((k, v) => Math.min(k, v.paso?.() ?? 1), 1);
+        if ((ad || la) && camina > 0) {
+          const l = Math.hypot(ad, la), dx = (Math.sin(g) * ad + Math.cos(g) * la) / l, dz = (Math.cos(g) * ad - Math.sin(g) * la) / l, corre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || tactil.corre) && foto.yo!.aguante > 3, golpea = t < golpeHasta, v = (corre ? VEL_CORRER : VEL_CAMINAR) * (golpea ? 0.35 : 1) * camina;
           ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre, adentro ? 'madera' : ciudad.en(yo.x, yo.z) & VERDE && !(ciudad.en(yo.x, yo.z) & CALLE) ? 'tierra' : 'duro'); if (foto.yo!.sangra) sangre.mancha(yo.x, yo.z, 0.12 + Math.random() * 0.12); }
         }
         if ((raton.abajo || golpePedido > t || teclas.has('Space') || tactil.golpea) && t > golpeHasta + 0.12 && (!foto.yo!.saqueo || tactil.golpea)) { const conRaton = raton.abajo || golpePedido > t; golpePedido = 0; if (tactil.golpea) yo.r = tactil.golpear(yo, escena.giro, [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled())) ?? yo.r; else if (conRaton) yo.r = apuntar(); golpeHasta = t + 0.6; partida.orden({ o: 'golpe', r: yo.r }); if (foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
@@ -260,8 +275,31 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando() && manejo.id < 0) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: b.c ? 'cuerpo' : 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
       // lo que está del otro lado de una pared no se alcanza; si la puerta está más cerca que lo demás, la tecla es para la puerta
       if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.seVe(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
-      puerta = jugando() && manejo.id < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, Math.min(1.9, dm)) : null; if (puerta) cercano = null;
-      const a = $('accion'), sq = foto.yo?.saqueo; a.hidden = !!foto.yo?.abierto || !(cercano || sq || puerta); if (puerta && !a.hidden) cartelPuerta(a, ciudad.estadoPuerta(puerta.id) === CERRADA); else if (!a.hidden) { const tx = sq ? 'Revisando…' : tactil.activo ? 'mano' : 'E'; if (a.dataset.f !== tx + cercano?.id) { a.dataset.f = tx + cercano?.id; a.replaceChildren(); const b = document.createElement('b'); b.innerHTML = icono(tx) || tx; a.append(b); if (!sq) a.append(`  Revisar: ${BOTIN[cercano!.tipo].nombre}`); else a.append(document.createElement('u')); } const u = a.querySelector('u'); if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / 1.6) * 100}%`; }
+      puerta = jugando() && manejo.id < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
+      const puedo = jugando() && manejo.id < 0 && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
+      if (puedo && puerta) {
+        const { id, x, z } = puerta, cerrada = ciudad.estadoPuerta(id) === CERRADA, tapiada = foto.tapias.some(([k]) => k === id);
+        hay.push({ id: `puerta ${id}`, texto: tapiada ? 'Sacar las tablas' : `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`, icono: 'puerta', d: Math.hypot(x - yo.x, z - yo.z), hacer: () => partida?.orden({ o: 'puerta', id }) });
+      }
+      if (puedo && cercano) {
+        const { id, tipo } = cercano;
+        hay.push({ id: `revisar ${id}`, texto: `Revisar: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
+      }
+      if (puedo) for (const v of listaVistas) hay.push(...(v.acciones?.() ?? []));
+      acciones.actualizar(hay, !puedo);
+      const a = $('accion'), sq = foto.yo?.saqueo, principal = acciones.principal;
+      a.hidden = !!foto.yo?.abierto || !(sq || principal);
+      if (!a.hidden) {
+        const dice = sq ? '' : principal!.texto, tecla = sq ? 'Revisando…' : tactil.activo ? principal!.icono : 'E';
+        if (a.dataset.f !== tecla + dice) {
+          a.dataset.f = tecla + dice;
+          const b = document.createElement('b');
+          b.innerHTML = icono(tecla) || tecla;
+          a.replaceChildren(b, sq ? document.createElement('u') : `  ${dice}`);
+        }
+        const u = a.querySelector('u');
+        if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / 1.6) * 100}%`;
+      }
       // no se ven los zombis que quedan detrás de un edificio ni a la espalda (los caídos sí: no se mueven)
       const caido = !!gente.vivos.get(partida.yo)?.muerto, ciego = (x: number, z: number) => !caido && !enVision(yo.x, yo.z, vision.mira, x, z);
       campo.mirar(yo.x, yo.z); ponerCampo(campo.rayos);
@@ -280,6 +318,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       const conLuz = foto.jugadores.filter((j) => (j.id === partida!.yo ? yo.luz : j.l) && !j.muerto).sort((q, w) => Math.hypot(q.x - yo.x, q.z - yo.z) - Math.hypot(w.x - yo.x, w.z - yo.z)); escena.linternasPara(partida.codigo || partida.servidor ? 3 : 1); escena.linternas.forEach((l, i) => { const j = conLuz[i], q = j && gente.vivos.get(j.id); l.intensity = q ? 9 + 26 * n : 0; if (q) { const r = j.id === partida!.yo ? yo.r : q.mr; const lejos = j.auto >= 0 ? 2.4 : 0.35; l.position.set(q.x + Math.sin(r) * lejos, j.auto >= 0 ? 0.9 : 1.5, q.z + Math.cos(r) * lejos); l.direction.set(Math.sin(r), -0.2, Math.cos(r)); } });
       const boton = $('linterna'), dice = yo.luz ? 'Linterna prendida' : 'Linterna apagada'; if (boton.ariaLabel !== dice) { boton.ariaLabel = boton.title = dice; boton.classList.toggle('prendida', yo.luz); }
       if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, yo.z, escena.giro, yo.r);
+      for (const v of listaVistas) v.cuadro?.(dt);
       manejo.tablero(foto); taller.actualizar(foto, manejo.id >= 0 ? manejo.id : manejo.cerca, manejo.id >= 0); nombres();
     } else if (!partida) { vision.activa = 0; ciudad3d.interiores.animar(dt, null); const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; sonido.cielo(escena.ponerHora(18.7, 0), null, dt); lluvia.poner(null, dt); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
     autos.animar(dt); gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
@@ -304,6 +343,6 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     escena.motor.runRenderLoop(cuadro);
     ocupado(false);
     carga.listo();
-    if (import.meta.env.DEV) Object.assign(window, { juego: { manejo, autos, escena, horda, gente, yo, ciudad, lugares, sangre, partida: () => partida, foto: () => foto, hud, graficos, sonido } });
+    if (import.meta.env.DEV) Object.assign(window, { juego: { manejo, autos, escena, horda, gente, yo, ciudad, lugares, sangre, partida: () => partida, foto: () => foto, hud, graficos, sonido, acciones, vistas } });
   })();
 }).catch((e) => { console.error(e); carga.fallo('No se pudo cargar el juego. Si sigue igual, probá con Chrome actualizado.'); });
