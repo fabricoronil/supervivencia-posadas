@@ -96,6 +96,8 @@ export interface Foto {
   yo: { vida: number; hambre: number; sed: number; aguante: number; sangra: boolean; mochila: Cosa[]; arma: number; saqueo: { id: number; falta: number } | null; abierto: { id: number; tipo: string; cosas: Cosa[] } | null;
     salud: Salud; saber: Saber; ropa: Puesto; carga: number; tarea: { nombre: string; falta: number; total: number } | null } | null;
 }
+/** Cuántos cuerpos quedan en el piso, como mucho. */
+export const CUERPOS = 30;
 export const ESTADOS: EstadoZombi[] = ['quieto', 'caminar', 'correr', 'morder', 'muerto', 'caido', 'levanta'];
 export const oscuridad = (hora: number) => {
   const suave = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (hora - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -642,7 +644,17 @@ export class Mundo {
     for (const z of this.zombis) this.pasoZombi(z, dt);
     this.separar();
     for (let i = this.zombis.length - 1; i >= 0; i--) if (this.zombis[i].estado === 'muerto' && this.zombis[i].t > 180) this.sacarZombi(i);
+    this.juntarCuerpos();
     this.pasoMisiones(dt, amanecio);
+  }
+  /** Con muchos cuerpos en el piso se van primero los más lejanos y viejos, menos el que alguien está revisando: cada uno pesa como un zombi parado. */
+  private juntarCuerpos() {
+    const cuerpos = this.zombis.filter((z) => z.estado === 'muerto');
+    if (cuerpos.length <= CUERPOS) return;
+    const revisan = new Set([...this.jugadores.values()].flatMap((j) => [j.abierto, j.saqueo?.id ?? -1]).filter((id) => id >= 0));
+    const lejos = (z: Zombi) => Math.min(...[...this.jugadores.values()].map((j) => Math.hypot(j.x - z.x, j.z - z.z))) + z.t * 0.1;
+    const sobran = cuerpos.filter((z) => !revisan.has(z.cuerpo)).sort((a, b) => lejos(b) - lejos(a));
+    for (const z of sobran.slice(0, cuerpos.length - CUERPOS)) this.sacarZombi(this.zombis.indexOf(z));
   }
   private sacarZombi(i: number) {
     const [z] = this.zombis.splice(i, 1);

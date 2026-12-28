@@ -84,9 +84,20 @@ export class Horda {
     const q = new Zombi3D(id, i, m, x, z); this.vivos.set(id, q); return q;
   }
   quitar(id: number) { const z = this.vivos.get(id); if (!z) return; this.e.sombras.removeShadowCaster(z.malla, false); z.malla.dispose(); this.vivos.delete(id); }
-  animar(dt: number) { this.t += dt; for (const m of this.modelos) m.manager.time = this.t; for (const z of this.vivos.values()) z.animar(dt, this.t); }
+  animar(dt: number) {
+    this.t += dt;
+    for (const m of this.modelos) m.manager.time = this.t;
+    for (const z of this.vivos.values()) {
+      if (z.tendido) continue;
+      z.animar(dt, this.t);
+      // ya en el piso no se mueve más y casi no hace sombra: deja de dibujarse por segunda vez
+      if (z.tendido) this.e.sombras.removeShadowCaster(z.malla, false);
+    }
+  }
 }
 export class Zombi3D {
+  /** Muerto y ya quieto en el piso. */
+  tendido = false;
   mx: number; mz: number; mr = 0; private r = 0; private clip = ''; private desde = 0; private largo = 0; private vel = 1; private bucle = true; private clipDe = 0; muerto = false; visto = true; private sacudon = 0; private cayo = 0;
   sacudir() { this.sacudon = 1; }
   constructor(readonly id: number, readonly malla: InstancedMesh, private m: ModeloZombi, public x: number, public z: number) { this.mx = x; this.mz = z; this.malla.rotationQuaternion = new Quaternion(); }
@@ -109,6 +120,7 @@ export class Zombi3D {
     this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05, this.z - Math.cos(this.r) * atras);
     Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? 0 : -s * 0.3, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
     if (!this.bucle && t - this.desde > this.largo - 0.04) { const c = this.clipDe + Math.round(this.largo * FPS * this.vel); (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c - 1, c, 0, 0.0001); this.bucle = true; }
+    this.tendido = this.muerto && this.bucle && this.cayo >= 1 && this.sacudon <= 0 && Math.hypot(this.mx - this.x, this.mz - this.z) < 0.02;
   }
 }
 
