@@ -170,13 +170,14 @@ export class Escena {
   }
   temblar(f: number) { this.temblor = Math.max(this.temblor, f); }
 
-  seguir(x: number, z: number, dt: number, y = 1) {
+  /** `piso`: a qué altura está parado el que se sigue. */
+  seguir(x: number, z: number, dt: number, y = 1, piso = 0) {
     this.giro += (this.giroMeta - this.giro) * Math.min(1, dt * 8); this.distancia += (this.distanciaMeta - this.distancia) * Math.min(1, dt * 8);
     this.temblor *= Math.max(0, 1 - dt * 7); const t = () => (Math.random() - 0.5) * this.temblor;
     const { c, incl } = this.inclinacion(), alto = Math.sin(incl) * this.distancia + 1 - c, lejos = Math.cos(incl) * this.distancia;
-    this.camara.position.set(x - Math.sin(this.giro) * lejos + t(), alto + t(), z - Math.cos(this.giro) * lejos + t());
-    this.camara.setTarget(new Vector3(x, y + (1 - c) * 0.9, z));
-    corte.jugador.set(x, 0, z); corte.camara.copyFrom(this.camara.position); corte.radio = 5 + this.distancia * 0.09; corte.ancho = 1 / this.camara.getProjectionMatrix().m[0]; alturas.avanzar(dt);
+    this.camara.position.set(x - Math.sin(this.giro) * lejos + t(), alto + piso + t(), z - Math.cos(this.giro) * lejos + t());
+    this.camara.setTarget(new Vector3(x, y + piso + (1 - c) * 0.9, z));
+    corte.jugador.set(x, piso, z); corte.camara.copyFrom(this.camara.position); corte.radio = 5 + this.distancia * 0.09; corte.ancho = 1 / this.camara.getProjectionMatrix().m[0]; alturas.avanzar(dt);
     this.revisarCercanas(x, z);
     aire.t += dt; this.volando.animar(dt, x, z);
     // la sombra acompaña, a saltitos, para que no tiemble

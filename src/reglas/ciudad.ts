@@ -3,6 +3,8 @@ import { AUTOS, PINTURAS_POR_MODELO, type AutoEstacionado } from './autos';
 import { crearAzar, entre } from './azar';
 import { Paseos } from './lugares';
 import { ABIERTA, CERRADA, dentroDe, hacerInteriores, type Interior, type Puerta, type Ventana } from './interiores';
+import { CORRIDO, esArriba } from './altura';
+import { hacerPisos, type Escalera } from './pisos';
 
 export interface MapaCrudo {
   limites: [number, number, number, number];
@@ -39,6 +41,9 @@ export class Ciudad {
   /** Casas y edificios a los que se puede entrar, y todas sus puertas (ver interiores.ts). */
   readonly interiores: Interior[] = [];
   readonly puertas: Puerta[] = [];
+  /** Los pisos de arriba y las escaleras que llevan (ver pisos.ts). Los números siguen a los de `interiores`: buscarlos con `casa(id)`. */
+  readonly altos: Interior[] = [];
+  readonly escaleras: Escalera[] = [];
   readonly ventanas: Ventana[] = [];
   private estados: number[] = [];
   private movidas = new Set<number>();
@@ -56,7 +61,7 @@ export class Ciudad {
   constructor(readonly mapa: MapaCrudo, deAPoco = false) {
     [this.x0, this.z0, this.x1, this.z1] = mapa.limites;
     this.ancho = Math.ceil((this.x1 - this.x0) / PASO); this.alto = Math.ceil((this.z1 - this.z0) / PASO);
-    this.celdas = new Uint8Array(this.ancho * this.alto);
+    this.celdas = new Uint8Array(this.ancho * this.alto * 2);   // la segunda mitad es la de los pisos de arriba
     if (!deAPoco) for (const _ of this.armar()) { /* de corrido */ }
   }
   /** Lo mismo que `new Ciudad(mapa)`, en partes. `paso` recibe cuánto va, de 0 a 1. */
@@ -74,7 +79,8 @@ export class Ciudad {
     this.adornar();
     yield 0.1;
     this.marcarAlcanzable();
-    for (const va of hacerInteriores(this)) yield 0.2 + 0.75 * va;
+    for (const va of hacerInteriores(this)) yield 0.2 + 0.6 * va;
+    for (const va of hacerPisos(this)) yield 0.8 + 0.17 * va;
     this.ordenarInteriores();
     this.ubicarSaqueables();
     yield 1;
@@ -82,9 +88,17 @@ export class Ciudad {
 
   /** Lo que hay en un punto. Fuera del mapa todo es sólido. */
   en(x: number, z: number): number {
+    if (esArriba(z)) return this.enAlto(x, z - CORRIDO);
     const i = Math.floor((x - this.x0) / PASO), j = Math.floor((z - this.z0) / PASO);
     if (i < 2 || j < 2 || i >= this.ancho - 2 || j >= this.alto - 2) return SOLIDO;
     return this.celdas[j * this.ancho + i];
+  }
+  /** Arriba solo existe lo que está adentro de una casa: el resto es aire, y no se pisa. */
+  private enAlto(x: number, z: number): number {
+    const i = Math.floor((x - this.x0) / PASO);
+    const j = Math.floor((z - this.z0) / PASO);
+    if (i < 2 || j < 2 || i >= this.ancho - 2 || j >= this.alto - 2) return SOLIDO;
+    return this.celdas[(j + this.alto) * this.ancho + i] || SOLIDO;
   }
   solido(x: number, z: number) { return (this.en(x, z) & SOLIDO) !== 0; }
   entra(x: number, z: number, radio = 0.32) {
@@ -99,9 +113,24 @@ export class Ciudad {
   }
 
   // ---------- casas y puertas
+  /** Una casa o un piso de arriba, por su número. */
+  casa(id: number): Interior { return this.interiores[id] ?? this.altos[id - this.interiores.length]; }
+  /** La escalera que tiene una de sus puntas a menos de `radio`, en el piso en el que se está. */
+  escaleraCerca(x: number, z: number, radio: number): Escalera | null {
+    let mejor: Escalera | null = null;
+    let d = radio;
+    for (const c of this.interioresCerca(x, z, radio + 1)) {
+      const e = c.escalera === undefined ? undefined : this.escaleras[c.escalera];
+      if (!e) continue;
+      const p = c.id === e.arriba ? e.cima : e.pie;
+      const q = Math.hypot(p.x - x, p.z - z);
+      if (q < d) { d = q; mejor = e; }
+    }
+    return mejor;
+  }
   private ordenarInteriores() {
     const de = (x: number, z: number) => { const k = `${Math.floor(x / 20)},${Math.floor(z / 20)}`; let q = this.cercanas.get(k); if (!q) this.cercanas.set(k, (q = { casas: new Set(), puertas: [] })); return q; };
-    for (const c of this.interiores) {
+    for (const c of [...this.interiores, ...this.altos]) {
       const { cx, cz, ux, uz, largo, ancho } = c.caja;
       for (let u = -largo / 2; ; u = Math.min(largo / 2, u + 5)) {
         for (let v = -ancho / 2; ; v = Math.min(ancho / 2, v + 5)) { de(cx + ux * u - uz * v, cz + uz * u + ux * v).casas.add(c.id); if (v >= ancho / 2) break; }
@@ -117,12 +146,12 @@ export class Ciudad {
   /** En qué casa está ese punto, o null si está en la calle. */
   interiorEn(x: number, z: number): Interior | null {
     if (!(this.en(x, z) & DENTRO)) return null;
-    for (const q of this.alrededor(x, z, 5)) for (const c of q.casas) if (dentroDe(this.interiores[c].p, x, z)) return this.interiores[c];
+    for (const q of this.alrededor(x, z, 5)) for (const c of q.casas) if (dentroDe(this.casa(c).p, x, z)) return this.casa(c);
     return null;
   }
   interioresCerca(x: number, z: number, radio: number) {
     const l = new Set<Interior>();
-    for (const q of this.alrededor(x, z, radio)) for (const c of q.casas) l.add(this.interiores[c]);
+    for (const q of this.alrededor(x, z, radio)) for (const c of q.casas) l.add(this.casa(c));
     return l;
   }
   puertasCerca(x: number, z: number, radio: number) {
@@ -163,6 +192,7 @@ export class Ciudad {
   }
   /** ¿Se ve de un punto al otro sin un edificio en el medio? */
   seVe(ax: number, az: number, bx: number, bz: number, mascara = TAPA) {
+    if (esArriba(az) !== esArriba(bz)) return false;
     const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.3);   // las paredes de adentro son finas
     for (let i = 1; i < n; i++) if (this.en(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n) & mascara) return false;
     return true;
@@ -190,7 +220,7 @@ export class Ciudad {
     let ci = Math.floor(-this.x0 / PASO), cj = Math.floor(-this.z0 / PASO);
     const libre = (i: number, j: number) => this.entra(this.x0 + (i + 0.5) * PASO, this.z0 + (j + 0.5) * PASO);
     while (!libre(ci, cj)) ci++;
-    const cola = new Int32Array(this.celdas.length); let ini = 0, fin = 0;
+    const cola = new Int32Array(this.ancho * this.alto); let ini = 0, fin = 0;
     cola[fin++] = cj * this.ancho + ci; this.celdas[cola[0]] |= LLEGA;
     while (ini < fin) {
       const c = cola[ini++], i = c % this.ancho, j = (c - i) / this.ancho;
@@ -403,6 +433,6 @@ export class Ciudad {
       l.saqueable = s;
       l.inicio = s && { x: s.x, z: s.z };
     }
-    for (const c of this.interiores) for (const q of c.escondites) if (q.tipo) adentro(q.tipo, q);
+    for (const c of [...this.interiores, ...this.altos]) for (const q of c.escondites) if (q.tipo) adentro(q.tipo, q);
   }
 }

@@ -1,3 +1,4 @@
+import { aTierra } from '../reglas/altura';
 import type { Ciudad } from '../reglas/ciudad';
 import { LUGARES, metaDe, MISIONES, type Avance, type IdLugar } from '../reglas/misiones';
 import type { Foto, Orden } from '../reglas/mundo';
@@ -150,8 +151,8 @@ export class Hud {
     c.replaceChildren(...activas.map((a) => { const m = MISIONES.find((q) => q.id === a.id)!, p = m.pasos[a.paso], art = nuevo('article', a.id === this.sigo ? 'sigo' : ''), t = nuevo('p', '', p.texto), meta = metaDe(p); if (meta > 1) t.prepend(nuevo('span', 'cuanto', `${a.cuenta}/${meta}${p.tipo === 'aguantar' ? ' s' : ''}`)); art.append(nuevo('h3', '', m.nombre)); if (a.id === this.sigo) art.append(nuevo('p', 'cuento', m.cuento)); art.append(t); art.onclick = () => { this.sigo = a.id; this.firmaM = ''; }; return art; }));
   }
   private mapas(f: Foto, yoId: string, yo: { x: number; z: number; giro: number; mira: number }) {
-    const d = this.destino(f.misiones), otros = f.jugadores.filter((j) => j.id !== yoId).map((j): Marca => ({ x: j.x, z: j.z, color: '#7cc4e4', radio: 5, texto: j.n, borde: true })), meta: Marca[] = d ? [{ x: d.x, z: d.z, color: '#f0b541', radio: 6, texto: d.nombre, borde: true }] : [];
-    this.mini.actualizar(yo, [...f.bolsos.filter((b) => !b.c).map((b): Marca => ({ x: b.x, z: b.z, color: '#d8c9a8', radio: 3 })), ...meta, ...otros]);
+    const d = this.destino(f.misiones), otros = f.jugadores.filter((j) => j.id !== yoId).map((j): Marca => ({ x: j.x, z: aTierra(j.z), color: '#7cc4e4', radio: 5, texto: j.n, borde: true })), meta: Marca[] = d ? [{ x: d.x, z: d.z, color: '#f0b541', radio: 6, texto: d.nombre, borde: true }] : [];
+    this.mini.actualizar(yo, [...f.bolsos.filter((b) => !b.c).map((b): Marca => ({ x: b.x, z: aTierra(b.z), color: '#d8c9a8', radio: 3 })), ...meta, ...otros]);
     if (this.mapaAbierto) this.grande.actualizar(yo, [...(Object.keys(LUGARES) as IdLugar[]).filter((k) => LUGARES[k].nombre !== d?.nombre).map((k): Marca => ({ ...this.lugares[k], color: '#f4efe2', radio: 4, texto: LUGARES[k].nombre.replace(' (Costanera)', '') })), ...meta, ...otros]);
     const m = this.base.marca; $('mini-lejos').textContent = m ? `Tu marca: ${Math.round(Math.hypot(m.x - yo.x, m.z - yo.z))} m` : '';
   }

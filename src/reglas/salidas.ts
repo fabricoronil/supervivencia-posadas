@@ -1,4 +1,5 @@
 /** Dónde se aparece cuando no se eligió un lugar en el mapa. */
+import { lejania } from './altura';
 import { entre, type Azar } from './azar';
 import { DENTRO, LLEGA, type Ciudad } from './ciudad';
 import type { Punto } from './mundo';
@@ -15,7 +16,7 @@ export function alAzar(ciudad: Ciudad, r: Azar, lejosDe?: Punto): Punto {
     const q = ciudad.en(x, z);
     if (!(q & LLEGA) || q & DENTRO || !ciudad.entra(x, z)) continue;
     ultimo = { x, z };
-    if (!lejosDe || Math.hypot(x - lejosDe.x, z - lejosDe.z) >= OTRO_LADO) return ultimo;
+    if (!lejosDe || lejania(ultimo, lejosDe) >= OTRO_LADO) return ultimo;
   }
   return ultimo ?? ciudad.libreCerca(0, 0);
 }

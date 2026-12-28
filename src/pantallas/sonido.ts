@@ -1,3 +1,4 @@
+import { aTierra, lejania, mismoPiso } from '../reglas/altura';
 import type { Clima } from '../reglas/clima';
 import { MODELOS } from '../reglas/mundo';
 import { Ambiente } from './ambiente';
@@ -91,19 +92,19 @@ export class Sonido {
   /** Los zombis que caminan cerca arrastran los pies. */
   arrastre(zombis: Iterable<{ x: number; z: number; mx: number; mz: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
     if (!this.c || (this.arrastrado -= dt) > 0) return; let cerca = 13, lado = 0;
-    for (const q of zombis) { const d = Math.hypot(q.x - x, q.z - z); if (!q.muerto && d < cerca && Math.hypot(q.mx - q.x, q.mz - q.z) > 0.03) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 9; } }
+    for (const q of zombis) { const d = lejania(q, { x, z }) * (mismoPiso(q, { z }) ? 1 : 1.7); if (!q.muerto && d < cerca && Math.hypot(q.mx - q.x, q.mz - q.z) > 0.03) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (aTierra(q.z) - aTierra(z)) * Math.sin(giro)) / 9; } }
     if (cerca >= 13) { this.arrastrado = 0.3; return; }
     this.arrastrado = 0.4 + Math.random() * 0.35; this.voces.tocar('pasoTierra', 0.42 * (1 - cerca / 13), lado, 0.72);
   }
   /** Uno o dos de los que andan cerca se quejan cada tanto. Cada zombi tiene su voz, siempre la misma. */
   quejas(zombis: Iterable<{ id: number; x: number; z: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
     if (!this.c || (this.proximaQueja -= dt) > 0) return;
-    const cerca = [...zombis].filter((q) => !q.muerto && Math.hypot(q.x - x, q.z - z) < 24);
+    const cerca = [...zombis].filter((q) => !q.muerto && lejania(q, { x, z }) < 24);
     this.proximaQueja = (2.2 + Math.random() * 4.5) / Math.min(2, 1 + cerca.length / 8);
     const q = cerca[Math.floor(Math.random() * cerca.length)];
     if (!q) return;
-    const d = Math.hypot(q.x - x, q.z - z), lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 14;
-    this.voces.tocar(d < 5 && Math.random() < 0.5 ? 'ataque' : 'queja', 0.75 * (1 - d / 26), lado, vozDe(q.id));
+    const d = lejania(q, { x, z }) + (mismoPiso(q, { z }) ? 0 : 10), lado = ((q.x - x) * Math.cos(giro) - (aTierra(q.z) - aTierra(z)) * Math.sin(giro)) / 14;
+    this.voces.tocar(d < 5 && Math.random() < 0.5 ? 'ataque' : 'queja', 0.75 * Math.max(0, 1 - d / 26), lado, vozDe(q.id));
   }
   swing(v = 1) { this.soplo('bandpass', 420, 0.3 * v, 0.2, 1500); this.soplo('highpass', 2200, 0.05 * v, 0.12, 3800, 0, 0.04); }
   /** El golpe que llega al cuerpo: la trompada, el peso abajo y el quejido del zombi. */

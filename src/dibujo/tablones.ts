@@ -5,6 +5,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Escena } from './escena';
+import { enDibujo } from '../reglas/altura';
 
 export class Tablones {
   private puestos = new Map<number, { capas: number; nodo: TransformNode }>();
@@ -22,7 +23,8 @@ export class Tablones {
   }
   private clavar(id: number, capas: number) {
     const p = this.ciudad.puertas[id], n = new TransformNode(`tapia ${id}`, this.e.escena);
-    n.position.set(p.x, 0.05, p.z);
+    const q = enDibujo(p.x, p.z);
+    n.position.set(q.x, q.y + 0.05, q.z);
     n.rotation.y = Math.atan2(-p.uz, p.ux);
     for (let c = 0; c < capas; c++) for (const y of [0.55, 1.45]) for (const lado of [-1, 1]) {
       const m = CreateBox('tabla', { width: 1.5, height: 0.17, depth: 0.04 }, this.e.escena);

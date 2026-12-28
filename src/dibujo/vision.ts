@@ -15,7 +15,7 @@ import { RUMBOS } from '../reglas/campo';
  * Deja en penumbra lo que el personaje no ve: lo que está detrás de una pared y lo que queda a su espalda. También marca
  * el haz de su linterna. Vale para todo lo que se dibuja.
  */
-export const vision = { x: 0, z: 0, mira: 0, noche: 0, activa: 0, linterna: 0, adentro: 0 };
+export const vision = { x: 0, z: 0, mira: 0, noche: 0, activa: 0, linterna: 0, adentro: 0, /** a qué altura está el piso donde está parado */ piso: 0 };
 
 /** Hasta dónde se ve en cada rumbo (ver reglas/campo.ts), para que lo lea la placa de video. */
 const datos = new Float32Array(RUMBOS * 4);
@@ -39,12 +39,13 @@ class Vision extends MaterialPluginBase {
   prepareDefines(d: MaterialDefines) { d['VISIONADENTRO'] = this.adentro; d['VISIONCOSAS'] = this.cosas; d['VISIONPISO'] = this.pisos; }
   getSamplers(s: string[]) { s.push('visionCampo'); }
   getUniforms() {
-    return { ubo: [{ name: 'visionOjo', size: 4, type: 'vec4' }, { name: 'visionLuz', size: 4, type: 'vec4' }], fragment: 'uniform vec4 visionOjo; uniform vec4 visionLuz;' };
+    return { ubo: [{ name: 'visionOjo', size: 4, type: 'vec4' }, { name: 'visionLuz', size: 4, type: 'vec4' }, { name: 'visionPiso', size: 4, type: 'vec4' }], fragment: 'uniform vec4 visionOjo; uniform vec4 visionLuz; uniform vec4 visionPiso;' };
   }
   bindForSubMesh(u: UniformBuffer, escena: Scene, _m: AbstractEngine, s: SubMesh) {
     s.effect?.setTexture('visionCampo', dar(escena));
     u.updateFloat4('visionOjo', vision.x, vision.z, Math.sin(vision.mira), Math.cos(vision.mira));
     u.updateFloat4('visionLuz', vision.noche, vision.activa, vision.linterna, vision.adentro);
+    u.updateFloat4('visionPiso', vision.piso, 0, 0, 0);
   }
   getCustomCode(tipo: string): { [k: string]: string } | null {
     if (tipo !== 'fragment') return null;
@@ -72,12 +73,12 @@ class Vision extends MaterialPluginBase {
         #endif
         #ifdef NORMAL
           if (abs(vNormalW.y) < 0.5 && dot(vNormalW.xz, haciaAlla) > 0.05) margen = 0.02;
-          if (vNormalW.y > 0.5 && vPositionW.y < 0.4) margen = 0.0;   // el piso termina en la pared
+          if (vNormalW.y > 0.5 && vPositionW.y < 0.4 + visionPiso.x) margen = 0.0;   // el piso termina en la pared
         #endif
         float rumbo = atan(dv.x, dv.y) / 6.2831853, alLado = 0.0008 + 0.012 / max(lejos, 1.0), hasta = max(0.0, lejos - margen);
         float libre = (visionLlega(rumbo, hasta) * 2.0 + visionLlega(rumbo - alLado, hasta) + visionLlega(rumbo + alLado, hasta)) * 0.25;
         #ifndef VISIONADENTRO
-          libre *= 1.0 - visionLuz.w * smoothstep(2.5, 2.7, vPositionW.y);   // desde adentro no se ve por arriba del techo
+          libre *= 1.0 - visionLuz.w * smoothstep(2.5, 2.7, vPositionW.y - visionPiso.x);   // desde adentro no se ve por arriba del techo
         #endif
         libre = max(libre, 1.0 - smoothstep(0.35, 0.6, lejos));   // el propio personaje, siempre
         float adelante = max(smoothstep(0.0, 0.3, frente), 1.0 - smoothstep(1.3, 2.9, lejos));
