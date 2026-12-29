@@ -92,6 +92,7 @@ export class VistaAgonia implements Vista {
   private cartel(y: NonNullable<Foto['yo']>, muerto: boolean) {
     const ver = this.queda >= 0 && !muerto, fin = y.salud.fiebre >= 100, hay = y.mochila.some((c) => sirvePara(c.o, 'cura')), otros = (this.c.foto?.jugadores.length ?? 1) > 1;
     this.caja.hidden = !ver;
+    document.body.classList.toggle('agonizando', ver);
     if (!ver) { this.firma = ''; return; }
     const firma = [fin, hay, otros, !!y.tarea, this.c.tactil].join();
     if (firma !== this.firma) {

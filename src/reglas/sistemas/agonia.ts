@@ -27,6 +27,7 @@ export class Agonia implements Sistema {
     if (j.agonia !== undefined) return j.agonia > 0;
     const infectado = j.salud.fiebre >= 100;
     this.m.bajar(j);
+    for (const s of ['vida', 'armas', 'cuerpos'] as const) this.m.sistemas[s].cae(j);   // ni duerme, ni recarga, ni arrastra nada
     j.agonia = infectado ? AGONIA_INFECTADO : AGONIA;
     j.vida = 0;
     j.saqueo = j.tarea = null;
@@ -76,6 +77,7 @@ export class Agonia implements Sistema {
     const caido = this.caidoCerca(j);
     if (!caido) return;
     if (caido.salud.fiebre >= 100) { this.m.avisar(j, `A ${caido.nombre} lo mató la infección: no hay nada que hacer`, 'mal'); return; }
+    this.m.sistemas.cuerpos.soltar(j);
     this.m.hacer(j, NOMBRE_AYUDA + caido.nombre, AYUDAR, () => {
       this.ayudan.delete(j.id);
       if (caido.agonia === undefined || caido.muerto || Math.hypot(caido.x - j.x, caido.z - j.z) > AYUDA_A + 1.2) return;

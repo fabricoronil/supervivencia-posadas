@@ -200,6 +200,8 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
   const apuntar = () => { const rayo = escena.escena.createPickingRay(raton.x, raton.y, Matrix.Identity(), escena.camara), k = (1 - rayo.origin.y) / rayo.direction.y; return Math.atan2(rayo.origin.x + rayo.direction.x * k - yo.x, rayo.origin.z + rayo.direction.z * k - yo.z); };
 
   const alaVista = () => [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled());
+  /** Lo que se ofrece mientras se arrastra un cuerpo; las reglas revisan lo mismo (Cuerpos.deja). */
+  const CON_UN_CUERPO = /^(cuerpo|ayudar|luz) |^puerta \d+ llave$/;
   /** Lleva algo a la rastra o está en el piso: no pega ni revisa. */
   const ocupadas = () => listaVistas.some((v) => v.manos?.());
   function empujar() {
@@ -290,7 +292,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
         const { id, tipo } = cercano;
         hay.push({ id: `revisar ${id}`, texto: `${(foto.extra.vida as FotoVida | undefined)?.q.includes(id) ? 'Seguir revisando' : 'Revisar'}: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
       }
-      if (puedo) for (const v of enAuto ? [vistaAutos] : listaVistas) hay.push(...(v.acciones?.() ?? []));
+      if (puedo) for (const v of enAuto ? [vistaAutos] : listaVistas) hay.push(...(v.acciones?.() ?? []).filter((a) => !ocupadas() || CON_UN_CUERPO.test(a.id)));
       acciones.actualizar(hay, !puedo);
       const a = $('accion'), sq = foto.yo?.saqueo, principal = acciones.principal;
       a.hidden = !!foto.yo?.abierto || !(sq || principal);

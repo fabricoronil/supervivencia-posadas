@@ -245,7 +245,7 @@ export class Mundo {
     if (q.o === 'decir') { this.decir(j, q.texto); return; }   // también se puede escribir caído
     if (j.muerto) { if (q.o === 'revivir') { j.salida = this.otroLado(j, q.salida); this.revivir(j); } return; }
     if (j.agonia !== undefined && !this.sistemas.agonia.deja(q)) return;
-    if (this.sistemas.cuerpos.ocupado(j) && ['golpe', 'empujar', 'saquear', 'subir', 'auto', 'fabricar', 'cambiarArma'].includes(q.o)) return;   // con un cuerpo a la rastra no quedan manos
+    if (this.sistemas.cuerpos.ocupado(j) && !this.sistemas.cuerpos.deja(q)) return;   // con un cuerpo a la rastra no quedan manos
     if (j.auto >= 0 && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar'].includes(q.o)) return;   // manejando, las manos en el volante
     if (j.va !== undefined && ['golpe', 'saquear', 'tomar', 'tomarTodo', 'dejar', 'empujar', 'puerta', 'fabricar', 'subir'].includes(q.o)) return;
     switch (q.o) {

@@ -57,6 +57,54 @@ describe('levantar los cuerpos', () => {
     m.paso(0.05);
     expect(z.x).toBe(x);
   });
+  it('arrastrando no se trepa, no se recarga, no se duerme ni se sube a un auto; la llave de la puerta sí', () => {
+    const z = levantar(), { aberturas, armas, vida, autos } = m.sistemas, pedidos: string[] = [];
+    for (const [n, s] of Object.entries({ aberturas, armas, vida, autos })) s.hacer = (_j: Jugador, q: { que: string }) => { pedidos.push(`${n} ${q.que}`); };
+    for (const [s, que] of [['aberturas', 'trepar'], ['aberturas', 'valla'], ['armas', 'recargar'], ['armas', 'talar'], ['vida', 'acostar'], ['autos', 'acompanar'], ['aberturas', 'llave']]) hacer(s, que);
+    m.orden('a', { o: 'subir', id: 0 });
+    m.orden('a', { o: 'golpe', r: 0 });
+    expect(pedidos).toEqual(['aberturas llave']);
+    expect(j.auto).toBe(-1);
+    expect(m.sistemas.cuerpos.carga.get('a')).toBe(z.id);
+  });
+  it('los de una familia quedan adentro y se sacan por la puerta', () => {
+    const n = new Mundo(ciudad, 4), k = n.sumar('a', 'Ana', 0)!;
+    j = k; m = n;
+    let sacados = 0;
+    for (const c of ciudad.interiores) {
+      if (c.clase !== 'casa' || sacados >= 4) continue;
+      const p = ciudad.puertas[c.puertas[0]], paso = (d: number) => ({ x: p.x + p.nx * d, z: p.z + p.nz * d });
+      const dentro = [-1.4, 1.4].map(paso).find((q) => ciudad.interiorEn(q.x, q.z) === c && ciudad.entra(q.x, q.z)), fuera = [2.6, -2.6].map(paso).find((q) => !ciudad.interiorEn(q.x, q.z) && ciudad.entra(q.x, q.z));
+      if (!dentro || !fuera) continue;
+      n.zombis.length = 0;
+      Object.assign(k, { ...dentro, aguante: 100, vida: 100 });
+      const z = n.crearZombi(dentro.x, dentro.z);
+      n.morir(z, k);
+      z.t = 1000;
+      expect(n.sistemas.cuerpos.queda(z)).toBe(true);
+      Object.assign(n, { poblar: () => {} });
+      ciudad.ponerPuerta(p.id, 1);
+      hacer('cuerpos', 'levantar', z.id);
+      correr(1.3);
+      k.anim = 'caminar';
+      for (let i = 1; i <= 80; i++) { k.x = dentro.x + ((fuera.x - dentro.x) * i) / 80; k.z = dentro.z + ((fuera.z - dentro.z) * i) / 80; k.aguante = 100; n.paso(0.05); }
+      for (let i = 0; i < 30; i++) { k.x += (fuera.x - dentro.x) / 80; k.z += (fuera.z - dentro.z) / 80; n.paso(0.05); }
+      hacer('cuerpos', 'soltar');
+      expect(ciudad.interiorEn(z.x, z.z)).toBeNull();
+      ciudad.ponerPuerta(p.id, 0);
+      sacados++;
+    }
+    expect(sacados).toBe(4);
+  });
+  it('durmiendo al lado, el cuerpo envejece con el reloj', () => {
+    ir(adentro);
+    const z = matar(adentro.x, adentro.z);
+    correr(1);
+    const t = z.t;
+    m.hora += 0.25;
+    m.paso(0.05);
+    expect(z.t - t).toBeGreaterThan(9);
+  });
   it('con las manos ocupadas no se pega ni se revisa, y un golpe hace que se caiga', () => {
     levantar();
     m.sacarSucesos();
@@ -258,6 +306,19 @@ describe('la agonía', () => {
     m.orden('b', { o: 'usar', i: 0 });
     correr(26);
     expect(b.muerto).toBe(true);
+  });
+  it('en el piso no se duerme, no se trepa, no se dispara ni se sube a un auto', () => {
+    const { vida, armas } = m.sistemas;
+    Object.assign(vida, { usos: new Map([['a', { como: 1, id: 1, lleva: 5 }]]) });
+    caer();
+    expect((vida as unknown as { usos: Map<string, unknown> }).usos.size).toBe(0);
+    const pedidos: string[] = [];
+    for (const s of [vida, armas, m.sistemas.aberturas, m.sistemas.autos]) s.hacer = (_j: Jugador, q: { que: string }) => { pedidos.push(q.que); };
+    for (const [s, que] of [['vida', 'acostar'], ['armas', 'recargar'], ['aberturas', 'trepar'], ['autos', 'acompanar']]) hacer(s, que);
+    m.orden('a', { o: 'golpe', r: 0 });
+    m.orden('a', { o: 'subir', id: 0 });
+    expect(pedidos).toEqual([]);
+    expect(j.auto).toBe(-1);
   });
   it('salir y volver a entrar no salva', () => {
     caer();

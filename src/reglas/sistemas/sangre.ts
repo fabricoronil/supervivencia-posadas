@@ -38,6 +38,8 @@ export class SangreEnElPiso implements Sistema {
 
   /** De 0 a 2: se va de a poco cuando dejó de sangrar. */
   enLaRopa(j: Jugador) { const v = this.ropa.get(j.id) ?? 0; return v > 40 ? 2 : v > 6 ? 1 : 0; }
+  /** Se lavó: la ropa también. */
+  lavar(j: Jugador, todo: boolean) { const v = this.ropa.get(j.id) ?? 0; this.ropa.set(j.id, todo ? 0 : Math.min(v, 30)); }
   nace(j: Jugador) { this.ropa.delete(j.id); this.gotas.delete(j.id); }
   seVa(j: Jugador) { this.nace(j); }
 

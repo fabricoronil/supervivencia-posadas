@@ -57,6 +57,7 @@ export class Cuerpos implements Sistema {
   constructor(private m: Mundo) {}
 
   // ---------- quién queda y quién se va
+  private antes = Infinity;
   private adentro(p: { x: number; z: number }) { return !!(this.m.ciudad.en(p.x, p.z) & DENTRO); }
   /** Este no desaparece solo. */
   queda(z: Zombi) { return z.estado === 'muerto' && (this.movidos.has(z.id) || this.adentro(z)); }
@@ -110,6 +111,11 @@ export class Cuerpos implements Sistema {
   }
   private ajeno(z: Zombi, j: Jugador) { return [...this.carga].some(([q, id]) => id === z.id && q !== j.id); }
   ocupado(j: Jugador) { return this.carga.has(j.id); }
+  /** Lo que se puede pedir mientras se arrastra un cuerpo: nada de trepar, disparar, dormir ni subir a un auto. */
+  deja(q: { o: string; s?: string; que?: string }) {
+    if (q.o === 'hacer') return q.s === 'cuerpos' || q.s === 'agonia' || (q.s === 'aberturas' && q.que === 'llave') || (q.s === 'vida' && q.que === 'luz');
+    return !['golpe', 'empujar', 'saquear', 'subir', 'auto', 'fabricar', 'cambiarArma'].includes(q.o);
+  }
   hacer(j: Jugador, q: Pedido) {
     if (q.que === 'soltar') { this.soltar(j); return; }
     const z = this.alcanza(j, q.id);
@@ -119,8 +125,10 @@ export class Cuerpos implements Sistema {
     else if (q.que === 'enterrar') this.enterrar(j, z);
   }
   private levantar(j: Jugador, z: Zombi) {
-    if (this.carga.has(j.id)) return;
+    if (this.carga.has(j.id) || j.tarea) return;
     if (j.aguante < 15) { this.m.avisar(j, 'Estás sin aire: descansá un poco antes', 'mal'); return; }
+    this.m.sistemas.vida.cae(j);   // si estaba sentado, se para
+    this.m.sistemas.armas.cae(j);
     this.m.hacer(j, 'Agarrar el cuerpo', 1.1, () => {
       const q = this.alcanza(j, z.id);
       if (!q || this.ajeno(q, j)) return;
@@ -175,6 +183,10 @@ export class Cuerpos implements Sistema {
 
   // ---------- el tiempo
   paso(dt: number) {
+    // durmiendo el reloj vuela: los cuerpos envejecen con él
+    const ahora = this.m.segundos, salto = Math.min(20, ahora - this.antes - dt);
+    this.antes = ahora;
+    if (salto > 0.01) for (const z of this.m.zombis) if (z.estado === 'muerto') z.t += salto;
     for (const [quien, id] of [...this.carga]) {
       const j = this.m.jugadores.get(quien), z = this.m.zombis.find((q) => q.id === id);
       if (!j || !z || j.muerto) { this.carga.delete(quien); continue; }
