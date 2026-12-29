@@ -291,10 +291,10 @@ export class Vida implements Sistema {
     this.avisa('despierta', j.x, j.z);
   }
   /** Un ruido: levanta a los que estaban tirados y despierta a los que duermen. */
-  ruido(x: number, z: number, radio: number) {
-    for (const q of this.m.zombis) if (q.estado === 'caido' && q.piso >= DORMIDO && Math.hypot(q.x - x, q.z - z) < radio * 0.7) this.levantar(q);
+  ruido(_x: number, _z: number, radio: number, llega: (x: number, z: number) => number) {
+    for (const q of this.m.zombis) if (q.estado === 'caido' && q.piso >= DORMIDO && llega(q.x, q.z) > 0.3) this.levantar(q);
     if (radio < 5) return;
-    for (const [id, u] of this.usos) { const j = u.como === 1 && this.m.jugadores.get(id); if (j && Math.hypot(j.x - x, j.z - z) < radio * 0.6) this.despertar(j, 'Te despertó un ruido'); }
+    for (const [id, u] of this.usos) { const j = u.como === 1 && this.m.jugadores.get(id); if (j && llega(j.x, j.z) > 0.4) this.despertar(j, 'Te despertó un ruido'); }
   }
   private levantar(z: Zombi) { z.piso = z.t + 0.2 + this.m.r() * 0.9; }
   private despertarCerca() {
@@ -313,7 +313,7 @@ export class Vida implements Sistema {
     const { m } = this, vivos = [...m.jugadores.values()].filter((j) => !j.muerto);
     for (const id of this.prendidos) {
       const q = this.hayLuz && muebleDe(m.ciudad, id);
-      if (q && vivos.some((j) => Math.hypot(j.x - q.m.x, j.z - q.m.z) < 80)) m.ruido(q.m.x, q.m.z, q.m.t === 'radio' ? 20 : 16);
+      if (q && vivos.some((j) => Math.hypot(j.x - q.m.x, j.z - q.m.z) < 80)) m.ruido(q.m.x, q.m.z, q.m.t === 'radio' ? 20 : 16, null);
     }
     if (oscuridad(m.hora) < 0.5) return;
     const libres = m.zombis.filter((z) => z.estado !== 'muerto' && z.estado !== 'caido' && !z.blanco && !z.destino && !(m.ciudad.en(z.x, z.z) & DENTRO));

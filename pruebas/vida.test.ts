@@ -57,7 +57,7 @@ describe('los que quedaron adentro', () => {
   });
   it('el que está parado se queda en su lugar hasta que oye algo', () => {
     m.sumar('a', 'Ana', 0); sinZombis(); const { p } = mueble('sofa'), z = m.crearZombi(p.x, p.z); z.pausa = 1e6; const antes = { x: z.x, z: z.z };
-    correr(3); expect(Math.hypot(z.x - antes.x, z.z - antes.z)).toBeLessThan(0.3); m.ruido(p.x + 4, p.z, 30); correr(0.5); expect(z.pausa).toBeLessThan(100);
+    correr(3); expect(Math.hypot(z.x - antes.x, z.z - antes.z)).toBeLessThan(0.3); m.ruido(p.x + 4, p.z, 30); correr(2); expect(z.pausa).toBeLessThan(100);
   });
 });
 

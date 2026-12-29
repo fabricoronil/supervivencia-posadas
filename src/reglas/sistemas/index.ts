@@ -7,6 +7,7 @@
  * Lo que pide la pantalla llega con `{ o: 'hacer', s: nombre, que, id, v }`: puede venir de otra computadora, así que
  * se revisa siempre (distancia, que exista, que esté vivo).
  */
+import { Poblacion } from './poblacion';
 import { Aberturas } from './aberturas';
 import type { Jugador, Mundo, Zombi } from '../mundo';
 import { Voz } from './voz';
@@ -31,8 +32,8 @@ export interface Sistema {
   seVa?(j: Jugador): void;
   /** Un zombi recién murió. */
   muere?(z: Zombi, j: Jugador): void;
-  /** Algo sonó: `radio` es hasta dónde se oye, en metros. */
-  ruido?(x: number, z: number, radio: number): void;
+  /** Algo sonó: `radio` es hasta dónde se oye en la calle, en metros. `llega`: cuánto se oye en otro lado (1 al lado, 0 nada), ya con las paredes. */
+  ruido?(x: number, z: number, radio: number, llega: (x: number, z: number) => number): void;
 }
 
 export const crearSistemas = (_m: Mundo) => ({
@@ -42,6 +43,7 @@ export const crearSistemas = (_m: Mundo) => ({
   voz: new Voz(_m),
   armas: new Armas(_m),
   vida: new Vida(_m),
+  poblacion: new Poblacion(_m),
 });
 export type Sistemas = ReturnType<typeof crearSistemas>;
 export const listaDe = (s: Sistemas) => Object.entries(s) as [string, Sistema][];

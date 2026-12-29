@@ -44,7 +44,7 @@ export class VistaAberturas implements Vista {
 
   suceso(s: SucesoDeSistema) {
     const { sonido, vol, lado, partida, escena } = this.c;
-    sonido.abertura(vol(s.x, s.z), s.que, lado(s.x, s.z));
+    sonido.abertura(vol(s.x, s.z, s.que === 'vidrio' || s.que === 'rompe' ? 50 : 25), s.que, lado(s.x, s.z));
     if (s.que === 'portazo' && Math.hypot(s.x - this.c.yo.x, s.z - this.c.yo.z) < 3) escena.temblar(0.14);
     if (!s.quien) return;
     const p = this.c.gente.vivos.get(s.quien);

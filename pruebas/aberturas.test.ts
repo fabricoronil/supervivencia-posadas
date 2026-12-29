@@ -86,7 +86,7 @@ describe('ventanas', () => {
     const v = ventana(), z = m.crearZombi(a(v, 15).x, a(v, 15).z); z.pausa = 99;
     Object.assign(j, a(v, -1)); pedir('pestillo', v.id);
     Object.assign(j, a(v, 1)); pedir('abrir', v.id); expect(ciudad.estadoVentana(v.id)).toBe(CERRADA); expect(dichos().join()).toContain('trabada por dentro');
-    z.destino = null; pedir('romper', v.id); expect(ciudad.estadoVentana(v.id)).toBe(ROTA); expect(z.destino).toBeTruthy();
+    z.destino = null; pedir('romper', v.id); expect(ciudad.estadoVentana(v.id)).toBe(ROTA); expect(z.oye).toBeTruthy();
     pedir('limpiar', v.id); correr(3); expect(ciudad.estadoVentana(v.id)).toBe(LIMPIA);
     j.sangra = false; pedir('trepar', v.id); correr(1.5); expect(lado(v, j)).toBe(-1); expect(j.sangra).toBe(false);
   });

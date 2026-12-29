@@ -1,0 +1,20 @@
+#ruido { position: absolute; left: calc(1rem + 236px); bottom: 1rem; display: flex; align-items: flex-end; gap: 3px; padding: 6px 7px; background: var(--caja); border-radius: 3px; color: rgba(233, 223, 205, .55); transition: color .2s; }
+#ruido svg { width: 20px; height: 20px; }
+#ruido i { width: 4px; height: 6px; background: currentColor; opacity: .3; border-radius: 1px; }
+#ruido i:nth-of-type(2) { height: 10px; }
+#ruido i:nth-of-type(3) { height: 14px; }
+#ruido i:nth-of-type(4) { height: 19px; }
+#ruido[data-n="1"] { color: #cfe0b4; }
+#ruido[data-n="2"] { color: #f0cf6a; }
+#ruido[data-n="3"] { color: #ef9a4d; }
+#ruido[data-n="4"] { color: #ff6a4a; }
+#ruido:is([data-n="1"], [data-n="2"], [data-n="3"], [data-n="4"]) i:nth-of-type(1),
+#ruido:is([data-n="2"], [data-n="3"], [data-n="4"]) i:nth-of-type(2),
+#ruido:is([data-n="3"], [data-n="4"]) i:nth-of-type(3),
+#ruido[data-n="4"] i:nth-of-type(4) { opacity: 1; }
+/* con los dedos, arriba: abajo del reloj */
+.tactil #ruido { left: auto; bottom: auto; right: calc(var(--der) + 6.8rem); top: calc(var(--arr) + 3.7rem); padding: 3px 5px; }
+.tactil #ruido svg { width: 16px; height: 16px; }
+.tactil #ruido i { zoom: .8; }
+/* ventana angosta en la computadora: abajo del reloj, que si no pisa los botones de comer */
+@media (max-width: 900px) { body:not(.tactil) #ruido { left: auto; bottom: auto; right: 1rem; top: 4.6rem; } }

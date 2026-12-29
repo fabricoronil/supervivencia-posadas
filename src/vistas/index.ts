@@ -14,6 +14,7 @@ import type { Partida } from '../red/partida';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { VistaVoz } from './voz';
+import { VistaPoblacion } from './poblacion';
 import { VistaAutos } from './autos';
 import { VistaArmas } from './armas';
 
@@ -37,8 +38,8 @@ export interface Contexto {
   orden(o: Orden): void;
   /** Atajo para pedirle algo al sistema `s`. */
   hacer(s: string, que: string, id?: number, v?: number): void;
-  /** Volumen (0 a 1) y lado (-1 a 1) de algo que suena en un punto. */
-  vol(x: number, z: number): number;
+  /** Volumen (0 a 1) y lado (-1 a 1) de algo que suena en un punto. `alcance`: a cuántos metros se deja de oír en la calle (30 si no se dice). Las paredes ya lo apagan. */
+  vol(x: number, z: number, alcance?: number): number;
   lado(x: number, z: number): number;
 }
 export type SucesoDeSistema = Extract<Suceso, { s: 'sis' }>;
@@ -67,5 +68,6 @@ export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   aberturas: new VistaAberturas(_c),
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
   voz: new VistaVoz(_c),
+  poblacion: new VistaPoblacion(),
   vida: new VistaVida(_c),
 });
