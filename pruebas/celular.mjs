@@ -94,9 +94,9 @@ try {
   await tocar('#t-mochila');
   ver('abre la mochila mientras camina', await hasta(cel, () => !document.querySelector('#bolsillos').hidden));
   await cel.waitForTimeout(200);
-  const sed = await cel.evaluate(() => juego.foto().yo.mochila.length);
+  const sed = await cel.evaluate(() => juego.foto().yo.mochila.filter((c) => c.o === 'agua').reduce((n, c) => n + c.n, 0));   // la botella vacía queda en la mochila
   await tocar('#mochila button:has-text("Agua")');
-  ver('usa algo de la mochila mientras camina', await hasta(cel, (n) => juego.foto().yo.mochila.length < n, sed));
+  ver('usa algo de la mochila mientras camina', await hasta(cel, (n) => juego.foto().yo.mochila.filter((c) => c.o === 'agua').reduce((k, c) => k + c.n, 0) < n, sed));
   await soltar(1);
   await foto(cel, '5-mochila');
   await cel.tap('#mochila .dejar');

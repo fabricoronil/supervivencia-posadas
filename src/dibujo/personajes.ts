@@ -98,6 +98,8 @@ export class Horda {
 export class Zombi3D {
   /** Muerto y ya quieto en el piso. */
   tendido = false;
+  /** Trepando: cuánto está levantado del piso, en metros. */
+  alto = 0;
   mx: number; mz: number; mr = 0; private r = 0; private clip = ''; private desde = 0; private largo = 0; private vel = 1; private bucle = true; private clipDe = 0; muerto = false; visto = true; private sacudon = 0; private cayo = 0;
   sacudir() { this.sacudon = 1; }
   constructor(readonly id: number, readonly malla: InstancedMesh, private m: ModeloZombi, public x: number, public z: number) { this.mx = x; this.mz = z; this.malla.rotationQuaternion = new Quaternion(); }
@@ -117,8 +119,8 @@ export class Zombi3D {
     // al recibir un golpe se va para atrás; al caer, el envión lo arrastra un poco; al andar, se bambolea
     this.sacudon = Math.max(0, this.sacudon - dt * 4.5); if (this.muerto) this.cayo = Math.min(1, this.cayo + dt * 1.6);
     const s = Math.sin(this.sacudon * Math.PI), atras = s * 0.16 + (1 - (1 - this.cayo) ** 3) * 0.3, anda = this.clip === 'caminar' || this.clip === 'caminar2' || this.clip === 'brazos' || this.clip === 'encorvado';
-    this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05, this.z - Math.cos(this.r) * atras);
-    Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? 0 : -s * 0.3, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
+    this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05 + this.alto, this.z - Math.cos(this.r) * atras);
+    Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? 0 : -s * 0.3 + this.alto * 0.75, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
     if (!this.bucle && t - this.desde > this.largo - 0.04) { const c = this.clipDe + Math.round(this.largo * FPS * this.vel); (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c - 1, c, 0, 0.0001); this.bucle = true; }
     this.tendido = this.muerto && this.bucle && this.cayo >= 1 && this.sacudon <= 0 && Math.hypot(this.mx - this.x, this.mz - this.z) < 0.02;
   }
@@ -171,12 +173,14 @@ export class Gente {
 }
 export class Persona3D {
   readonly nodo: TransformNode; mx = 0; mz = 0; mr = 0; x = 0; z = 0; private r = 0; private grupos = new Map<string, AnimationGroup>(); private actual = ''; private hastaGolpe = 0; private reloj = 0;
-  private mano: TransformNode | null; private armaId: IdObjeto | null = null; private armaMalla: Mesh | null = null; anim = 'quieto'; muerto = false; propio = false; private mallas: AbstractMesh[];
+  readonly mano: TransformNode | null; armaId: IdObjeto | null = null; armaMalla: Mesh | null = null; anim = 'quieto'; muerto = false; propio = false; private mallas: AbstractMesh[];
   constructor(i: ReturnType<AssetContainer['instantiateModelsToScene']>, private e: Escena, private hacer: (a: IdObjeto) => Mesh) {
     this.nodo = new TransformNode('persona', e.escena); for (const r of i.rootNodes) r.parent = this.nodo; for (const g of i.animationGroups) { g.stop(); g.enableBlending = true; g.blendingSpeed = 0.11; this.grupos.set(g.name, g); }
     this.mallas = this.nodo.getChildMeshes(); for (const m of this.mallas) { e.sombras.addShadowCaster(m); m.receiveShadows = true; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
     this.mano = (this.nodo.getDescendants(false).find((n) => n.name === 'Bip01RHand' || n.name === 'RHand') as TransformNode) ?? null;
   }
+  /** Trepando: cuánto está levantado del piso y corrido de su lugar, en metros. */
+  readonly trepa = { alto: 0, x: 0, z: 0 };
   /** Cómo está vestido: lo maneja Gente. */
   puesto = '';
   get cuerpo() { return this.mallas.find((m): m is Mesh => m instanceof Mesh && !!m.skeleton); }
@@ -193,7 +197,7 @@ export class Persona3D {
     // al pegar acompaña con el cuerpo (paso adelante y giro de cintura); al correr se inclina
     const g = this.muerto ? 0 : Math.max(0, (this.hastaGolpe - this.reloj) / 0.52), envion = Math.sin((1 - g) * Math.PI) * (g > 0 ? 1 : 0);
     this.inclina += ((this.muerto ? 0 : this.anim === 'correr' ? (this.atras ? -0.08 : 0.13) : 0) - this.inclina) * Math.min(1, dt * 8);
-    this.nodo.position.set(this.x + Math.sin(this.r) * envion * 0.2, 0.06, this.z + Math.cos(this.r) * envion * 0.2); this.nodo.rotation.y = this.r + Math.sin((1 - g) * Math.PI * 2) * (g > 0 ? 0.3 : 0); this.nodo.rotation.x = this.inclina + envion * 0.14;
+    this.nodo.position.set(this.x + this.trepa.x + Math.sin(this.r) * envion * 0.2, 0.06 + this.trepa.alto, this.z + this.trepa.z + Math.cos(this.r) * envion * 0.2); this.nodo.rotation.y = this.r + Math.sin((1 - g) * Math.PI * 2) * (g > 0 ? 0.3 : 0); this.nodo.rotation.x = this.inclina + envion * 0.14 + this.trepa.alto * 0.6;
     // si camina para un lado mirando al otro, da los pasos para atrás
     const dx = this.x - this.antesX, dz = this.z - this.antesZ, paso = Math.hypot(dx, dz); this.antesX = this.x; this.antesZ = this.z; if (paso > 0.002) this.atras = dx * Math.sin(this.mr) + dz * Math.cos(this.mr) < -0.25 * paso;
     if (this.muerto) this.poner('morir', 1, false); else if (this.reloj > this.hastaGolpe) this.poner(this.anim, this.anim === 'caminar' ? (this.atras ? -1.35 : 1.35) : 1.05);
