@@ -77,7 +77,7 @@ describe('forzar, alarma y batería', () => {
   it('la alarma llama a zombis de 65 metros y se corta en el capot', () => {
     const a = alLado(conA, { alarma: 75 }), z = m.crearZombi(a.x + 65, a.z), lejos = m.crearZombi(a.x + 90, a.z);
     z.pausa = lejos.pausa = 1e6; z.destino = lejos.destino = null;
-    m.percibe = () => false; correr(2); expect(z.destino).not.toBeNull(); expect(lejos.destino).toBeNull();
+    m.percibe = () => false; correr(1.3); expect(z.oye).toBeTruthy(); expect(lejos.oye).toBeFalsy();
     hacer('desconectar', conA, 5); expect(a.alarma).toBe(0); expect(a.bateria).toBe(SUELTA); correr(3);
     expect(sucesos.filter((s) => s.s === 'alarma').length).toBeGreaterThan(1);
   });
@@ -121,7 +121,7 @@ describe('usarlo', () => {
   });
   it('la bocina llama zombis y necesita batería', () => {
     const a = alLado(1); m.orden('a', { o: 'subir', id: 1 }); const z = m.crearZombi(a.x + 50, a.z); z.pausa = 1e6; m.percibe = () => false;
-    a.bateria = MUERTA; m.orden('a', { o: 'auto', id: 1, que: 'bocina' }); expect(z.destino).toBeNull(); a.bateria = CARGADA; m.orden('a', { o: 'auto', id: 1, que: 'bocina' }); expect(z.destino).not.toBeNull();
+    a.bateria = MUERTA; m.orden('a', { o: 'auto', id: 1, que: 'bocina' }); expect(z.oye).toBeFalsy(); a.bateria = CARGADA; m.orden('a', { o: 'auto', id: 1, que: 'bocina' }); expect(z.oye).toBeTruthy();
   });
   it('suben hasta tres acompañantes, van con el auto y no con las puertas trabadas', () => {
     const a = alLado(1, { contacto: true }); m.orden('a', { o: 'subir', id: 1 });

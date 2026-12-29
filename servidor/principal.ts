@@ -50,7 +50,7 @@ const casaDe = (q: IncomingMessage) => {
   const proxy = String(q.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim();
   return /^(::ffff:)?127\.|^::1$/.test(directa) && proxy ? proxy : directa;
 };
-const ws = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+const ws = new WebSocketServer({ noServer: true, maxPayload: 8192 });
 http.on('upgrade', (q, enchufe, cabeza) => {
   const sala = salas.get(/^\/jugar\/([\w-]+)$/.exec(q.url ?? '')?.[1] ?? ''), casa = casaDe(q), hay = casas.get(casa) ?? 0;
   if (!sala || hay >= POR_CASA || ws.clients.size >= EN_TOTAL) { enchufe.end(`HTTP/1.1 ${sala ? '429 Too Many Requests' : '404 Not Found'}\r\n\r\n`); return; }

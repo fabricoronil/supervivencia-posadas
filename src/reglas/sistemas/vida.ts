@@ -2,6 +2,7 @@
  * La vida de cada casa: quiénes quedaron adentro, las luces, lo que se hace con los muebles y cómo se revisa.
  * Qué pasó en cada una sale de ../historias.ts. Los muebles se nombran con un número (casa × 1000 + su lugar).
  */
+import { aTierra, lejania } from '../altura';
 import { DENTRO, TAPA, type Saqueable } from '../ciudad';
 import { AGUANTA_FRIO, COMIDAS, SE_PUDRE } from '../comidas';
 import { azarDe, habitantesDe, historiaDe, historiaEn, lucesDe } from '../historias';
@@ -114,7 +115,7 @@ export class Vida implements Sistema {
   }
   private avisa(que: string, x: number, z: number, id?: number, v?: number) { this.m.sucesos.push({ s: 'sis', de: 'vida', que, x, z, id, v }); }
   private luz(j: Jugador, casa: number, cuarto: number, vela: boolean) {
-    const c = this.m.ciudad.interiores[casa];
+    const c = this.m.ciudad.casa(casa);
     if (!c?.cuartos[cuarto]) return;
     if (vela) {
       const donde = this.m.ciudad.interiorEn(j.x, j.z) === c && cuartoEn(c, j.x, j.z) === cuarto, i = j.mochila.findIndex((q) => q.o === 'vela'), k = `${casa},${cuarto}`;
@@ -167,6 +168,7 @@ export class Vida implements Sistema {
       let sirvio = false;
       for (const h of j.salud.heridas) if (!h.limpia && !h.mordida) { h.riesgo = Math.max(0, h.riesgo - (ducha ? 8 : 5)); sirvio = true; }
       if (ducha) { j.aguante = 100; j.salud.fiebre = j.salud.infectado ? j.salud.fiebre : Math.max(0, j.salud.fiebre - 6); }
+      this.m.sistemas.sangre.lavar(j, ducha);
       this.m.sucesos.push({ s: 'sis', de: 'vida', que: 'limpio', x: j.x, z: j.z, quien: j.id });
       this.m.avisar(j, sirvio ? 'Te lavaste la sangre y las heridas: menos riesgo de infección' : ducha ? 'Una ducha: quedaste como nuevo' : 'Te lavaste la cara y las manos', 'bien');
     });
@@ -230,7 +232,7 @@ export class Vida implements Sistema {
   }
   /** Lo que hay en un lugar que nadie revisó: según qué es y qué pasó en esa casa. */
   botin(j: Jugador, s: Saqueable): Cosa[] {
-    const { m } = this, r = () => m.r(), casa = s.casa === undefined ? null : m.ciudad.interiores[s.casa], h = casa && historiaEn(casa);
+    const { m } = this, r = () => m.r(), casa = s.casa === undefined ? null : m.ciudad.casa(s.casa), h = casa && historiaEn(casa);
     let l = armarBotin(s.tipo, r);
     if (h) {
       if (h.saqueada) l = l.filter(() => r() > h.saqueada!);
@@ -291,10 +293,10 @@ export class Vida implements Sistema {
     this.avisa('despierta', j.x, j.z);
   }
   /** Un ruido: levanta a los que estaban tirados y despierta a los que duermen. */
-  ruido(x: number, z: number, radio: number) {
-    for (const q of this.m.zombis) if (q.estado === 'caido' && q.piso >= DORMIDO && Math.hypot(q.x - x, q.z - z) < radio * 0.7) this.levantar(q);
+  ruido(_x: number, _z: number, radio: number, llega: (x: number, z: number) => number) {
+    for (const q of this.m.zombis) if (q.estado === 'caido' && q.piso >= DORMIDO && llega(q.x, q.z) > 0.3) this.levantar(q);
     if (radio < 5) return;
-    for (const [id, u] of this.usos) { const j = u.como === 1 && this.m.jugadores.get(id); if (j && Math.hypot(j.x - x, j.z - z) < radio * 0.6) this.despertar(j, 'Te despertó un ruido'); }
+    for (const [id, u] of this.usos) { const j = u.como === 1 && this.m.jugadores.get(id); if (j && llega(j.x, j.z) > 0.4) this.despertar(j, 'Te despertó un ruido'); }
   }
   private levantar(z: Zombi) { z.piso = z.t + 0.2 + this.m.r() * 0.9; }
   private despertarCerca() {
@@ -313,15 +315,15 @@ export class Vida implements Sistema {
     const { m } = this, vivos = [...m.jugadores.values()].filter((j) => !j.muerto);
     for (const id of this.prendidos) {
       const q = this.hayLuz && muebleDe(m.ciudad, id);
-      if (q && vivos.some((j) => Math.hypot(j.x - q.m.x, j.z - q.m.z) < 80)) m.ruido(q.m.x, q.m.z, q.m.t === 'radio' ? 20 : 16);
+      if (q && vivos.some((j) => Math.hypot(j.x - q.m.x, j.z - q.m.z) < 80)) m.ruido(q.m.x, q.m.z, q.m.t === 'radio' ? 20 : 16, null);
     }
     if (oscuridad(m.hora) < 0.5) return;
     const libres = m.zombis.filter((z) => z.estado !== 'muerto' && z.estado !== 'caido' && !z.blanco && !z.destino && !(m.ciudad.en(z.x, z.z) & DENTRO));
     for (const z of libres) {
       if (m.r() > 0.25) continue;
       let mejor: { x: number; z: number } | null = null, d = 26;
-      for (const c of m.ciudad.interioresCerca(z.x, z.z, 26)) for (const b of brillosDe(m.ciudad, c)) {
-        const x = b.x + b.nx * 1.1, y = b.z + b.nz * 1.1, k = Math.hypot(x - z.x, y - z.z);
+      for (const c of m.ciudad.casasCerca(z.x, z.z, 26)) for (const b of brillosDe(m.ciudad, c)) {
+        const x = b.x + b.nx * 1.1, y = aTierra(b.z) + b.nz * 1.1, k = Math.hypot(x - z.x, y - z.z);
         if (k < d && (this.prendida(c, b.cuarto) || (k < 10 && this.iluminado(c, b.cuarto))) && m.ciudad.seVe(z.x, z.z, x, y, TAPA)) { d = k; mejor = { x, z: y }; }
       }
       if (mejor && d > 2) z.destino = mejor;
@@ -330,26 +332,26 @@ export class Vida implements Sistema {
 
   // ---------- quiénes quedaron adentro
   private hermanasDe(edificio: number) {
-    if (!this.hermanas) { this.hermanas = new Map(); for (const c of this.m.ciudad.interiores) this.hermanas.set(c.edificio, (this.hermanas.get(c.edificio) ?? 0) + 1); }
+    if (!this.hermanas) { this.hermanas = new Map(); for (const c of [...this.m.ciudad.interiores, ...this.m.ciudad.altos]) this.hermanas.set(c.edificio, (this.hermanas.get(c.edificio) ?? 0) + 1); }
     return this.hermanas.get(edificio) ?? 1;
   }
   /** Lo llama Mundo.poblar: los de cada casa aparecen cuando alguien se acerca. */
   poblar(vivos: Jugador[]) {
     const { m } = this, vistas = new Set<Interior>();
-    for (const j of vivos) for (const c of m.ciudad.interioresCerca(j.x, j.z, APARECEN)) if (c.clase === 'casa') vistas.add(c);
+    for (const j of vivos) for (const c of m.ciudad.casasCerca(j.x, j.z, APARECEN)) if (c.clase === 'casa') vistas.add(c);
     let hay = 0;
     const porId = new Map(m.zombis.map((z) => [z.id, z]));
     for (const [casa, ids] of this.activas) {
-      const c = m.ciudad.interiores[casa], lejos = vivos.every((j) => Math.hypot(c.caja.cx - j.x, c.caja.cz - j.z) > SE_OLVIDAN);
+      const c = m.ciudad.casa(casa), lejos = vivos.every((j) => lejania({ x: c.caja.cx, z: c.caja.cz }, j) > SE_OLVIDAN);
       for (const id of ids) {
         const z = porId.get(id);
         if (!z || z.estado === 'muerto') { ids.delete(id); continue; }
-        if (lejos && vivos.every((j) => Math.hypot(z.x - j.x, z.z - j.z) > 45)) { m.sacarZombi(m.zombis.indexOf(z)); ids.delete(id); } else hay++;
+        if (lejos && vivos.every((j) => lejania(z, j) > 45)) { m.sacarZombi(m.zombis.indexOf(z)); ids.delete(id); } else hay++;
       }
       if (lejos && !ids.size) this.activas.delete(casa);
     }
     for (const c of vistas) {
-      if (this.activas.has(c.id) || vivos.every((j) => Math.hypot(c.caja.cx - j.x, c.caja.cz - j.z) - c.caja.largo / 2 > APARECEN)) continue;
+      if (this.activas.has(c.id) || vivos.every((j) => lejania({ x: c.caja.cx, z: c.caja.cz }, j) - c.caja.largo / 2 > APARECEN)) continue;
       this.preparar(c);
       const n = habitantesDe(c, this.hermanasDe(c.edificio)) - (this.muertos.get(c.id) ?? 0);
       // si alguien ya está adentro, no le aparecen en la cara
@@ -389,7 +391,7 @@ export class Vida implements Sistema {
 
   // ---------- la foto y lo que se guarda
   foto(j: Jugador | undefined): FotoVida {
-    const { ciudad, contenidos } = this.m, cerca = (casa: number) => { const c = ciudad.interiores[casa]?.caja; return !!c && (!j || Math.hypot(c.cx - j.x, c.cz - j.z) < VER); };
+    const { ciudad, contenidos } = this.m, cerca = (casa: number) => { const c = ciudad.casa(casa)?.caja; return !!c && (!j || lejania({ x: c.cx, z: c.cz }, j) < VER); };
     const deCasa = (id: number) => { const s = ciudad.saqueables[id]; return !!s && (!j || Math.hypot(s.x - j.x, s.z - j.z) < 45); };
     return {
       l: this.hayLuz ? 1 : 0, a: this.hayAgua ? 1 : 0,
@@ -411,7 +413,7 @@ export class Vida implements Sistema {
     if (typeof v.corte === 'number' && v.corte > 0) this.corte = v.corte;
     const n = this.m.ciudad.interiores.length;
     if (v.casas !== n) return;   // otro mapa: los números de casa ya no son los mismos
-    const casa = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < n, lista = (l: unknown) => (Array.isArray(l) ? l : []) as unknown[];
+    const casa = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < n + this.m.ciudad.altos.length, lista = (l: unknown) => (Array.isArray(l) ? l : []) as unknown[];
     const pares = (l: unknown) => lista(l).filter((q): q is [number, number] => Array.isArray(q) && casa(q[0]) && Number.isInteger(q[1]) && q[1] >= 0);
     for (const [c, k] of pares(v.luces)) this.luces.set(c, k);
     for (const [c, k] of pares(v.muertos)) this.muertos.set(c, k);

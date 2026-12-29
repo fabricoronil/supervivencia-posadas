@@ -211,6 +211,8 @@ try {
   ver('y al tocar, a los táctiles', await cel.evaluate(() => document.body.classList.contains('tactil')));
 
   await cel.evaluate(() => { Object.assign(juego.partida().mundo.jugadores.get(juego.partida().yo), { vida: 0.01, sangra: true }); });
+  ver('al quedarse sin vida primero cae, no muere', await hasta(cel, () => juego.foto()?.yo?.agonia > 0 && document.querySelector('#muerte').hidden)); await foto(cel, '14b-agonia');
+  await cel.evaluate(() => { juego.partida().mundo.jugadores.get(juego.partida().yo).agonia = 0.01; });
   await hasta(cel, () => !document.querySelector('#muerte').hidden); await cel.waitForTimeout(500); await foto(cel, '15-muerte');
   await cel.tap('#revivir');
   ver('puede volver a empezar', await hasta(cel, () => document.querySelector('#muerte').hidden));

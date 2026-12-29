@@ -38,6 +38,7 @@ const SIGNOS: Record<string, string> = {
   mochila: `<path d="M8 6V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1M5 21V11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v10zM8.500 21v-6h7v6M8.500 11h7M12 15v2" ${L}/>`,
   linterna: `<path d="M8 3h8v3l-2 3.500V20a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9.500L8 6zM8 6h8M12 12.500v2" ${L}/>`,
   mapa: `<path d="M3.500 6l5.500-2.500 6 2.500 5.500-2.500V18L15 20.500 9 18l-5.500 2.500zM9 3.500V18M15 6v14.500" ${L}/>`,
+  microfono: `<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z" fill="currentColor"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7" ${L}/>`,
   sonido: `<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15 9.200a4 4 0 0 1 0 5.600M17.500 6.500a8 8 0 0 1 0 11" ${L}/>`,
   mudo: `<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9.500l5 5M20.500 9.500l-5 5" ${L}/>`,
   agrandar: `<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" ${L}/>`,

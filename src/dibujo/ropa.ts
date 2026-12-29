@@ -160,6 +160,7 @@ export function estiloDe(w: string): Estilo {
     else if (o === 'zapatillas' || o === 'borcegos') e.calzado = t;
     else if (o === 'gorra') e.gorra = t;
     else if (o === 'sombrero') e.sombrero = t;
+    else if (o === 'sangre') e.sangre = hex === '2' ? 26 : 9;
     else if (o === 'mochilon' || o === 'mochilita') { e.mochila = t; e.grande = o === 'mochilon'; }
   }
   return e;

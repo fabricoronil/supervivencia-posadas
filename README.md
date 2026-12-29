@@ -23,7 +23,9 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Con la batería muerta: empujarlo o ponerle la de otro auto. La nafta se saca con manguera y bidón vacío.
 - Arrancar, apagar, tocar bocina, trabar las puertas y llevar hasta tres acompañantes.
 - Cuidar el auto: los choques rompen el motor, pinchan ruedas y te lastiman. Puede dejar de andar, y se arregla con repuestos.
-- Aguantar la noche: hay más zombis, algunos corren, y la linterna ayuda a ver pero te delata.
+- Cruzarte con más o menos zombis según el lugar: hay más donde vive y pasa más gente. Si limpiás una zona, queda tranquila un buen rato.
+- Cuidar el ruido: la oreja muestra desde qué tan lejos te oyen. Las paredes, las puertas cerradas y la lluvia lo tapan.
+- Aguantar la noche: los zombis se corren hacia donde se vive, algunos corren, y la linterna ayuda a ver pero te delata.
 - Ver cambiar el tiempo: nubes, lluvia con truenos y bruma al amanecer, con sus sonidos.
 - Cumplir seis misiones, solo o en grupo. Lo que junta uno suma para todos.
 - Entrar a un servidor en línea, con chat, y al volver seguir donde quedaste.
@@ -65,6 +67,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | F | prender y apagar la linterna (en auto, los faros) |
 | M | mapa grande |
 | Enter | escribir en el chat, jugando con otros |
+| B | hablar con los que están cerca, jugando con otros: mantener apretada; dos toques, micrófono abierto |
 | N | silenciar o volver a poner el sonido |
 | Sobre los mapas | rueda o + y −: acercar · arrastrar: mover y dejar fija esa zona · clic: poner o sacar una marca · ◎: volver a seguirte |
 | Clic derecho, mantener y arrastrar (touchpad: dos dedos) | girar la cámara en 360° e inclinarla; tiene un tope para que nunca se vea desde más arriba |
@@ -89,12 +92,28 @@ Los controles aparecen solos al tocar la pantalla. Si conectás un mouse, vuelve
 | En auto: ⬆ y ⬇, mantener | acelerar · frenar y marcha atrás |
 | En auto: pulgar izquierdo a los costados | doblar |
 | Los botones redondos | mochila · linterna · girar la vista · pausa e invitar |
+| Micrófono | mantener para hablar; dos toques lo dejan abierto |
 | 🔊 | silenciar |
 | Tocar el mapita | mapa grande: pellizcar acerca, arrastrar mueve, tocar marca un lugar |
 | Pellizcar a la derecha | acercar o alejar |
 | Dos dedos juntos a la derecha | girar e inclinar la cámara |
 
 En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone, tocá *Compartir → Agregar a inicio* y abrilo desde ahí. Si creaste la partida desde el celular, no cambies de aplicación mientras juegan: el celular la frena.
+
+## Hablar con los demás
+
+Jugando con otros, mantené la **B** (en el celular, el botón del micrófono). La primera vez el juego te explica y recién ahí pide permiso. Te oyen los que estén a menos de 28 metros, más bajo cuanto más lejos y apagado detrás de una pared. **Los zombis también te oyen.** En la pausa, *Voz y micrófono* tiene el volumen, silenciar a alguien y apagar todo.
+
+La voz va directo entre los navegadores de los que hablan, sin pasar por el servidor y sin grabarse. Por eso la otra persona podría ver tu dirección de internet; si no aceptás, no te conectás con nadie. En algunas redes cerradas la voz no anda, y la partida sigue igual.
+## Casas de dos pisos
+Algunas casas tienen piso de arriba. Al pie de la escalera, **Subir** (`E`, o el botón de acción en el celular); arriba, **Bajar**. Los zombis que te persiguen también suben, más lento y de a uno, y el ruido fuerte se oye de un piso al otro. Arriba hay luces, muebles que se usan y cosas para revisar, como abajo. Se guarda en qué piso estabas.
+
+## Cuerpos, sangre y agonía
+
+- **Cuerpos:** al lado de un zombi caído, con la `T`, **Levantar el cuerpo**: lo llevás a la rastra, despacio y cansándote. Con la `E` lo soltás. Los que quedan adentro de una casa o los que moviste no desaparecen.
+- **Olor:** a las 3 horas del juego junta moscas. Si está en la casa donde estás, te da náuseas: no te curás y la comida cae mal. Sacalo afuera, quemalo (nafta o alcohol, y fósforos) o enterralo en el pasto con una pala.
+- **Sangre:** si sangrás dejás un rastro, y los zombis cercanos lo siguen. Se limpia con trapo o lampazo, y agua o lavandina.
+- **Agonía:** con la vida en cero caés y te quedan unos 40 segundos. Te salvás con una venda, un trapo o un botiquín (`3`), o si un compañero se acerca y te ayuda. Si te siguen mordiendo dura menos. La infección no tiene vuelta.
 
 ## Elegir dónde aparecer
 
@@ -116,7 +135,7 @@ En el menú, **Servidores en línea** muestra los que están prendidos y cuánto
 
 La partida se guarda sola cada 10 segundos y al salir. En el menú aparece **Seguir mi partida**. Queda en ese navegador de esa computadora: si borrás sus datos, se pierde.
 
-Se guardan tu lugar, tu mochila, la ropa, las heridas, las habilidades, las puertas, los autos usados, la hora, las misiones, lo que ya revisaste y los bolsos del piso. Los zombis no: al volver hay otros. Hay una sola partida guardada, y empezar otra la borra (el juego te avisa antes).
+Se guardan tu lugar, tu mochila, la ropa, las heridas, las habilidades, las puertas, los autos usados, la hora, las misiones, lo que ya revisaste y los bolsos del piso. Los zombis no: al volver hay otros. Los cuerpos que quedaron en las casas y la sangre del piso, sí. Hay una sola partida guardada, y empezar otra la borra (el juego te avisa antes).
 
 En las partidas en línea guarda solo el que la creó. Para retomarla, toca **Seguir mi partida**, después `Esc` e **Invitar a otros**. Lo que llevaban los demás queda en un bolso donde estaban.
 
@@ -155,12 +174,19 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Misiones | `src/reglas/misiones.ts` |
 | Objetos, armas y qué se encuentra en cada lugar | `src/reglas/objetos.ts` |
 | Qué se guarda de la partida | `src/reglas/guardado.ts` |
+| Cuántos zombis hay en cada zona | `src/reglas/sistemas/poblacion.ts`; los datos salen de `herramientas/armar-gente.py` |
+| Hasta dónde se oye cada cosa, y cuánto tapan las paredes | `src/reglas/ruidos.ts` |
+| Qué tan lejos ven los zombis | `VISTA`, en `src/reglas/persecucion.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
 | Dónde están las llaves de cada auto y cuáles tienen alarma | `src/reglas/llaves.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Qué se rompe de un auto, cuántos están cerrados y qué se les puede hacer | `src/reglas/averias.ts` y `taller.ts` |
 | Mordidas, rasguños e infección | `src/reglas/heridas.ts` |
+| Subir y bajar escaleras | `src/reglas/sistemas/pisos.ts`, `src/reglas/pisos.ts` y `src/reglas/altura.ts`; el dibujo, `src/dibujo/escalera.ts` |
+| Agonía, quejidos y ayudar a un caído | `src/reglas/sistemas/agonia.ts`; lo que se ve, `src/vistas/agonia.ts` y `src/dibujo/malestar.ts` |
+| Arrastrar, quemar y enterrar cuerpos, y el olor | `src/reglas/sistemas/cuerpos.ts` y `src/vistas/cuerpos.ts` |
+| Rastros de sangre y limpiar el piso | `src/reglas/sistemas/sangre.ts` y `src/vistas/sangre.ts` |
 | Ropa: qué cubre y qué lleva cada zombi | `src/reglas/ropa.ts` |
 | Habilidades y cuánta experiencia da cada cosa | `src/reglas/habilidades.ts` |
 | Qué se puede fabricar | `src/reglas/recetas.ts` |
@@ -179,6 +205,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Controles del celular | `src/pantallas/controles.ts`, `tactil.ts` y `celular.css` |
 | Conexión entre jugadores | `src/red/` |
 | El servidor | `servidor/` (`sala.ts` lleva la partida, `principal.ts` atiende la red) |
+| Hablar con el micrófono | `src/vistas/voz.ts` (botones y ajustes), `src/pantallas/voces.ts` y `microfono.ts` (el audio), `src/red/senales.ts` (cómo se presentan) |
 | El chat y la lista de servidores | `src/pantallas/charla.ts` y `servidores.ts` |
 | Modelos, texturas y mapa ya listos | `public/` |
 
@@ -258,6 +285,7 @@ La lista está en [PENDIENTES.md](PENDIENTES.md).
 
 - **Mapa:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL. La mención tiene que quedar siempre visible en el juego.
 - **Edificios que faltaban en el mapa:** [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL.
+- **Cuánta gente vive en cada zona:** INDEC, Censo 2022 por radio censal, tomado de la [IDE de la Municipalidad de Posadas](https://www.ide.posadas.gob.ar/layers/geonode:radios_censales_2022_poblacion_hogares_vivien). Dentro de cada radio se reparte entre los edificios. Cuánta gente *pasa* no es un dato: se estima con los comercios, oficinas, paradas y la peatonal del mapa.
 - **Alturas:** [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), CC BY 4.0.
 - **Árboles:** mapa de copas de Meta y World Resources Institute, CC BY 4.0.
 - **Personas y zombis:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT. La versión zombi, los golpes y las caídas se hicieron para este juego.

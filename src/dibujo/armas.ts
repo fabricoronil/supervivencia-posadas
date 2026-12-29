@@ -46,6 +46,7 @@ export function armarArma(a: IdObjeto, e: Scene): Mesh {
   else if (a === 'cuchillo') { caja(0.01, 0.2, 0.04, acero, 0.16); palo(0.12, 0.03, mango, 0); }
   else if (a === 'destornillador') { palo(0.18, 0.012, fierro, 0.15); palo(0.12, 0.035, color('mango rojo', 0.6, 0.12, 0.08), 0); }
   else if (a === 'martillo') { palo(0.36, 0.03, madera, 0.1); caja(0.045, 0.05, 0.15, fierro, 0.28); }
+  else if (a === 'pala') { palo(1.05, 0.034, madera, 0.3); caja(0.03, 0.03, 0.16, mango, -0.22); caja(0.018, 0.3, 0.2, fierro, 0.95); }
   else if (a === 'lanza') { palo(1.5, 0.035, madera, 0.35); caja(0.01, 0.22, 0.04, acero, 1.18); }
   else if (a === 'bate' || a === 'batepuas') {
     palo(0.8, 0.065, madera, 0.32, 0.032);

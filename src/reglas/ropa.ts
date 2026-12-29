@@ -37,7 +37,8 @@ export function abrigo(ropa: Puesto) {
   return DONDE.reduce((s, [z, p]) => { const q = cuida(queCubre(ropa, z)); return s + p * (q.rasguno * 0.5 + q.mordida * 0.5); }, 0);
 }
 /** Lo que ven los demás: "remera:c0ffee,gorra:112233". */
-export const dePies = (ropa: Puesto) => PARTES.flatMap((p) => (ropa[p] ? [`${ropa[p]!.o}:${(ropa[p]!.c ?? 0x808080).toString(16)}`] : [])).join(',');
+/** La ropa puesta, en corto, para dibujarla. `sangre`: de 0 a 2, cuánto está manchada. */
+export const dePies = (ropa: Puesto, sangre = 0) => [...PARTES.flatMap((p) => (ropa[p] ? [`${ropa[p]!.o}:${(ropa[p]!.c ?? 0x808080).toString(16)}`] : [])), ...(sangre ? [`sangre:${sangre}`] : [])].join(',');
 
 const rgb = (r: number, g: number, b: number) => (r << 16) | (g << 8) | b;
 interface Vestido { torso: IdObjeto; ct: number; cp: number; cabeza?: [IdObjeto, number]; espalda?: [IdObjeto, number]; pies?: IdObjeto }

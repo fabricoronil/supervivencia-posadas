@@ -1,8 +1,13 @@
+import { aTierra, lejania } from '../reglas/altura';
 import type { Clima } from '../reglas/clima';
 import { MODELOS } from '../reglas/mundo';
 import { Ambiente } from './ambiente';
+import { Dolencias } from './dolencias';
 import { Grabados } from './grabados';
 import { Musica } from './musica';
+/** A cuántos metros suena algo, contando las paredes (Infinity: no se oye). */
+type Metros = (x: number, z: number, tope: number) => number;
+const QUEJA = 16;   // más lejos que esto no se oye a un zombi quejarse
 const vozDe = (id: number) => 0.8 + ((id * 7) % 10) * 0.032;   // de grave a casi normal
 
 /** Golpes y voces grabados (`grabados.ts`); lo demás se arma por código. Arranca con la pantalla de carga; si el navegador no deja sonar todavía, con el primer toque o tecla. */
@@ -13,6 +18,9 @@ export class Sonido {
   private vivo = false;
   private espera = 0;
   private voces!: Grabados;
+  private tapa!: BiquadFilterNode;
+  /** Quejidos, tos, latidos, moscas y el oído tapado. */
+  readonly dolencias = new Dolencias(() => (this.c && (!this.vivo || this.c.state === 'running') ? { c: this.c, g: this.g, ruido: this.ruidoB, voces: this.voces, tapa: this.tapa } : null));
   private proximaQueja = 3;
   private ultimoDolor = -1;
   musica = localStorage.getItem('musica') !== 'no';
@@ -23,7 +31,7 @@ export class Sonido {
   /** `otro` sirve para las pruebas: arma los sonidos en un archivo, sin parlantes. */
   arrancar(otro?: AudioContext) {
     if (this.c) { this.despertar(); return; } const c = (this.c = otro ?? new AudioContext()); this.g = c.createGain(); this.g.gain.value = this.si ? 0.5 : 0;
-    const tope = c.createDynamicsCompressor(), final = c.createGain(); final.gain.value = 0.7; this.g.connect(tope).connect(final).connect(c.destination);   // para que muchos juntos no saturen
+    const tope = c.createDynamicsCompressor(), final = c.createGain(); final.gain.value = 0.7; const tapa = (this.tapa = c.createBiquadFilter()); tapa.type = 'lowpass'; tapa.frequency.value = 20000; tapa.Q.value = 0.3; this.g.connect(tapa).connect(tope).connect(final).connect(c.destination);   // para que muchos juntos no saturen
     this.ruidoB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.ambiente = new Ambiente(c, this.g, this.ruidoB);
     this.voces = new Grabados(c, this.g);
@@ -89,21 +97,21 @@ export class Sonido {
     this.tono('sine', 88, 36, 0.8, 1.1, 4.4);
   }
   /** Los zombis que caminan cerca arrastran los pies. */
-  arrastre(zombis: Iterable<{ x: number; z: number; mx: number; mz: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
-    if (!this.c || (this.arrastrado -= dt) > 0) return; let cerca = 13, lado = 0;
-    for (const q of zombis) { const d = Math.hypot(q.x - x, q.z - z); if (!q.muerto && d < cerca && Math.hypot(q.mx - q.x, q.mz - q.z) > 0.03) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 9; } }
-    if (cerca >= 13) { this.arrastrado = 0.3; return; }
-    this.arrastrado = 0.4 + Math.random() * 0.35; this.voces.tocar('pasoTierra', 0.42 * (1 - cerca / 13), lado, 0.72);
+  arrastre(zombis: Iterable<{ x: number; z: number; mx: number; mz: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number, metros: Metros) {
+    if (!this.c || (this.arrastrado -= dt) > 0) return; let cerca = 9, lado = 0;
+    for (const q of zombis) { if (q.muerto || lejania(q, { x, z }) >= cerca || Math.hypot(q.mx - q.x, q.mz - q.z) <= 0.03) continue; const d = metros(q.x, q.z, 9); if (d < cerca) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (aTierra(q.z) - aTierra(z)) * Math.sin(giro)) / 9; } }
+    if (cerca >= 9) { this.arrastrado = 0.3; return; }
+    this.arrastrado = 0.4 + Math.random() * 0.35; this.voces.tocar('pasoTierra', 0.42 * (1 - cerca / 9), lado, 0.72);
   }
   /** Uno o dos de los que andan cerca se quejan cada tanto. Cada zombi tiene su voz, siempre la misma. */
-  quejas(zombis: Iterable<{ id: number; x: number; z: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number) {
+  quejas(zombis: Iterable<{ id: number; x: number; z: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number, metros: Metros) {
     if (!this.c || (this.proximaQueja -= dt) > 0) return;
-    const cerca = [...zombis].filter((q) => !q.muerto && Math.hypot(q.x - x, q.z - z) < 24);
+    const cerca = [...zombis].filter((q) => !q.muerto && lejania(q, { x, z }) < QUEJA && metros(q.x, q.z, QUEJA) < QUEJA);
     this.proximaQueja = (2.2 + Math.random() * 4.5) / Math.min(2, 1 + cerca.length / 8);
     const q = cerca[Math.floor(Math.random() * cerca.length)];
     if (!q) return;
-    const d = Math.hypot(q.x - x, q.z - z), lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 14;
-    this.voces.tocar(d < 5 && Math.random() < 0.5 ? 'ataque' : 'queja', 0.75 * (1 - d / 26), lado, vozDe(q.id));
+    const d = metros(q.x, q.z, QUEJA), lado = ((q.x - x) * Math.cos(giro) - (aTierra(q.z) - aTierra(z)) * Math.sin(giro)) / 14;
+    this.voces.tocar(d < 5 && Math.random() < 0.5 ? 'ataque' : 'queja', 0.75 * (1 - d / QUEJA) ** 1.3, lado, vozDe(q.id));
   }
   swing(v = 1) { this.soplo('bandpass', 420, 0.3 * v, 0.2, 1500); this.soplo('highpass', 2200, 0.05 * v, 0.12, 3800, 0, 0.04); }
   /** El golpe que llega al cuerpo: la trompada, el peso abajo y el quejido del zombi. */

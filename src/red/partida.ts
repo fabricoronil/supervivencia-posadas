@@ -1,6 +1,7 @@
 /** Una partida vista desde una pantalla. Da igual si el mundo corre acá (solo o anfitrión) o en la computadora de otro. */
 import { Ciudad } from '../reglas/ciudad';
 import { Mundo, PASOS_POR_SEGUNDO, type Foto, type Orden, type Punto, type Suceso } from '../reglas/mundo';
+import type { Senal } from './senales';
 
 export interface Partida {
   readonly yo: string; readonly codigo: string | null;
@@ -9,6 +10,9 @@ export interface Partida {
   mover(x: number, z: number, r: number, anim: string, luz: boolean): void;
   orden(o: Orden): void;
   alFoto: (f: Foto) => void; alCortar: (motivo: string) => void;
+  /** Para hablar: presentarse con otro jugador (`senales.ts`), y lo que llega de los demás. */
+  presentar?(a: string, d: Senal): void;
+  alPresentarse?: (de: string, d: Senal) => void;
   cerrar(): void;
 }
 /** Reloj en un hilo aparte: si el anfitrión cambia de pestaña, el navegador no frena la partida de los demás. */
@@ -18,6 +22,7 @@ export function reloj(ms: number, f: () => void) {
 }
 export class PartidaLocal implements Partida {
   readonly yo = 'anfitrion'; readonly servidor = undefined; codigo: string | null = null; readonly mundo: Mundo; alFoto: Partida['alFoto'] = () => {}; alCortar: Partida['alCortar'] = () => {};
+  presentar?: (a: string, d: Senal) => void; alPresentarse?: (de: string, d: Senal) => void;   // las pone la sala en línea
   /** Lo usa la sala en línea para mandarles la foto a los demás. */
   alPaso: (sucesos: Suceso[]) => void = () => {}; alCerrar: () => void = () => {};
   private parar: () => void; private antes = performance.now(); private resto = 0;

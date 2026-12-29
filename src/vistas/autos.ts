@@ -96,7 +96,7 @@ export class VistaAutos implements Vista {
     if (s.que === 'arranca') sonido.arranque(v, s.v);
     else if (s.que === 'prende') sonido.prende(v);
     else if (s.que === 'apaga') sonido.apaga(v);
-    else if (s.que === 'bocina') sonido.bocina(Math.min(1, v + 0.1));
+    else if (s.que === 'bocina') sonido.bocina(this.c.vol(s.x, s.z, 90));
     else if (s.que === 'chispa') sonido.chispa(v);
     else if (s.que === 'traba') sonido.traba(v);
   }

@@ -19,7 +19,8 @@ import type { Scene } from '@babylonjs/core/scene';
  */
 export const PLANTA = 4.1;   // hasta dónde baja un edificio: la planta baja con sus carteles
 export const CINTURA = 1.1;
-export const corte = { jugador: new Vector3(), camara: new Vector3(0, 10, 0), radio: 7, ancho: 0.5 };
+/** `piso`: a qué altura está el piso que se está mirando (más de 0 en un segundo piso). */
+export const corte = { jugador: new Vector3(), camara: new Vector3(0, 10, 0), radio: 7, ancho: 0.5, piso: 0 };
 
 /**
  * La casa en la que está el personaje se abre: desaparece el techo, las paredes que dan a la cámara bajan y las de atrás
@@ -61,7 +62,7 @@ class Alturas {
   }
   /** ¿Cruza la línea que va de la cámara al cuerpo del personaje? */
   private esconde(e: Alturas['lista'][number]) {
-    const { jugador: j, camara: c } = corte, D = Math.hypot(c.x - j.x, c.z - j.z) || 1, ux = (c.x - j.x) / D, uz = (c.z - j.z) / D, m = e.meta <= CINTURA ? 0.6 : 0, largo = Math.min(D, ((Math.min(e.alto, PLANTA) + e.techo) * D) / Math.max(0.5, c.y)) + m;
+    const { jugador: j, camara: c } = corte, D = Math.hypot(c.x - j.x, c.z - j.z) || 1, ux = (c.x - j.x) / D, uz = (c.z - j.z) / D, m = e.meta <= CINTURA ? 0.6 : 0, largo = Math.min(D, (Math.max(0, Math.min(e.alto, PLANTA) + e.techo - corte.piso) * D) / Math.max(0.5, c.y - corte.piso)) + m;
     for (const o of casa.abierto > 0.5 ? [-5.5 - m, -3, -0.8, 0.8, 3, 5.5 + m] : [-0.8 - m, 0, 0.8 + m]) {   // adentro hay que ver la casa entera, no solo al personaje
       const ax = j.x - uz * o, az = j.z + ux * o, bx = ux * largo, bz = uz * largo;
       for (let i = 0; i < e.p.length; i += 2) { const px = e.p[i], pz = e.p[i + 1], ex = e.p[(i + 2) % e.p.length] - px, ez = e.p[(i + 3) % e.p.length] - pz, d = bx * ez - bz * ex; if (Math.abs(d) < 1e-6) continue; const t = ((px - ax) * ez - (pz - az) * ex) / d, s = ((px - ax) * bz - (pz - az) * bx) / d; if (t > 0 && t < 1 && s >= 0 && s <= 1) return true; }
@@ -97,7 +98,7 @@ export class CorteDeVista extends MaterialPluginBase {
   }
   bindForSubMesh(u: UniformBuffer, escena: Scene, _m: AbstractEngine, s: SubMesh) {
     u.updateFloat4('corteJugador', corte.jugador.x, corte.jugador.y + 1, corte.jugador.z, corte.radio);
-    u.updateFloat4('corteCamara', corte.camara.x, corte.camara.y, corte.camara.z, 0);
+    u.updateFloat4('corteCamara', corte.camara.x, corte.camara.y, corte.camara.z, corte.piso);
     if (this.modo !== 'edificio') return;
     s.effect?.setTexture('corteAlturas', alturas.dar(escena));
     u.updateFloat4('corteCasa', casa.cx, casa.cz, casa.ux, casa.uz);
@@ -152,7 +153,11 @@ export class CorteDeVista extends MaterialPluginBase {
             if (vCorte.y > 0.5) discard;   // el techo
             vec2 q = vPositionW.xz - corteCasa.xy, w = vec2(-corteCasa.w, corteCasa.z); float qa = dot(q, corteCasa.zw), qb = dot(q, w);
             vec2 lado = corteMedidas.x - abs(qa) < corteMedidas.y - abs(qb) ? corteCasa.zw * sign(qa) : w * sign(qb);
-            if (vPositionW.y > (dot(lado, normalize(corteCamara.xz - corteJugador.xz)) > 0.1 ? ${BAJA.toFixed(2)} : ${ALTA.toFixed(2)})) discard;
+            if (vPositionW.y > (dot(lado, normalize(corteCamara.xz - corteJugador.xz)) > 0.1 ? ${BAJA.toFixed(2)} : ${ALTA.toFixed(2)}) + corteCamara.w) discard;
+          } else if (vCorte.y > 0.5 && corteMedidas.w > grano) {
+            // el alero de un vecino que se mete en la casa: tapado por la pared no se notaba
+            vec2 q = vPositionW.xz - corteCasa.xy;
+            if (abs(dot(q, corteCasa.zw)) < corteMedidas.x && abs(dot(q, vec2(-corteCasa.w, corteCasa.z))) < corteMedidas.y) discard;
           }
           if (vCorte.x > 0.001 && (vCorte.y > 1.7 || (vCorte.y < 0.5 || vCorte.y > 1.2) && vCorte.z > 0.0)) discard;
         #endif
@@ -165,7 +170,7 @@ export class CorteDeVista extends MaterialPluginBase {
             if (vCorte.x > 0.001) a = 0.0;   // si ya bajó, no hace falta
           #endif
           // lo que no llega al pecho no esconde a nadie: queda entero
-          if (a > 0.6 && vPositionW.y > 1.15 && grano > smoothstep(0.7, 1.3, length(dq - a * eje))) discard;
+          if (a > 0.6 && vPositionW.y > 1.15 + corteCamara.w && grano > smoothstep(0.7, 1.3, length(dq - a * eje))) discard;
         #endif
       }`,
       CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `

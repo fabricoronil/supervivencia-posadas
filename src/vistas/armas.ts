@@ -115,7 +115,7 @@ export class VistaArmas implements Vista {
       const boca = escopeta ? 1.15 : 0.95, desde = p ? { x: p.x, z: p.z } : d, en = enDibujo(desde.x, desde.z);
       if (!p || p.nodo.isEnabled()) this.disparos.tiro(en.x + Math.sin(r) * boca, en.y + 1.42, en.z + Math.cos(r) * boca, r, Math.max(0.2, largo - boca), escopeta, largo < f.alcance - 0.5, lejos < 25);
       if (p) culatazo(p, escopeta ? 1.4 : 1);
-      sonido.tiro(mio ? 1 : Math.max(0.12, 1 - lejos / 120), escopeta, mio ? 0 : lado);   // un tiro se oye mucho más lejos que lo demás
+      sonido.tiro(mio ? 1 : this.c.vol(s.x, s.z, 150), escopeta, mio ? 0 : lado);   // un tiro se oye mucho más lejos que lo demás
       if (mio) escena.temblar(escopeta ? 0.34 : 0.17);
     } else if (s.que === 'clic') sonido.clic(v);
     else if (s.que === 'recarga') sonido.recarga(0.8 * v, s.v === 1);

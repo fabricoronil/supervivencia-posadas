@@ -1,4 +1,5 @@
 /** Cuentas sobre el interior de una casa que usan las reglas y el dibujo: qué mueble es, su cuarto, su llave de luz y por dónde sale la luz. */
+import { aTierra } from './altura';
 import type { Ciudad } from './ciudad';
 import { dentroDe, type Interior, type Mueble, type TipoMueble } from './interiores';
 import { DENTRO, SOLIDO } from './ciudad';
@@ -9,7 +10,7 @@ export const POR_CASA = 1000;
 export const numeroDe = (casa: number, mueble: number) => casa * POR_CASA + mueble;
 export function muebleDe(c: Ciudad, id: number): { casa: Interior; m: Mueble; i: number } | null {
   if (!Number.isInteger(id) || id < 0) return null;
-  const casa = c.interiores[Math.floor(id / POR_CASA)], m = casa?.muebles[id % POR_CASA];
+  const casa: Interior | undefined = c.casa(Math.floor(id / POR_CASA)), m = casa?.muebles[id % POR_CASA];
   return m ? { casa, m, i: id % POR_CASA } : null;
 }
 /** A cuántos metros está un punto del borde de un mueble. */
@@ -63,7 +64,7 @@ export function brillosDe(c: Ciudad, casa: Interior): Brillo[] {
     for (let s = largo < 4 ? largo / 2 : 1.6; s < largo - 1.2; s += 3) {
       const x = ax + ux * s, z = az + uz * s;
       // que dé a un lugar abierto y no caiga en la puerta
-      if (c.en(x + nx * 0.9, z + nz * 0.9) & (SOLIDO | DENTRO) || c.en(x + nx * 2, z + nz * 2) & (SOLIDO | DENTRO)) continue;
+      if (c.en(x + nx * 0.9, aTierra(z + nz * 0.9)) & (SOLIDO | DENTRO) || c.en(x + nx * 2, aTierra(z + nz * 2)) & (SOLIDO | DENTRO)) continue;
       if (casa.puertas.some((q) => Math.hypot(c.puertas[q].x - x, c.puertas[q].z - z) < 1.5)) continue;
       sumar(x, z, ux, uz, nx, nz, 1.1);
     }
@@ -73,7 +74,7 @@ export function brillosDe(c: Ciudad, casa: Interior): Brillo[] {
 }
 /** El mueble donde quedó la nota de la casa, o -1. */
 export function dondeLaNota(c: Interior): number {
-  if (c.clase !== 'casa') return -1;
+  if (c.clase !== 'casa' || c.abajo !== undefined) return -1;   // hay una por casa
   const dice = notaDe(c)?.[0] ?? '', antes = dice.includes('heladera') ? ['heladera'] : dice.includes('mesita') ? ['mesaluz'] : [];
   for (const t of [...antes, 'mesa', 'escritorio', 'mesaluz', 'heladera', 'mesada', 'comoda', 'alacena'] as TipoMueble[]) { const i = c.muebles.findIndex((m) => m.t === t); if (i >= 0) return i; }
   return c.muebles.length ? 0 : -1;

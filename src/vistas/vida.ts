@@ -4,7 +4,7 @@ import { asiento, Hogar3D, type Abierto } from '../dibujo/hogar3d';
 import { LAMPARAS, lamparas, vision } from '../dibujo/vision';
 import type { Accion } from '../pantallas/acciones';
 import { SonidosHogar } from '../pantallas/sonidos-hogar';
-import { enDibujo } from '../reglas/altura';
+import { enDibujo, lejania, mismoPiso } from '../reglas/altura';
 import { COMIDAS } from '../reglas/comidas';
 import { lucesDe, notaDe } from '../reglas/historias';
 import { alFrente, brillosDe, cuartoEn, deCaja, dondeLaNota, hastaMueble, llavesDe, muebleDe, numeroDe, type Brillo } from '../reglas/hogar';
@@ -65,7 +65,7 @@ export class VistaVida implements Vista {
   }
   private casaDe(x: number, z: number) { for (const c of this.c.ciudad.interioresCerca(x, z, 3)) if (c.muebles.some((q) => q.x === x && q.z === z)) return c; return null; }
   private leer(casa: number) {
-    const q = this.c.ciudad.interiores[casa], n = q && notaDe(q);
+    const q = this.c.ciudad.casa(casa), n = q && notaDe(q);
     if (!n) return;
     const titulo = document.createElement('small'), texto = document.createElement('p'), cerrar = document.createElement('button');
     titulo.textContent = n[0];
@@ -129,7 +129,7 @@ export class VistaVida implements Vista {
     if (uso && yo.anim !== 'quieto') this.casa3d.poses.delete(this.c.partida!.yo);
     if (!this.nota.hidden && (Math.hypot(yo.x - this.leyendoEn.x, yo.z - this.leyendoEn.z) > 0.8 || !this.c.jugando)) this.nota.hidden = true;
     // el que revisa mira lo que revisa
-    const sq = foto.yo?.saqueo, s = sq && this.c.ciudad.saqueables[sq.id], donde = s && s.casa !== undefined && s.mueble !== undefined && this.c.ciudad.interiores[s.casa]?.muebles[s.mueble], p = this.c.partida && this.c.gente.vivos.get(this.c.partida.yo);
+    const sq = foto.yo?.saqueo, s = sq && this.c.ciudad.saqueables[sq.id], donde = s && s.casa !== undefined && s.mueble !== undefined && this.c.ciudad.casa(s.casa)?.muebles[s.mueble], p = this.c.partida && this.c.gente.vivos.get(this.c.partida.yo);
     if (donde && p) p.mr = Math.atan2(donde.x - yo.x, donde.z - yo.z);
     const duerme = uso?.[1] === 1;
     if (this.sueno.hidden === duerme) this.sueno.hidden = !duerme;
@@ -146,20 +146,20 @@ export class VistaVida implements Vista {
     this.cerca = [];
     this.aparatos = { radio: 0, tele: 0 };
     const x3 = this.c.ciudad3d.interiores;
-    for (const q of ciudad.interioresCerca(yo.x, yo.z, 62)) {
-      const como = x3.como(q.id);
+    for (const q of ciudad.casasCerca(yo.x, yo.z, 62)) {
+      const como = x3.como(q.id), otroPiso = !mismoPiso({ z: q.caja.cz }, yo);
       if (como) this.dejar(q);
       for (const [i, k] of q.cuartos.entries()) {
         const vela = !this.prendida(q, i) && this.velas.has(`${q.id},${i}`);
         // a oscuras, la tele alumbra el cuarto
-        const tele = !vela && como && !this.prendida(q, i) ? f.p.map((id) => (Math.floor(id / 1000) === q.id ? q.muebles[id % 1000] : undefined)).find((t) => t?.t === 'tele' && cuartoEn(q, t.x, t.z) === i) : undefined;
+        const tele = !vela && como && !otroPiso && !this.prendida(q, i) ? f.p.map((id) => (Math.floor(id / 1000) === q.id ? q.muebles[id % 1000] : undefined)).find((t) => t?.t === 'tele' && cuartoEn(q, t.x, t.z) === i) : undefined;
         if (tele) { const p = alFrente(tele, 0.1); this.cerca.push({ q, cuarto: i, vela: [p.x, p.z], tele: true, d: Math.hypot(p.x - yo.x, p.z - yo.z) }); }
         if (!vela && !this.prendida(q, i)) continue;
-        if (q === mia || como === 'entera' || como === 'cortada') {
+        if (!otroPiso && (q === mia || como === 'entera' || como === 'cortada')) {
           const [u, v] = [(k.u0 + k.u1) / 2, (k.v0 + k.v1) / 2], p = deCaja(q, u, v), d = Math.max(0, Math.hypot(p.x - yo.x, p.z - yo.z) - Math.max(k.u1 - k.u0, k.v1 - k.v0) / 2) + (q === mia ? 0 : 12), donde = vela ? f.v.find(([c, n]) => c === q.id && n === i) : undefined;
           this.cerca.push({ q, cuarto: i, d, ...(donde ? { vela: [donde[2], donde[3]] as [number, number] } : {}) });
         }
-        if (q !== mia) for (const b of brillosDe(ciudad, q)) {
+        if (q !== mia && (!mia || mia.edificio !== q.edificio)) for (const b of brillosDe(ciudad, q)) {
           if (b.cuarto !== i || (b.ventana !== undefined && ciudad.ventanaTapada(b.ventana))) continue;   // con tablas no sale luz
           ventanas.push({ casa: q, b, vela, hueco: b.ventana !== undefined && x3.conHueco.includes(b.ventana) });
         }
@@ -173,7 +173,7 @@ export class VistaVida implements Vista {
       this.aparatos[cual] = Math.max(this.aparatos[cual], k);
     }
     // de lejos no hace falta: como mucho las más cercanas
-    const l = ventanas.sort((a, b) => Math.hypot(a.b.x - yo.x, a.b.z - yo.z) - Math.hypot(b.b.x - yo.x, b.b.z - yo.z)).slice(0, 90).filter(({ b }) => Math.hypot(b.x - yo.x, b.z - yo.z) < 60);
+    const l = ventanas.sort((a, b) => lejania(a.b, yo) - lejania(b.b, yo)).slice(0, 90).filter(({ b }) => lejania(b, yo) < 60);
     const firma = l.map(({ casa, b, vela, hueco }) => `${casa.id}.${b.cuarto}.${b.ventana ?? ''}${vela ? 'v' : ''}${hueco ? 'h' : ''}`).sort().join();
     if (firma !== this.firma) { this.firma = firma; this.casa3d.iluminar(l); }
   }

@@ -22,6 +22,10 @@ export class Campo {
   constructor(private ciudad: Ciudad) {
     for (const { p } of ciudad.mapa.edificios) for (let i = 0; i < p.length; i += 2) this.sumar([p[i], p[i + 1], p[(i + 2) % p.length], p[(i + 3) % p.length]]);
     for (const c of ciudad.interiores) for (const t of c.tabiques) this.sumar(t);
+    for (const { p, tabiques } of ciudad.altos) {
+      for (let i = 0; i < p.length; i += 2) this.sumar([p[i], p[i + 1], p[(i + 2) % p.length], p[(i + 3) % p.length]]);
+      for (const t of tabiques) this.sumar(t);
+    }
   }
   /** Anota una pared, con el hueco de cada puerta que tenga. */
   private sumar([ax, az, bx, bz]: Pared) {

@@ -44,7 +44,7 @@ export class VistaAberturas implements Vista {
 
   suceso(s: SucesoDeSistema) {
     const { sonido, vol, lado, partida, escena } = this.c;
-    sonido.abertura(vol(s.x, s.z), s.que, lado(s.x, s.z));
+    sonido.abertura(vol(s.x, s.z, s.que === 'vidrio' || s.que === 'rompe' ? 50 : 25), s.que, lado(s.x, s.z));
     if (s.que === 'portazo' && Math.hypot(s.x - this.c.yo.x, s.z - this.c.yo.z) < 3) escena.temblar(0.14);
     if (!s.quien) return;
     const p = this.c.gente.vivos.get(s.quien);
@@ -121,7 +121,7 @@ export class VistaAberturas implements Vista {
         if (adentro || tieneLlaveDe(mochila, p.casa)) sumar('llave', llave ? 'Sacar la llave' : 'Cerrar con llave', 'llavecasa');
         else if (llave) {
           if (cuantas(mochila, 'llave') || cuantas(mochila, 'destornillador')) sumar('forzar', 'Forzar la cerradura (hace ruido)', 'destornillador');
-          if (p.id === ciudad.interiores[p.casa].puertas[0] && !this.f.f.includes(p.id)) sumar('felpudo', 'Mirar abajo del felpudo', 'mano');
+          if (p.id === ciudad.casa(p.casa).puertas[0] && !this.f.f.includes(p.id)) sumar('felpudo', 'Mirar abajo del felpudo', 'mano');
         }
         if (adentro && muebleParaTrabar(ciudad, p.id) >= 0) sumar('trabar', 'Trabar la puerta con un mueble', 'mano');
       }

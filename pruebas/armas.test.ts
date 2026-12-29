@@ -39,9 +39,8 @@ describe('armas de fuego', () => {
   it('un tiro gasta una bala, mata de lejos y se oye desde lejos', () => {
     j.mochila = [pistola(15)]; j.arma = 0; j.saber.niveles.punteria = 5;
     const z = blanco(8), oye = m.crearZombi(j.x, j.z + 60);
-    oye.destino = null;
     m.orden('a', { o: 'golpe', r: 0 });
-    expect(oye.destino).not.toBeNull();
+    expect(oye.oye).toBeTruthy();
     correr(0.4);
     for (let k = 0; k < 8 && z.estado !== 'muerto'; k++) { m.orden('a', { o: 'golpe', r: Math.atan2(z.x - j.x, z.z - j.z) }); correr(0.4); }
     expect(z.estado).toBe('muerto');

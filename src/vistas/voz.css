@@ -1,0 +1,44 @@
+/* Hablar: el indicador del micrófono, quién habla, el cartel del permiso y los ajustes de la pausa. */
+body:not(.con-otros) :is(#t-voz, #voz-ajustes, #voz-mic, #voz-hablan) { display: none !important; }
+#voz-mic { position: absolute; left: 50%; bottom: 7.2rem; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; padding: .3rem .8rem .3rem .5rem; background: var(--caja); border: 1px solid var(--linea); border-radius: 99px; font-size: .92rem; white-space: nowrap; }
+#voz-mic:not([class]), #voz-mic[class=''] { display: none; }
+#voz-mic .ico, #voz-mic svg { width: 1.2rem; height: 1.2rem; }
+#voz-mic.abierto { border-color: var(--oro); color: var(--oro); }
+#voz-mic.sale { background: #b3321f; border-color: #ff8a70; color: #fff; font-weight: 600; }
+
+#voz-hablan { position: absolute; right: 1rem; top: 6.2rem; display: grid; gap: 3px; justify-items: end; }
+#voz-hablan div { display: flex; align-items: center; gap: .35rem; padding: .15rem .6rem .15rem .4rem; background: var(--caja); border-radius: 2px; color: #b4e08a; font-size: .95rem; }
+#voz-hablan :is(.ico, svg) { width: 1rem; height: 1rem; }
+#voz-hablan .callado { color: var(--tenue); text-decoration: line-through; }
+#nombres div.habla { color: #b4e08a; }
+#nombres div.habla::after { content: ''; display: inline-block; width: .55em; height: .55em; margin-left: .35em; border-radius: 50%; background: #8fe05a; box-shadow: 0 0 0 3px rgba(143, 224, 90, .35); }
+
+#voz-cartel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: min(25rem, calc(100vw - 2rem)); max-height: calc(100dvh - 1rem); overflow: auto; display: grid; gap: .7rem; padding: 1.1rem; background: #18191b; border: 1px solid var(--linea); border-radius: 3px; pointer-events: auto; }
+#voz-cartel[hidden] { display: none; }
+#voz-cartel :is(h3, p) { margin: 0; }
+#voz-cartel h3 { font: 700 1.5rem/1 var(--angosta); }
+#voz-cartel .nota { font-size: .85rem; color: var(--tenue); }
+#voz-cartel .fila { display: flex; gap: .5rem; }
+#voz-cartel .fila button { flex: 1; }
+
+#voz-ajustes > :not(summary) { width: 100%; margin-top: .5rem; }
+#voz-ajustes label { display: grid; gap: .3rem; font-size: .92rem; }
+#voz-ajustes input { width: 100%; padding: 0; accent-color: var(--oro); }
+#voz-gente { max-height: 13rem; overflow: auto; }
+#voz-gente > div { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .2rem 0; }
+#voz-gente span { overflow: hidden; text-overflow: ellipsis; }
+#voz-gente small { margin-left: .5rem; color: var(--tenue); }
+#voz-gente .habla small { color: #b4e08a; }
+#voz-gente button { flex: none; width: auto; padding: .3rem .7rem; }
+
+.tactil #tactil #t-voz { right: calc(var(--der) + 13.2rem); top: calc(var(--arr) + 3.7rem); width: 44px; height: 44px; padding: 10px; }
+.tactil #tactil #t-voz.listo { border: 2px solid rgba(233, 223, 205, .8); }
+.tactil #tactil #t-voz.abierto { border: 2px solid var(--oro); color: var(--oro); }
+.tactil #tactil #t-voz.sale { background: #c03a24; border: 2px solid #ffb09c; }
+.tactil #voz-mic { left: auto; transform: none; right: calc(var(--der) + 19.5rem); bottom: auto; top: calc(var(--arr) + 4.1rem); font-size: .82rem; padding: .15rem .6rem .15rem .35rem; }
+.tactil #voz-hablan { top: calc(var(--arr) + 9.6rem); right: calc(var(--der) + .6rem); }
+@media (orientation: portrait) {
+  .tactil #tactil #t-voz { right: calc(var(--der) + 1.75rem); top: auto; bottom: calc(var(--aba) + 11.5rem); }
+  .tactil #voz-mic { right: calc(var(--der) + 1.4rem); top: auto; bottom: calc(var(--aba) + 14.7rem); }
+  .tactil #voz-hablan { top: calc(var(--arr) + 13.4rem); right: calc(var(--der) + 4.8rem); }
+}

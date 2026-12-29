@@ -2,6 +2,7 @@
 import type { Foto, Orden, Presente, Punto } from '../reglas/mundo';
 import type { Elegir } from './enlinea';
 import { SILENCIO, VERSION, type AlAnfitrion, type DelServidor, type FotoCorta, type ListaServidores, type Servidor } from './mensajes';
+import type { Senal } from './senales';
 import { reloj, type Partida } from './partida';
 
 /** Dónde está. Para la página publicada se escribe en `.env.production`; en tu computadora es el de `npm run servidor`. */
@@ -68,6 +69,7 @@ export function entrarAServidor(s: Servidor, nombre: string, modelo: number, ele
       if (q.t === 'presentes') void alVerlos(q.js, q.sigue);
       else if (q.t === 'no') fallar(q.motivo);
       else if (q.t === 'foto') p?.recibir(q.f);
+      else if (q.t === 'voz') p?.alPresentarse?.(q.de, q.d);
       else if (q.t === 'bienvenida') {
         clearTimeout(limite);
         p = new PartidaServidor(q.id, s.nombre, c, mandar);
@@ -110,6 +112,8 @@ class PartidaServidor implements Partida {
     const q = (v: number) => Math.round(v * 100) / 100;
     this.mandar({ t: 'yo', x: q(x), z: q(z), r: q(r), a, l });
   }
+  alPresentarse?: (de: string, d: Senal) => void;
+  presentar(a: string, d: Senal) { this.mandar({ t: 'voz', a, d }); }
   orden(o: Orden) { this.mandar({ t: 'orden', o }); }
   cerrar() {
     this.cerrada = true;

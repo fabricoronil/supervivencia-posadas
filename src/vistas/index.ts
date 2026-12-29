@@ -13,6 +13,12 @@ import type { Sonido } from '../pantallas/sonido';
 import type { Partida } from '../red/partida';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
+import { VistaVoz } from './voz';
+import { VistaPoblacion } from './poblacion';
+import { VistaAgonia } from './agonia';
+import { VistaCuerpos } from './cuerpos';
+import { VistaSangre } from './sangre';
+import { VistaPisos } from './pisos';
 import { VistaAutos } from './autos';
 import { VistaArmas } from './armas';
 
@@ -21,6 +27,8 @@ import { VistaVida } from './vida';
 
 export interface Contexto {
   ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
+  /** El nombre que se ve sobre cada uno de los demás. */
+  etiquetas: ReadonlyMap<string, HTMLElement>;
   /** Dónde está el personaje de esta pantalla. */
   yo: { x: number; z: number; r: number; anim: string; luz: boolean };
   readonly partida: Partida | null;
@@ -34,8 +42,8 @@ export interface Contexto {
   orden(o: Orden): void;
   /** Atajo para pedirle algo al sistema `s`. */
   hacer(s: string, que: string, id?: number, v?: number): void;
-  /** Volumen (0 a 1) y lado (-1 a 1) de algo que suena en un punto. */
-  vol(x: number, z: number): number;
+  /** Volumen (0 a 1) y lado (-1 a 1) de algo que suena en un punto. `alcance`: a cuántos metros se deja de oír en la calle (30 si no se dice). Las paredes ya lo apagan. */
+  vol(x: number, z: number, alcance?: number): number;
   lado(x: number, z: number): number;
 }
 export type SucesoDeSistema = Extract<Suceso, { s: 'sis' }>;
@@ -52,6 +60,8 @@ export interface Vista {
   tecla?(code: string, baja: boolean): boolean;
   /** Cuánto camina: 1 normal, 0 clavado en el lugar (trepando, sentado). */
   paso?(): number;
+  /** Tiene las manos ocupadas (arrastra algo, está en el piso): no pega, no empuja y no revisa. */
+  manos?(): boolean;
   /** Si lo que hay en la mano dispara: hasta dónde llega y cuánto tarda en poder tirar de nuevo. Lo demás del golpe (apuntar, avisar) es igual. */
   tiro?(): { alcance: number; pausa: number } | null;
   /** Terminó la partida: dejar todo limpio para la próxima. */
@@ -63,5 +73,11 @@ export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   armas: new VistaArmas(_c),
   aberturas: new VistaAberturas(_c),
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
+  voz: new VistaVoz(_c),
+  poblacion: new VistaPoblacion(),
+  pisos: new VistaPisos(_c),
   vida: new VistaVida(_c),
+  cuerpos: new VistaCuerpos(_c),
+  sangre: new VistaSangre(_c),
+  agonia: new VistaAgonia(_c),
 });
