@@ -7,7 +7,7 @@ const ver = (n, ok, x = '') => { console.log(ok ? '✓' : '✗', n, x); if (!ok)
 const hasta = async (p, f, x, ms = 15000) => { try { await p.waitForFunction(f, x, { timeout: ms, polling: 60 }); return true; } catch { return false; } };
 const { nav, ps } = await abrir(QUE === 'codigo' ? 3 : 1, 960, 540, 1, MIC_FALSO), [a, b, c] = ps;
 const foto = (p, n) => D && p.screenshot({ path: `${D}/${n}.png` });
-const listo = async (p, n) => { await p.goto(URL_, { timeout: 90000 }); await p.waitForFunction(() => window.juego && !document.querySelector('#cargando'), null, { timeout: 90000 }); await p.fill('#nombre', n); };
+const listo = async (p, n) => { const t = Date.now(); await p.goto(URL_, { timeout: 90000 }); await p.waitForFunction(() => window.juego && !document.querySelector('#cargando'), null, { timeout: 90000 }); await p.fill('#nombre', n); console.log(`  (${n} cargó en ${Date.now() - t} ms)`); };
 /** Lo más fuerte que se le oyó a cada uno durante un rato (el micrófono de mentira hace un "bip" por segundo). */
 const oye = (p, ms = 1500) => p.evaluate(async (ms) => {
   const m = {}, fin = performance.now() + ms;
@@ -22,7 +22,7 @@ const cuantas = (p) => p.evaluate(() => juego.vistas.voz.voces.estado().length);
 const nivel = (o, id) => o[id]?.suena ?? 0;
 try {
   if (QUE === 'codigo') {
-    await Promise.all([listo(a, 'Fabri'), listo(b, 'Prima'), listo(c, 'Tano')]);
+    await listo(a, 'Fabri'); await listo(b, 'Prima'); await listo(c, 'Tano');   // de a uno: tres a la vez ahogan la compu
     await a.click('#hospedar'); await enPlaza(a);
     ver('se abre la partida', await hasta(a, () => juego.partida()?.codigo));
     const codigo = await a.evaluate(() => juego.partida().codigo);
@@ -136,7 +136,7 @@ try {
     try {
       const otro = d ?? await (async () => { const x = await nav.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); const p = await x.newPage(); p.errores = []; p.on('pageerror', (e) => p.errores.push(String(e))); ps.push(p); return p; })();
       if (d) ps.push(d);
-      await Promise.all([listo(a, 'Fabri'), listo(otro, 'Prima')]);
+      await listo(a, 'Fabri'); await listo(otro, 'Prima');
       for (const p of [a, otro]) { const tocar = (q) => (p === otro && dedos ? p.tap(q) : p.click(q)); await tocar('#servidores-boton'); await tocar('#servidores-lista button'); await enPlaza(p); await hasta(p, () => juego.foto()?.yo); }
       ver('están los dos', await hasta(a, () => juego.foto().jugadores.length === 2));
       // el servidor los pone cerca de la plaza: alcanza para conectarse
@@ -156,7 +156,17 @@ try {
         ver('y al soltarlo se corta', await hasta(otro, () => document.querySelector('#t-voz').className === 'listo'));
         await otro.waitForTimeout(500); await boton('pointerdown', 'pointerup', 'pointerdown', 'pointerup');
         ver('dos toques lo dejan abierto', await hasta(otro, () => ['abierto', 'sale'].includes(document.querySelector('#t-voz').className)));
-        await otro.setViewportSize({ width: 390, height: 844 }); await otro.waitForTimeout(500); await foto(otro, '8-celular-parado'); await otro.setViewportSize({ width: 844, height: 390 }); await otro.tap('#t-pausa'); await otro.tap('#voz-ajustes summary'); await otro.locator('#voz-apagar').scrollIntoViewIfNeeded(); await foto(otro, '9-celular-ajustes');
+        const pisa = () => otro.evaluate(() => {
+          const caja = (e) => e.getBoundingClientRect(), mios = [...document.querySelectorAll('#t-voz, #voz-mic')], otros = [...document.querySelectorAll('#tactil button, #t-recargar, #t-empujar')].filter((e) => !mios.includes(e)), antes = otros.map((e) => e.hidden);
+          for (const e of otros) if (['t-recargar', 't-auto', 't-taller'].includes(e.id)) e.hidden = false;
+          const r = mios.flatMap((m) => otros.filter((o) => { const p = caja(m), q = caja(o); return p.width && q.width && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; }).map((o) => `${m.id}/${o.id}`));
+          otros.forEach((e, i) => { e.hidden = antes[i]; });
+          return r.join(' ');
+        });
+        const acostado = await pisa();
+        await otro.setViewportSize({ width: 390, height: 844 }); await otro.waitForTimeout(500);
+        const parado = await pisa();
+        ver('los botones de la voz no pisan a los demás', !acostado && !parado, `${acostado} | ${parado}`); await foto(otro, '8-celular-parado'); await otro.setViewportSize({ width: 844, height: 390 }); await otro.tap('#t-pausa'); await otro.tap('#voz-ajustes summary'); await otro.locator('#voz-apagar').scrollIntoViewIfNeeded(); await foto(otro, '9-celular-ajustes');
       } else {
         await a.keyboard.down('b');
         ver('se lo oye', nivel(await oye(otro, 2000), await a.evaluate(() => juego.partida().yo)) > 0.0005);

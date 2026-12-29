@@ -39,6 +39,6 @@ body:not(.con-otros) :is(#t-voz, #voz-ajustes, #voz-mic, #voz-hablan) { display:
 .tactil #voz-hablan { top: calc(var(--arr) + 9.6rem); right: calc(var(--der) + .6rem); }
 @media (orientation: portrait) {
   .tactil #tactil #t-voz { right: calc(var(--der) + 1.75rem); top: auto; bottom: calc(var(--aba) + 11.5rem); }
-  .tactil #voz-mic { right: calc(var(--der) + 5.1rem); top: auto; bottom: calc(var(--aba) + 12rem); }
+  .tactil #voz-mic { right: calc(var(--der) + 1.4rem); top: auto; bottom: calc(var(--aba) + 14.7rem); }
   .tactil #voz-hablan { top: calc(var(--arr) + 13.4rem); right: calc(var(--der) + 4.8rem); }
 }
