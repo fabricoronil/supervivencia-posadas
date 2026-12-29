@@ -1,6 +1,6 @@
 /** Los autos: qué modelos hay, cómo andan y contra qué chocan. No dibuja nada (eso está en `src/dibujo/autos.ts`). */
 import type { Estado } from './averias';
-import type { Ciudad } from './ciudad';
+import { CALLE, PEATONAL, VERDE, type Ciudad } from './ciudad';
 
 export interface ModeloAuto {
   nombre: string;
@@ -43,6 +43,9 @@ export interface AutoUsado extends Estado {
   vel: number;
   nafta: number;
   quien: string | null;
+  /** Segundos que faltan de arranque, y cuándo tocó bocina. */
+  arranca?: number;
+  bocina?: number;
   /** Zombis recién atropellados, para no contarlos dos veces en el mismo golpe. */
   tocados: Map<number, number>;
   antes: { x: number; z: number };
@@ -73,6 +76,8 @@ export interface Mando {
   volante: number;
   freno: boolean;
 }
+/** Tierra o pasto: ahí agarra menos y no toma velocidad. */
+export const blando = (c: Ciudad, x: number, z: number) => { const q = c.en(x, z); return (q & VERDE) !== 0 && !(q & (CALLE | PEATONAL)); };
 export interface EnMarcha { x: number; z: number; r: number; vel: number; giro: number }
 export interface Obstaculo { x: number; z: number; radio: number }
 
@@ -94,17 +99,19 @@ export function toca(ciudad: Ciudad, m: ModeloAuto, x: number, z: number, r: num
  * Devuelve a qué velocidad chocó (0 si no chocó).
  */
 export function conducir(ciudad: Ciudad, m: ModeloAuto, a: EnMarcha, q: Mando, dt: number, conNafta: boolean, otros: readonly Obstaculo[] = []) {
-  const hacia = Math.sign(a.vel);
+  const hacia = Math.sign(a.vel), pasto = blando(ciudad, a.x, a.z), agarre = pasto ? 0.6 : 1, tope = m.velocidad * (pasto ? 0.6 : 1), rapido = Math.abs(a.vel);
   const quitar = (cuanto: number) => { a.vel = hacia * Math.max(0, Math.abs(a.vel) - cuanto * dt); };
-  if (q.freno) quitar(15);
-  else if (q.pedal > 0 && a.vel < -0.3) quitar(13);
-  else if (q.pedal < 0 && a.vel > 0.3) quitar(12);
-  else if (q.pedal > 0 && conNafta) a.vel += m.arranque * (1 - (Math.max(0, a.vel) / m.velocidad) ** 2) * dt;
+  if (q.freno) quitar(11 * agarre);
+  else if (q.pedal > 0 && a.vel < -0.3) quitar(13 * agarre);
+  else if (q.pedal < 0 && a.vel > 0.3) quitar(12 * agarre);
+  else if (rapido > tope) quitar(5);
+  else if (q.pedal > 0 && conNafta) a.vel += m.arranque * agarre * (1 - (Math.max(0, a.vel) / tope) ** 2) * dt;
   else if (q.pedal < 0 && conNafta) a.vel = Math.max(-MARCHA_ATRAS, a.vel - 4 * dt);
-  else quitar(1.4 + Math.abs(a.vel) * 0.1);
+  else quitar((pasto ? 2.6 : 1.4) + rapido * 0.1);
 
-  // a más velocidad, el volante dobla menos
-  a.giro += (q.volante * (0.62 / (1 + Math.abs(a.vel) * 0.1)) - a.giro) * Math.min(1, dt * 7);
+  // a más velocidad, el volante dobla menos y tarda más en responder; con el freno de mano se va de cola
+  const cola = q.freno && rapido > 5 ? 1.7 : 1;
+  a.giro += (q.volante * cola * (0.62 / (1 + rapido * 0.1)) - a.giro) * Math.min(1, dt * (8 - Math.min(4, rapido * 0.28)));
   let choque = 0;
   const pasos = Math.max(1, Math.ceil((Math.abs(a.vel) * dt) / 0.2)), t = dt / pasos;
   for (let i = 0; i < pasos && a.vel; i++) {

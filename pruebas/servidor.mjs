@@ -75,7 +75,7 @@ try {
   await a.keyboard.up('KeyW');
   await a.waitForTimeout(600);
   const quedo = await a.evaluate(() => ({ x: juego.yo.x, z: juego.yo.z }));
-  ver('W sigue caminando después del chat', Math.hypot(quedo.x - luego.x, quedo.z - luego.z) > 1);
+  ver('W sigue caminando después del chat', Math.hypot(quedo.x - luego.x, quedo.z - luego.z) > 0.5);   // para ese lado está el monumento: a un metro ya choca
   await a.reload({ timeout: 30000 });
   ver('avisa que se fue', await hasta(c, dice, 'Fabri se desconectó', 15000));
   await a.waitForFunction(() => window.juego && !document.querySelector('#cargando'), null, { timeout: 90000 });

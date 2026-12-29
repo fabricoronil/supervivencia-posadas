@@ -12,7 +12,8 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 - [ ] Atacar por la espalda sin que te escuchen.
 - [ ] Caminar agachado para pasar sin que te escuchen.
 - [x] Auto para cruzar la ciudad.
-- [ ] Bicicleta, y llevar acompañantes en el auto.
+- [x] Llevar acompañantes en el auto.
+- [ ] Bicicleta.
 - [ ] Más misiones: el puente a Encarnación, el Anfiteatro, el Mercado La Placita.
 - [ ] Levantar a un compañero caído en lugar de que muera enseguida.
 - [x] Escribirse dentro de la partida.
