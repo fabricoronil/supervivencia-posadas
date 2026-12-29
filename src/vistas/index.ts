@@ -14,6 +14,11 @@ import type { Partida } from '../red/partida';
 import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { VistaPoblacion } from './poblacion';
+import { VistaAutos } from './autos';
+import { VistaArmas } from './armas';
+
+import { VistaAberturas } from './aberturas';
+import { VistaVida } from './vida';
 
 export interface Contexto {
   ciudad: Ciudad; escena: Escena; ciudad3d: Ciudad3D; horda: Horda; gente: Gente; autos: Autos3D; sangre: Sangre; sonido: Sonido; hud: Hud;
@@ -48,11 +53,17 @@ export interface Vista {
   tecla?(code: string, baja: boolean): boolean;
   /** Cuánto camina: 1 normal, 0 clavado en el lugar (trepando, sentado). */
   paso?(): number;
+  /** Si lo que hay en la mano dispara: hasta dónde llega y cuánto tarda en poder tirar de nuevo. Lo demás del golpe (apuntar, avisar) es igual. */
+  tiro?(): { alcance: number; pausa: number } | null;
   /** Terminó la partida: dejar todo limpio para la próxima. */
   terminar?(): void;
 }
 
 export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
+  autos: new VistaAutos(_c),
+  armas: new VistaArmas(_c),
+  aberturas: new VistaAberturas(_c),
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
   poblacion: new VistaPoblacion(),
+  vida: new VistaVida(_c),
 });

@@ -3,7 +3,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { AUTOS, PINTURAS_POR_MODELO } from '../reglas/autos';
 import { desempacar } from '../reglas/averias';
@@ -23,6 +23,9 @@ interface Andando {
   piezas: Mesh[];
   ruedas: TransformNode[];
   faros: Mesh;
+  /** Las cuatro luces que titilan con la alarma. */
+  guinos: Mesh;
+  alarma: boolean;
   x: number; z: number; r: number;
   mx: number; mz: number; mr: number;
   vel: number; giro: number; vuelta: number;
@@ -34,7 +37,9 @@ export class Autos3D {
   private estacionados: { malla: Mesh; i: number }[] = [];
   readonly usados = new Map<number, Andando>();
   private luzFaro: StandardMaterial;
+  private luzGuino: StandardMaterial;
   private humo: Humo;
+  private reloj = 0;
   /** El que maneja esta pantalla: se dibuja donde dice `poner`, sin esperar a nadie. */
   propio = -1;
 
@@ -43,6 +48,9 @@ export class Autos3D {
     this.luzFaro = new StandardMaterial('faro prendido', e.escena);
     this.luzFaro.emissiveColor = new Color3(1, 0.95, 0.8);
     this.luzFaro.disableLighting = true;
+    this.luzGuino = new StandardMaterial('guiño', e.escena);
+    this.luzGuino.emissiveColor = new Color3(1, 0.5, 0.05);
+    this.luzGuino.disableLighting = true;
     for (let modelo = 0; modelo < AUTOS.length; modelo++) for (let color = 0; color < PINTURAS_POR_MODELO; color++) this.estacionar(modelo, color);
   }
 
@@ -110,7 +118,17 @@ export class Autos3D {
     faros.position.set(0, 0.63, AUTOS[modelo].largo / 2 + 0.01);
     faros.parent = nodo;
     faros.setEnabled(false);
-    const a: Andando = { nodo, piezas, ruedas, faros, x, z, r, mx: x, mz: z, mr: r, vel: 0, giro: 0, vuelta: 0, alturas: ruedas.map((w) => w.position.y), chapa: 0, mal: '0000', humea: 0 };
+    const { ancho, largo } = AUTOS[modelo];
+    const guinos = Mesh.MergeMeshes([-1, 1].flatMap((lx) => [-1, 1].map((lz) => {
+      const q = CreateBox('guiño', { width: 0.2, height: 0.1, depth: 0.12 }, this.e.escena);
+      q.position.set(lx * (ancho / 2 - 0.12), 0.66, lz * (largo / 2 - 0.03));
+      return q;
+    })), true)!;
+    guinos.material = this.luzGuino;
+    guinos.parent = nodo;
+    guinos.isPickable = false;
+    guinos.setEnabled(false);
+    const a: Andando = { nodo, piezas, ruedas, faros, guinos, alarma: false, x, z, r, mx: x, mz: z, mr: r, vel: 0, giro: 0, vuelta: 0, alturas: ruedas.map((w) => w.position.y), chapa: 0, mal: '0000', humea: 0 };
     this.usados.set(id, a);
     return a;
   }
@@ -130,8 +148,10 @@ export class Autos3D {
       const a = this.usados.get(id) ?? this.sacar(id);
       a.faros.setEnabled(conLuz.has(quien));
       if (a.chapa !== chapa) abollar(a.piezas[0], (a.chapa = chapa), AUTOS[this.ciudad.autos[id].modelo].largo);
-      const { ruedas } = desempacar(motor, chapa, bits), mal = ruedas.join('');
+      const { ruedas, alarma } = desempacar(motor, chapa, bits), mal = ruedas.join('');
       if (a.mal !== mal) { a.mal = mal; desinflar(a.ruedas, a.alturas, a.piezas[0], ruedas); }
+      if (a.alarma && !alarma) a.guinos.setEnabled(false);
+      a.alarma = alarma;
       a.humea = motor < 45 && chapa > 12 ? (45 - motor) / 45 : 0;
       if (id === this.propio) continue;
       a.mx = x;
@@ -154,6 +174,8 @@ export class Autos3D {
   animar(dt: number) {
     const k = Math.min(1, dt * 10);
     this.humo.animar(dt);
+    this.reloj += dt;
+    const guina = this.reloj % 0.8 < 0.4;
     for (const [id, a] of this.usados) {
       if (Math.hypot(a.mx - a.x, a.mz - a.z) > 8) { a.x = a.mx; a.z = a.mz; }
       a.x += (a.mx - a.x) * k;
@@ -161,6 +183,7 @@ export class Autos3D {
       a.r += angulo(a.mr - a.r) * k;
       a.nodo.position.set(a.x, ALTURA, a.z);
       a.nodo.rotation.y = a.r;
+      if (a.alarma) a.guinos.setEnabled(guina);
       if (a.humea && Math.random() < dt * (3 + a.humea * 12)) this.humo.largar(a.x + Math.sin(a.r) * 1.4, 1, a.z + Math.cos(a.r) * 1.4);
       a.vuelta += (a.vel * dt) / 0.3;
       const [d1, d2, ...atras] = a.ruedas, giro = id === this.propio ? a.giro : 0;

@@ -56,12 +56,11 @@ describe('entrar a las casas', () => {
     }
     expect(pasan / ciudad.interiores.length).toBeGreaterThan(0.93);   // en el resto hay un mueble enfrente: se esquiva
   });
-  it('la puerta se abre y se cierra de cerca, no de lejos ni con alguien en el medio', () => {
+  it('la puerta se abre y se cierra de cerca, no de lejos; el que está en el medio se corre', () => {
     const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const id = casa().puertas[0]; ciudad.ponerPuerta(id, CERRADA);
     m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA);
     ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ABIERTA);
-    ir('a', frente(id, 0)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(ABIERTA);
-    ir('a', frente(id, 1.3)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA);
+    ir('a', frente(id, 0)); m.orden('a', { o: 'puerta', id }); expect(ciudad.estadoPuerta(id)).toBe(CERRADA); expect(ciudad.entra(j.x, j.z)).toBe(true);
     m.orden('a', { o: 'puerta', id: 1e9 }); expect(j.muerto).toBe(false);
   });
   it('un zombi no muerde a través de la puerta: primero la rompe y después entra', () => {
@@ -154,7 +153,7 @@ describe('sobrevivir', () => {
 describe('saquear', () => {
   it('se abre, se saca y no se repite', () => {
     const j = m.sumar('a', 'Ana', 0)!; sinZombis(); const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!; ir('a', s);
-    m.orden('a', { o: 'saquear', id: s.id }); correr(2); const f = m.foto('a', []); expect(f.yo!.abierto!.cosas.length).toBeGreaterThan(0);
+    m.orden('a', { o: 'saquear', id: s.id }); correr(8); const f = m.foto('a', []); expect(f.yo!.abierto!.cosas.length).toBeGreaterThan(0);
     const antes = pesoDe(j.mochila); m.orden('a', { o: 'tomarTodo', id: s.id }); expect(pesoDe(j.mochila)).toBeGreaterThan(antes); expect(m.foto('a', []).vacios).toContain(s.id);
   });
   it('no se puede desde lejos ni cargar de más', () => {
@@ -195,7 +194,7 @@ describe('guardar la partida', () => {
     const s = ciudad.saqueables.find((q) => q.tipo === 'farmacia')!;
     ir('a', s);
     m.orden('a', { o: 'saquear', id: s.id });
-    correr(2);
+    correr(8);
     m.orden('a', { o: 'tomarTodo', id: s.id });
     expect(volver().foto('a', []).vacios).toContain(s.id);
   });

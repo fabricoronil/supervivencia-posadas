@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Ciudad, DENTRO, LLEGA, TAPA, type MapaCrudo } from '../src/reglas/ciudad';
 import { guardar, restaurar } from '../src/reglas/guardado';
-import { CERRADA } from '../src/reglas/interiores';
+import { ABIERTA, CERRADA, ROTA } from '../src/reglas/interiores';
 import { Mundo, type Jugador, type Zombi } from '../src/reglas/mundo';
 import { desdeAca, queda, RUIDO } from '../src/reglas/ruidos';
 import { esperados, TOPE, zonaDe } from '../src/reglas/sistemas/poblacion';
@@ -45,6 +45,7 @@ describe('cuántos zombis hay', () => {
   });
   it('no aparecen cerca, ni a la vista, ni adentro de una casa', () => {
     parar(CENTRO);
+    m.sistemas.autos.poblar = m.sistemas.vida.poblar = () => {};   // acá, solo los de la calle
     const crear = m.crearZombi.bind(m);
     let n = 0;
     m.crearZombi = (x, z, osc) => {
@@ -57,6 +58,15 @@ describe('cuántos zombis hay', () => {
     };
     for (let i = 0; i < 300; i++) m.poblar(0.4);
     expect(n).toBeGreaterThan(10);
+  });
+  it('las familias de adentro cuentan: entre todos nunca pasan del tope', () => {
+    parar(CENTRO);
+    for (let i = 0; i < 200; i++) m.poblar(0.4);
+    while (m.zombis.filter((z) => z.estado !== 'muerto').length < TOPE + 10) { const p = ciudad.libreCerca(j.x + 75, j.z + (m.r() - 0.5) * 40); m.crearZombi(p.x, p.z).calle = true; }
+    const familia = m.crearZombi(j.x + 1, j.z);
+    m.poblar(0.4);
+    expect(m.zombis.filter((z) => z.estado !== 'muerto').length).toBeLessThanOrEqual(TOPE);
+    expect(m.zombis).toContain(familia);
   });
   it('andan solos y de a varios', () => {
     llenar(CENTRO);
@@ -97,7 +107,7 @@ it('las misiones se pueden hacer: aguantar en la Costanera trae zombis pero no u
     const llegaron = m.zombis.filter((z) => Math.hypot(z.x - l.x, z.z - l.z) < 30).length;
     console.log(id, 'aparecieron', vinieron, 'y llegaron', llegaron);
     expect(vinieron).toBeGreaterThan(4);
-    expect(vinieron).toBeLessThan(40);
+    expect(vinieron).toBeLessThan(50);
     expect(llegaron).toBeGreaterThan(1);
   }
   const b = ciudad.lugar('Paseo Bosetti');
@@ -139,6 +149,36 @@ describe('el ruido', () => {
     const oye = (abierta: boolean) => { ciudad.ponerPuerta(calle.id, abierta ? 1 : CERRADA); return desdeAca(ciudad, adentro.x, adentro.z)(v.x, v.z, 100); };
     expect(oye(true)).toBeLessThan(oye(false) * 0.8);
     ciudad.reiniciarPuertas();
+  });
+  it('la ventana cerrada tapa algo, abierta o rota no, y con tablas como la pared; vale para los dos lados', () => {
+    ciudad.reiniciarPuertas();
+    const v = ciudad.ventanas.find((q) => ciudad.interiores[q.casa].clase === 'casa' && ciudad.entra(q.x + q.nx * 1.5, q.z + q.nz * 1.5) && ciudad.entra(q.x - q.nx * 1.2, q.z - q.nz * 1.2) && ciudad.seVe(q.x + q.nx * 1.5, q.z + q.nz * 1.5, q.x - q.nx * 1.2, q.z - q.nz * 1.2))!;
+    const a = { x: v.x + v.nx * 1.5, z: v.z + v.nz * 1.5 }, b = { x: v.x - v.nx * 1.2, z: v.z - v.nz * 1.2 };
+    const k = (e: number) => { ciudad.ponerVentana(v.id, e); return queda(ciudad, a.x, a.z, b.x, b.z); };
+    const l = [k(ABIERTA), k(ROTA), k(CERRADA)];
+    ciudad.taparVentana(v.id, true);
+    l.push(k(CERRADA));
+    ciudad.taparVentana(v.id, false);
+    console.log('ventana abierta, rota, cerrada y con tablas:', l);
+    expect(l).toEqual([1, 1, 0.75, 0.5]);
+    // de costado, afuera: por la ventana abierta se oye más que con todo cerrado, de adentro para afuera y al revés
+    const c = { x: a.x + v.ux * 3, z: a.z + v.uz * 3 };
+    for (const [p, q] of [[b, c], [c, b]]) {
+      const oye = (e: number) => { ciudad.ponerVentana(v.id, e); return desdeAca(ciudad, p.x, p.z)(q.x, q.z, 100); };
+      expect(oye(ABIERTA)).toBeLessThan(oye(CERRADA));
+    }
+    ciudad.reiniciarPuertas();
+  });
+  it('los que duermen adentro se despiertan con un tiro en la puerta, no con uno a tres cuadras', () => {
+    m.poblar = () => {};
+    parar(BARRIO);
+    const adentro = ciudad.libreCerca(calle.x - calle.nx * 1.2, calle.z - calle.nz * 1.2, 0.32);
+    const duerme = () => { m.zombis.length = 0; const z = m.crearZombi(adentro.x, adentro.z); z.estado = 'caido'; z.piso = 1e6; return z; };
+    const z = duerme();
+    m.ruido(calle.x + calle.nx * 80, calle.z + calle.nz * 80, RUIDO.tiro);
+    expect(z.piso).toBe(1e6);
+    m.ruido(calle.x + calle.nx * 2, calle.z + calle.nz * 2, RUIDO.tiro);
+    expect(z.piso).toBeLessThan(100);
   });
   const zombiA = (d: number) => { m.zombis.length = 0; for (let a = 0; a < 6.28; a += 0.1) { const x = j.x + Math.cos(a) * d, z = j.z + Math.sin(a) * d; if (ciudad.entra(x, z) && ciudad.seVe(j.x, j.z, x, z)) { const q = m.crearZombi(x, z); q.r = Math.atan2(x - j.x, z - j.z); q.pausa = 99; return q; } } throw new Error('sin lugar'); };
   it('un paso no se oye a 6 metros; correr sí, y a 14 ya no', () => {

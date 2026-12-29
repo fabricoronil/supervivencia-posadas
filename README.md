@@ -18,7 +18,10 @@ Es un prototipo: lo mínimo para jugarlo, ver si divierte y seguir agrandándolo
 - Cuidar el hambre, la sed y el aire.
 - Ganar experiencia al matar zombis, construir y arreglar, y gastar los puntos en seis habilidades: pelea, fuerza, físico, curar, mecánica y construir.
 - Fabricar trapos, una lanza o un bate con clavos, tapiar puertas y rehacer las rotas.
-- Conseguir un auto: la mayoría está con llave. Se abre con su llave, forzando la cerradura o rompiendo el vidrio (suena la alarma). Sin llave hay que hacerle un puente. La nafta se saca con manguera y bidón vacío.
+- Conseguir un auto: la mayoría está con llave. Las llaves pueden estar puestas, en la visera o la guantera, en la casa del dueño o encima del dueño, un zombi al lado de su auto. El panel del auto te dice dónde buscar y qué falta para arrancar.
+- Sin llave: forzarlo con destornillador, palanca o alambre, o romper el vidrio, y después hacerle un puente. A los más nuevos les salta la alarma, que atrae zombis hasta que desconectás la batería.
+- Con la batería muerta: empujarlo o ponerle la de otro auto. La nafta se saca con manguera y bidón vacío.
+- Arrancar, apagar, tocar bocina, trabar las puertas y llevar hasta tres acompañantes.
 - Cuidar el auto: los choques rompen el motor, pinchan ruedas y te lastiman. Puede dejar de andar, y se arregla con repuestos.
 - Cruzarte con más o menos zombis según el lugar: hay más donde vive y pasa más gente. Si limpiás una zona, queda tranquila un buen rato.
 - Cuidar el ruido: la oreja muestra desde qué tan lejos te oyen. Las paredes, las puertas cerradas y la lluvia lo tapan.
@@ -56,6 +59,7 @@ Si cambiás algo del código, el juego abierto se actualiza solo.
 | E | revisar; otra vez, agarrar todo |
 | 1, 2, 3 | comer, tomar, curarse |
 | 4 | cambiar de arma |
+| H | recargar el arma de fuego (en el celular, el botón con la bala) |
 | I | mochila, ropa, salud, habilidades y fabricar: clic para usar o ponerse, clic derecho para dejar en el piso |
 | V | subir o bajar del auto que está al lado |
 | G | mirar el auto: abrirlo, nafta, ruedas y motor |
@@ -157,6 +161,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Hasta dónde se oye cada cosa, y cuánto tapan las paredes | `src/reglas/ruidos.ts` |
 | Qué tan lejos ven los zombis | `VISTA`, en `src/reglas/persecucion.ts` |
 | Zombis, hambre, noche, velocidad | `src/reglas/mundo.ts` |
+| Dónde están las llaves de cada auto y cuáles tienen alarma | `src/reglas/llaves.ts` |
 | Por dónde se puede pasar, autos y árboles | `src/reglas/ciudad.ts` |
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Qué se rompe de un auto, cuántos están cerrados y qué se les puede hacer | `src/reglas/averias.ts` y `taller.ts` |

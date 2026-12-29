@@ -47,7 +47,7 @@ export class Poblacion implements Sistema {
 
   sono(j: Jugador, radio: number) {
     const o = this.oido.get(j.id);
-    if (!o || radio >= o.r || o.falta < 0.3) this.oido.set(j.id, { r: radio, falta: 0.8 });
+    if (!o || radio >= o.r || o.falta < 0.3) this.oido.set(j.id, { r: radio, falta: 1.1 });
   }
   /** Cualquier ruido del mundo pasa por acá: los muy fuertes hacen venir a los de las cuadras de al lado. */
   oyeron(x: number, z: number, radio: number) { if (radio >= FUERTE && this.descanso <= 0) this.llamado = { x, z }; }
@@ -88,7 +88,17 @@ export class Poblacion implements Sistema {
     this.espera = 0.35;
     const m = this.m, vivos = [...m.jugadores.values()].filter((j) => !j.muerto);
     if (!vivos.length) return;
+    m.sistemas.vida.poblar(vivos);   // los de adentro de las casas
     for (let i = m.zombis.length - 1; i >= 0; i--) { const z = m.zombis[i]; if (vivos.every((j) => Math.hypot(j.x - z.x, j.z - z.z) > OLVIDA)) m.sacarZombi(i); }
+    m.sistemas.autos.poblar(vivos);  // y los dueños de los autos
+    // los de adentro también ocupan lugar: si entre todos se pasan, se van los de la calle que nadie está viendo
+    let sobran = m.zombis.filter((z) => z.estado !== 'muerto').length - TOPE;
+    for (let i = m.zombis.length - 1; i >= 0 && sobran > 0; i--) {
+      const z = m.zombis[i];
+      if (!z.calle || z.blanco || z.estado === 'muerto' || vivos.some((j) => Math.hypot(j.x - z.x, j.z - z.z) < NO_SE_DIBUJA && m.ciudad.seVe(j.x, j.z, z.x, z.z))) continue;
+      m.sacarZombi(i);
+      sobran--;
+    }
     const hay = new Map<number, number>(), andan = m.zombis.filter((z) => z.estado !== 'muerto');
     for (const z of andan) if (!(m.ciudad.en(z.x, z.z) & DENTRO)) { const k = zonaDe(z.x, z.z); hay.set(k, (hay.get(k) ?? 0) + 1); }
     let lugar = TOPE - andan.length;

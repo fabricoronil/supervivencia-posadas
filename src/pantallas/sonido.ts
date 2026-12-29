@@ -64,8 +64,8 @@ export class Sonido {
   trueno() { if (this.c && this.si) this.ambiente.trueno(); }
   /** De qué lado y con cuánta fuerza llega lo que suena en el piso, mirado desde la cámara. */
   private desde(lado: number) { if (!lado) return this.g; const p = this.c!.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, lado)); p.connect(this.g); return p; }
-  private soplo(tipo: BiquadFilterType, f: number, v: number, dura: number, f2 = f, lado = 0, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; b.type = tipo; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(b).connect(g).connect(this.desde(lado)); s.start(t, Math.random()); s.stop(t + dura); }
-  private tono(tipo: OscillatorType, f: number, f2: number, v: number, dura: number, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 700; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dura * 0.2); g.gain.exponentialRampToValueAtTime(0.001, t + dura); o.connect(b).connect(g).connect(this.g); o.start(t); o.stop(t + dura); }
+  soplo(tipo: BiquadFilterType, f: number, v: number, dura: number, f2 = f, lado = 0, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.ruidoB; b.type = tipo; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(b).connect(g).connect(this.desde(lado)); s.start(t, Math.random()); s.stop(t + dura); }
+  tono(tipo: OscillatorType, f: number, f2: number, v: number, dura: number, espera = 0) { const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime + espera, o = c.createOscillator(), g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 700; o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dura); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dura * 0.2); g.gain.exponentialRampToValueAtTime(0.001, t + dura); o.connect(b).connect(g).connect(this.g); o.start(t); o.stop(t + dura); }
   /** Voz de garganta: un zumbido áspero, temblón, pasado por dos resonancias como las de una boca. */
   private garganta(f: number, f2: number, v: number, dura: number, boca: number, lado = 0, temblor = 24) {
     const c = this.c; if (!c || v < 0.005) return; const t = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), cuanto = c.createGain(), g = c.createGain();
@@ -138,7 +138,58 @@ export class Sonido {
     if (!this.voces.tocar(grupo, 0.95 * v, lado, tono, 0.06) && v > 0.5) this.dolorArmado();
   }
   private dolorArmado() { this.tono('sawtooth', 210, 120, 0.3, 0.28); this.soplo('lowpass', 1000, 0.35, 0.18); }
+  // ---------- armas, hacha y árboles
+  /** Un tiro: el chasquido, el golpe grave y la cola que rebota entre las casas. De lejos queda solo lo grave. */
+  tiro(v: number, escopeta = false, lado = 0) {
+    const cerca = v * v, k = escopeta ? 1.25 : 1;
+    this.soplo('highpass', 2600, 1.1 * cerca, 0.05, 1200, lado);
+    this.soplo('lowpass', escopeta ? 3200 : 4200, 1.5 * v * k, escopeta ? 0.32 : 0.2, 180, lado);
+    this.tono('sine', escopeta ? 120 : 165, 38, 1.1 * v * k, escopeta ? 0.3 : 0.2);
+    this.soplo('bandpass', 620, 0.55 * v, 0.9, 190, -lado, 0.07);
+    this.soplo('lowpass', 420, 0.35 * v, 1.5, 90, lado * 0.5, 0.22);
+    if (escopeta) { this.soplo('bandpass', 1500, 0.22 * cerca, 0.07, 900, lado, 0.42); this.soplo('bandpass', 1900, 0.26 * cerca, 0.06, 1200, lado, 0.58); }   // la corredera
+  }
+  clic(v = 1) { this.soplo('bandpass', 2600, 0.4 * v, 0.03, 1800); this.tono('square', 620, 300, 0.05 * v, 0.03); }
+  /** Sacar el cargador (o meter un cartucho). */
+  recarga(v: number, escopeta = false) {
+    if (escopeta) { this.soplo('bandpass', 1300, 0.3 * v, 0.06, 700, 0, 0.35); this.clicEn(0.45, 0.5 * v); return; }
+    this.clicEn(0.1, 0.6 * v); this.soplo('bandpass', 900, 0.16 * v, 0.16, 500, 0, 0.14); this.soplo('bandpass', 1100, 0.2 * v, 0.12, 1700, 0, 1.1);
+  }
+  /** Quedó lista: el cargador que entra y la corredera. */
+  lista(v: number) { this.tono('square', 240, 130, 0.12 * v, 0.05); this.clicEn(0, 0.9 * v); this.soplo('bandpass', 1500, 0.28 * v, 0.08, 900, 0, 0.13); this.clicEn(0.24, 0.8 * v); }
+  private clicEn(espera: number, v: number) { this.soplo('bandpass', 2300, 0.45 * v, 0.035, 1500, 0, espera); }
+  hachazo(v: number, lado = 0) { this.tono('triangle', 230, 88, 0.75 * v, 0.13); this.soplo('bandpass', 1250, 0.75 * v, 0.07, 480, lado); this.soplo('highpass', 2400, 0.22 * v, 0.09, 3400, lado, 0.03); }
+  /** El árbol que cede: cruje, silba entre las hojas y pega en el piso. */
+  arbol(v: number, lado = 0) {
+    for (let k = 0; k < 7; k++) this.soplo('bandpass', 700 + Math.random() * 900, (0.35 + Math.random() * 0.4) * v, 0.05, 400, lado, k * 0.11 + Math.random() * 0.06);
+    this.tono('sawtooth', 95, 52, 0.22 * v, 0.9);
+    this.soplo('bandpass', 1500, 0.4 * v, 1, 3200, lado, 0.55);
+    this.tono('sine', 82, 30, 1.2 * v, 0.55, 1.48);
+    this.soplo('lowpass', 1700, 1 * v, 0.7, 160, lado, 1.47);
+    this.soplo('highpass', 2200, 0.35 * v, 1.1, 1500, lado, 1.52);
+  }
+  /** Hierro contra hierro: hacer palanca en el armero. */
+  palanca(v: number, lado = 0) { this.tono('square', 520, 330, 0.16 * v, 0.16); this.soplo('bandpass', 2100, 0.7 * v, 0.1, 1300, lado); this.tono('sine', 160, 60, 0.6 * v, 0.12); }
   revisar() { this.soplo('highpass', 1800, 0.06, 0.14); }
+  /** Ventanas, llaves, tablas, muebles que se arrastran y vallas. */
+  abertura(v: number, que: string, lado = 0) {
+    const chispas = (n: number, f: number, dura: number, k: number) => { for (let i = 0; i < n; i++) this.tono('sine', f + Math.random() * f, f * 0.9 + Math.random() * f, k * v * (0.5 + Math.random() * 0.5), 0.05 + Math.random() * 0.12, Math.random() * dura); };
+    if (que === 'vidrio') { this.soplo('highpass', 2600, 1.1 * v, 0.14, 5200, lado); this.soplo('bandpass', 5200, 0.6 * v, 0.55, 3000, lado, 0.05); this.tono('sine', 170, 70, 0.4 * v, 0.1); chispas(13, 2300, 0.75, 0.1); }
+    else if (que === 'golpeVidrio') { this.tono('sine', 210, 130, 0.5 * v, 0.16); this.soplo('bandpass', 1900, 0.4 * v, 0.08, 1200, lado); chispas(3, 1500, 0.1, 0.05); }
+    else if (que === 'golpeTabla') { this.tono('triangle', 150, 70, 0.7 * v, 0.14); this.soplo('lowpass', 1300, 0.55 * v, 0.1, 300, lado); }
+    else if (que === 'tablas') { for (const t of [0, 0.13, 0.3]) { this.soplo('bandpass', 1100, 0.6 * v, 0.12, 400, lado, t); this.tono('triangle', 190, 90, 0.35 * v, 0.1, t); } }
+    else if (que === 'abre' || que === 'cierra') { this.soplo('bandpass', que === 'abre' ? 700 : 1300, 0.35 * v, 0.32, que === 'abre' ? 1400 : 750, lado); this.tono('sine', 260, 150, 0.3 * v, 0.07, 0.3); }
+    else if (que === 'pestillo') { this.soplo('highpass', 2400, 0.35 * v, 0.03, 2400, lado); this.tono('square', 900, 600, 0.06 * v, 0.03); }
+    else if (que === 'llave') for (const t of [0, 0.16, 0.3]) { this.soplo('highpass', 3000, 0.3 * v, 0.035, 2200, lado, t); this.tono('square', 720 - t * 600, 420, 0.07 * v, 0.04, t); }
+    else if (que === 'trabada') for (const t of [0, 0.14]) { this.tono('sine', 130, 85, 0.4 * v, 0.08, t); this.soplo('bandpass', 950, 0.25 * v, 0.07, 700, lado, t); }
+    else if (que === 'forzar') for (const t of [0, 0.35, 0.8]) { this.soplo('bandpass', 2700, 0.4 * v, 0.16, 1500, lado, t); this.tono('sawtooth', 340, 210, 0.08 * v, 0.14, t); }
+    else if (que === 'clavar') for (const t of [0, 0.28, 0.56]) { this.tono('triangle', 420, 190, 0.6 * v, 0.07, t); this.soplo('bandpass', 2300, 0.5 * v, 0.05, 1200, lado, t); }
+    else if (que === 'limpia') chispas(9, 2600, 0.6, 0.07);
+    else if (que === 'arrastra') { this.soplo('bandpass', 330, 0.7 * v, 1.3, 260, lado); this.soplo('bandpass', 420, 0.6 * v, 1.2, 300, lado, 1.5); this.tono('sawtooth', 92, 78, 0.07 * v, 1.2); }
+    else if (que === 'portazo') { this.tono('sine', 90, 36, 0.95 * v, 0.22); this.soplo('lowpass', 1500, 0.85 * v, 0.16, 180, lado); this.tono('triangle', 230, 120, 0.3 * v, 0.08, 0.05); }
+    else if (que === 'trepa' || que === 'zombiTrepa') { this.soplo('bandpass', 520, 0.3 * v, 0.35, 800, lado); this.soplo('lowpass', 700, 0.35 * v, 0.14, 250, lado, 0.6); }
+    else if (que === 'trepaValla' || que === 'zombiValla') { this.tono('sawtooth', 240, 330, 0.04 * v, 0.22); this.soplo('bandpass', 850, 0.35 * v, 0.2, 500, lado, 0.1); this.soplo('lowpass', 600, 0.4 * v, 0.12, 220, lado, 0.65); }
+  }
   puerta(v: number, que: 'abre' | 'cierra' | 'golpe' | 'rompe') {
     if (que === 'abre') { this.tono('sawtooth', 190, 320, 0.05 * v, 0.3); this.soplo('bandpass', 700, 0.12 * v, 0.2); }
     else if (que === 'cierra') { this.tono('sine', 120, 60, 0.45 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1); }
@@ -164,7 +215,13 @@ export class Sonido {
     m.filtro.frequency.setTargetAtTime(240 + vueltas * 520 + (acelera ? 260 : 0), t, 0.08);
     m.g.gain.setTargetAtTime(marcha < 0 ? 0 : (acelera ? 0.17 : 0.1) * vol, t, 0.08);
   }
-  arranque() { for (let i = 0; i < 4; i++) this.tono('sawtooth', 62, 48, 0.22, 0.12, i * 0.13); }
+  /** El burro de arranque, los segundos que tarde. */
+  arranque(v = 1, segundos = 0.5) { for (let i = 0; i * 0.13 < segundos; i++) this.tono('sawtooth', 62, 48, 0.22 * v, 0.12, i * 0.13); }
+  prende(v: number) { this.tono('sawtooth', 48, 92, 0.3 * v, 0.35); this.soplo('lowpass', 500, 0.3 * v, 0.4, 160); }
+  apaga(v: number) { this.tono('sawtooth', 60, 28, 0.2 * v, 0.4); }
+  bocina(v: number) { for (const f of [392, 494]) { this.tono('square', f, f, 0.16 * v, 0.55); this.tono('sawtooth', f, f, 0.1 * v, 0.55); } }
+  chispa(v: number) { for (let i = 0; i < 3; i++) this.soplo('highpass', 4200, 0.4 * v, 0.05, 2600, 0, i * 0.07 + Math.random() * 0.03); }
+  traba(v: number) { this.tono('square', 240, 130, 0.14 * v, 0.05); this.soplo('highpass', 2600, 0.12 * v, 0.03); }
   puertaAuto(v: number) { this.tono('sine', 120, 55, 0.5 * v, 0.12); this.soplo('lowpass', 900, 0.3 * v, 0.1, 250); }
   choque(v: number, fuerza: number) { const k = v * Math.min(1, 0.25 + fuerza / 12); this.tono('sine', 95, 34, 0.9 * k, 0.3); this.soplo('lowpass', 2600, 0.8 * k, 0.4, 180); this.soplo('bandpass', 3200, 0.3 * k, 0.25, 900); }
   frenada() { const c = this.c; if (!c || c.currentTime - this.ultimaFrenada < 0.3) return; this.ultimaFrenada = c.currentTime; this.soplo('bandpass', 1500, 0.16, 0.36, 1150); }
