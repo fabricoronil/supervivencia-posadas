@@ -16,10 +16,14 @@ export const CONTROLES: Control[] = [
   { hace: 'tomar', teclas: ['Digit2'], tactil: '{agua}' },
   { hace: 'curarse', teclas: ['Digit3'], tactil: '{venda}' },
   { hace: 'cambiar de arma', teclas: ['Digit4'], tactil: 'El arma, al lado de {venda}' },
+  { hace: 'recargar el arma de fuego', teclas: ['KeyH'], tactil: '{recargar}' },
   { hace: 'mirar (atrás no se ve)', teclas: [], tactil: 'Pulgar derecho' },
   { hace: 'revisar y agarrar todo', teclas: ['KeyE'], tactil: 'Cartel {mano}' },
   { hace: 'abrir o cerrar una puerta', teclas: ['KeyE'], tactil: 'Cartel {puerta}' },
+  { hace: 'usar los muebles: luz, sofá, cama, cocina, canilla, tele', teclas: ['KeyE', 'KeyT'], tactil: 'Cartel y ⋯' },
   { hace: 'ver todo lo que se puede hacer acá', teclas: ['KeyT'], tactil: '⋯ al lado del cartel' },
+  { hace: 'en el auto: arrancar y tocar bocina', teclas: ['KeyE'], tactil: 'Cartel {rayo} / {sonido}' },
+  { hace: 'subir de acompañante, cuando maneja otro', teclas: ['KeyE'], tactil: 'Cartel {auto}' },
   { hace: 'subir o bajar del auto', teclas: ['KeyV'], tactil: '{auto} / {puerta}' },
   { hace: 'mirar el auto: abrirlo, nafta, ruedas, motor', teclas: ['KeyG'], tactil: '{herramienta}' },
   { hace: 'manejar: acelerar', teclas: [], tactil: '{sube} Mantener' },
@@ -68,4 +72,13 @@ export function masCercano<T extends { x: number; z: number }>(x: number, z: num
     if (d < dm) { dm = d; cerca = q; }
   }
   return cerca;
+}
+/** El rumbo exacto al zombi que está más cerca de la línea del dedo (hasta unos 17 grados), o null. */
+export function paraEseLado(yo: { x: number; z: number }, r: number, lista: Iterable<{ x: number; z: number }>, alcance: number) {
+  let mejor: number | null = null, corrido = 0.3;
+  for (const q of lista) {
+    const a = Math.atan2(q.x - yo.x, q.z - yo.z), d = Math.abs(Math.atan2(Math.sin(a - r), Math.cos(a - r)));
+    if (d < corrido && Math.hypot(q.x - yo.x, q.z - yo.z) < alcance) { corrido = d; mejor = a; }
+  }
+  return mejor;
 }

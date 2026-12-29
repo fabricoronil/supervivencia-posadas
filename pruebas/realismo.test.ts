@@ -132,7 +132,7 @@ describe('aprender y construir', () => {
     m.orden('a', { o: 'mejorar', h: 'constructor' as never }); m.orden('a', { o: 'fabricar', id: 'x' }); m.orden('a', { o: 'desvestir', parte: 'x' as never });
   });
   it('todas las recetas usan cosas que se pueden encontrar o fabricar', () => {
-    const hay = new Set([...Object.values(BOTIN).flatMap((b) => b.cosas), ...RECETAS.flatMap((r) => (r.da ? [r.da.o] : []))]);
+    const hay = new Set([...Object.values(BOTIN).flatMap((b) => b.cosas), ...RECETAS.flatMap((r) => (r.da ? [r.da.o] : [])), 'tronco']);   // los troncos salen de los árboles
     for (const r of RECETAS) for (const o of [...r.pide.map((p) => p.o), ...(r.con ? [r.con] : [])]) expect(hay.has(o), `${r.id}: ${o}`).toBe(true);
   });
   it('fabricar gasta lo que pide, lleva tiempo y se corta al caminar', () => {
@@ -150,7 +150,7 @@ describe('aprender y construir', () => {
 });
 
 describe('autos de verdad', () => {
-  const alLado = (n = 0) => { const e = ciudad.autos[n], a = m.auto(n)!; Object.assign(j, ciudad.libreCerca(e.x, e.z)); Object.assign(a, { cerrado: true, puente: false, motor: 100, ruedas: [0, 0, 0, 0], nafta: 60 }); return a; };
+  const alLado = (n = 0) => { const e = ciudad.autos[n], a = m.auto(n)!; Object.assign(j, ciudad.libreCerca(e.x, e.z)); Object.assign(a, { cerrado: true, puente: false, contacto: false, bateria: 1, motor: 100, ruedas: [0, 0, 0, 0], nafta: 60 }); return a; };
   const anda = (n = 0) => { const q = m.foto('a', []).autos.find((x) => x[0] === n)!; return desempacar(q[7], q[8], q[9]).anda; };
   const hacer = (que: QueAuto, n = 0) => { m.orden('a', { o: 'auto', id: n, que }); correr(11); };
   it('la mayoría está cerrada; cerrado no se sube ni se revisa', () => {
@@ -186,11 +186,11 @@ describe('autos de verdad', () => {
   it('pinchado anda peor y se va para un lado; el estado viaja entero', () => {
     const bien = rinde(AUTOS[0], { motor: 100, ruedas: [0, 0, 0, 0] }), mal = rinde(AUTOS[0], { motor: 100, ruedas: [1, 0, 0, 0] });
     expect(bien.tira).toBe(0); expect(mal.tira).toBeGreaterThan(0); expect(mal.modelo.velocidad).toBeLessThan(bien.modelo.velocidad);
-    const e = { motor: 37, chapa: 20, ruedas: [1, 0, 2, 0], cerrado: true, vidrioRoto: true, puente: false, alarma: 3 };
+    const e = { motor: 37, chapa: 20, ruedas: [1, 0, 2, 0], cerrado: true, vidrioRoto: true, puente: false, contacto: true, bateria: 2, prendido: false, guantera: true, alarma: 3 };
     expect(desempacar(...empacar(e, true))).toEqual({ ...e, alarma: true, anda: true });
   });
   it('adentro, primero tienen que romper el vidrio', () => {
-    const a = alLado(); a.puente = true; a.cerrado = false; m.orden('a', { o: 'subir', id: 0 });
+    const a = alLado(); a.puente = true; a.cerrado = false; m.orden('a', { o: 'subir', id: 0 }); a.cerrado = true;   // trabado: sin traba, le pueden abrir la puerta
     const z = m.crearZombi(a.x, a.z), agarrar = () => (m as unknown as { agarrar: (z: unknown, j: unknown) => boolean }).agarrar(z, j);
     for (let i = 0; i < 100 && !a.vidrioRoto; i++) { agarrar(); expect(j.vida).toBe(100); }
     expect(a.vidrioRoto).toBe(true); agarrar(); expect(j.vida).toBeLessThan(100);
