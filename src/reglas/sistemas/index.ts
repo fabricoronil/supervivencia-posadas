@@ -14,6 +14,7 @@ import { Voz } from './voz';
 import { Agonia } from './agonia';
 import { Cuerpos } from './cuerpos';
 import { SangreEnElPiso } from './sangre';
+import { Pisos } from './pisos';
 import { Autos } from './autos';
 import { Armas } from './armas';
 import { Vida } from './vida';
@@ -43,6 +44,7 @@ export const crearSistemas = (_m: Mundo) => ({
   autos: new Autos(_m),
   aberturas: new Aberturas(_m),
   // nombre: new Clase(_m),
+  pisos: new Pisos(_m),
   voz: new Voz(_m),
   armas: new Armas(_m),
   vida: new Vida(_m),

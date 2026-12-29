@@ -1,3 +1,4 @@
+import { aTierra, lejania } from '../reglas/altura';
 import type { Clima } from '../reglas/clima';
 import { MODELOS } from '../reglas/mundo';
 import { Ambiente } from './ambiente';
@@ -98,18 +99,18 @@ export class Sonido {
   /** Los zombis que caminan cerca arrastran los pies. */
   arrastre(zombis: Iterable<{ x: number; z: number; mx: number; mz: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number, metros: Metros) {
     if (!this.c || (this.arrastrado -= dt) > 0) return; let cerca = 9, lado = 0;
-    for (const q of zombis) { if (q.muerto || Math.hypot(q.x - x, q.z - z) >= cerca || Math.hypot(q.mx - q.x, q.mz - q.z) <= 0.03) continue; const d = metros(q.x, q.z, 9); if (d < cerca) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 9; } }
+    for (const q of zombis) { if (q.muerto || lejania(q, { x, z }) >= cerca || Math.hypot(q.mx - q.x, q.mz - q.z) <= 0.03) continue; const d = metros(q.x, q.z, 9); if (d < cerca) { cerca = d; lado = ((q.x - x) * Math.cos(giro) - (aTierra(q.z) - aTierra(z)) * Math.sin(giro)) / 9; } }
     if (cerca >= 9) { this.arrastrado = 0.3; return; }
     this.arrastrado = 0.4 + Math.random() * 0.35; this.voces.tocar('pasoTierra', 0.42 * (1 - cerca / 9), lado, 0.72);
   }
   /** Uno o dos de los que andan cerca se quejan cada tanto. Cada zombi tiene su voz, siempre la misma. */
   quejas(zombis: Iterable<{ id: number; x: number; z: number; muerto: boolean }>, x: number, z: number, giro: number, dt: number, metros: Metros) {
     if (!this.c || (this.proximaQueja -= dt) > 0) return;
-    const cerca = [...zombis].filter((q) => !q.muerto && Math.hypot(q.x - x, q.z - z) < QUEJA && metros(q.x, q.z, QUEJA) < QUEJA);
+    const cerca = [...zombis].filter((q) => !q.muerto && lejania(q, { x, z }) < QUEJA && metros(q.x, q.z, QUEJA) < QUEJA);
     this.proximaQueja = (2.2 + Math.random() * 4.5) / Math.min(2, 1 + cerca.length / 8);
     const q = cerca[Math.floor(Math.random() * cerca.length)];
     if (!q) return;
-    const d = metros(q.x, q.z, QUEJA), lado = ((q.x - x) * Math.cos(giro) - (q.z - z) * Math.sin(giro)) / 14;
+    const d = metros(q.x, q.z, QUEJA), lado = ((q.x - x) * Math.cos(giro) - (aTierra(q.z) - aTierra(z)) * Math.sin(giro)) / 14;
     this.voces.tocar(d < 5 && Math.random() < 0.5 ? 'ataque' : 'queja', 0.75 * (1 - d / QUEJA) ** 1.3, lado, vozDe(q.id));
   }
   swing(v = 1) { this.soplo('bandpass', 420, 0.3 * v, 0.2, 1500); this.soplo('highpass', 2200, 0.05 * v, 0.12, 3800, 0, 0.04); }

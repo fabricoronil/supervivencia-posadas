@@ -155,7 +155,7 @@ function ropaSana(v?: Puesto): Puesto {
 /** Las puertas abiertas, rotas o tapiadas y los autos usados quedan como estaban. */
 function restaurarCiudad(m: Mundo, g: Guardado) {
   const { puertas, autos } = m.ciudad;
-  if (!esLista(g.cuantas) || g.cuantas[0] !== puertas.length || g.cuantas[1] !== autos.length) return;
+  if (!esLista(g.cuantas) || (g.cuantas[0] !== puertas.length && g.cuantas[0] !== m.ciudad.deAbajo.puertas) || g.cuantas[1] !== autos.length) return;
   const pares = (l: unknown) => (esLista(l) ? (l as unknown[]).filter((q): q is [number, number] => esLista(q) && entero(q[0]) && q[0] < puertas.length && numero(q[1])) : []);
   for (const [id, e] of pares(g.puertas)) if ([ABIERTA, CERRADA, ROTA].includes(e)) m.ciudad.ponerPuerta(id, e);
   for (const [id, capas] of pares(g.tapias)) if (entero(capas) && capas > 0) m.tapias.set(id, capas);
@@ -229,7 +229,7 @@ export function restaurar(m: Mundo, id: string, g: Guardado): boolean {
     m.sueltos.set(sig, { id: sig, x: b.x, z: b.z, cosas });
     sig++;
   }
-  if (g.saqueables === m.ciudad.saqueables.length) {
+  if (g.saqueables === m.ciudad.saqueables.length || g.saqueables === m.ciudad.deAbajo.saqueables) {
     for (const r of g.revisados) {
       if (esLista(r) && entero(r[0]) && r[0] < g.saqueables) m.contenidos.set(r[0], cosasSanas(r[1]));
     }

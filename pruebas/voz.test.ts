@@ -57,6 +57,10 @@ describe('hablar: las reglas', () => {
     pedir(m, 'a', 'lista', 1);
     pedir(m, 'a', 'habla', 1);
     m.caer(a);
+    expect(voz(m, 'b').h, 'en agonía todavía puede pedir ayuda').toEqual(['a']);
+    a.agonia = 0.01;
+    m.paso(0.05);
+    expect(a.muerto).toBe(true);
     expect(voz(m, 'b').h).toEqual([]);
   });
 });

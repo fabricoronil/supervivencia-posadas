@@ -121,7 +121,7 @@ export class VistaAberturas implements Vista {
         if (adentro || tieneLlaveDe(mochila, p.casa)) sumar('llave', llave ? 'Sacar la llave' : 'Cerrar con llave', 'llavecasa');
         else if (llave) {
           if (cuantas(mochila, 'llave') || cuantas(mochila, 'destornillador')) sumar('forzar', 'Forzar la cerradura (hace ruido)', 'destornillador');
-          if (p.id === ciudad.interiores[p.casa].puertas[0] && !this.f.f.includes(p.id)) sumar('felpudo', 'Mirar abajo del felpudo', 'mano');
+          if (p.id === ciudad.casa(p.casa).puertas[0] && !this.f.f.includes(p.id)) sumar('felpudo', 'Mirar abajo del felpudo', 'mano');
         }
         if (adentro && muebleParaTrabar(ciudad, p.id) >= 0) sumar('trabar', 'Trabar la puerta con un mueble', 'mano');
       }

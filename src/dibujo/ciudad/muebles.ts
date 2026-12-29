@@ -3,6 +3,7 @@
  * arriba y "z" hacia el frente; el (0, 0) es el centro del mueble en el piso.
  */
 import type { Mueble, TipoMueble } from '../../reglas/interiores';
+import { ALTO_PISO } from '../../reglas/altura';
 import type { RGB } from './ajustes';
 import type { Malla } from './malla';
 
@@ -40,6 +41,36 @@ function estanteria(o: Obra, l: readonly RGB[], c: RGB, alto = 1.9, pisos = 4) {
   b(-a, a, 0, alto, -z, -z + 0.04, oscuro(c, 0.7)); b(-a, -a + 0.04, 0, alto, -z, z, c); b(a - 0.04, a, 0, alto, -z, z, c); b(-a, a, alto, alto + 0.04, -z, z, c);
   for (let k = 0; k < pisos; k++) { const y = 0.08 + (k * (alto - 0.1)) / pisos; b(-a, a, y, y + 0.03, -z, z, c); fila(o, -a + 0.06, a - 0.06, y + 0.03, -z + 0.05, z - 0.06, l, (alto / pisos) * 0.85, k); }
 }
+const ESCALONES = 16;
+/** Un tramo derecho: sube de -z a +z hasta el piso de arriba. `e` dice de qué lado va la baranda. */
+function escalera(o: Obra) {
+  const { b, w, f } = o, a = w / 2, z = f / 2, alto = ALTO_PISO / ESCALONES, hondo = f / ESCALONES, c = MADERA[1], viga = oscuro(c, 0.62);
+  for (let k = 0; k < ESCALONES; k++) {
+    const y = (k + 1) * alto, z0 = -z + k * hondo;
+    b(-a + 0.05, a - 0.05, y - 0.05, y, z0 - 0.03, z0 + hondo, c, oscuro(c, k % 2 ? 1.45 : 1.6));       // huella
+    b(-a + 0.05, a - 0.05, y - alto, y - 0.05, z0 + 0.01, z0 + 0.03, oscuro(c, 0.95));                    // contrahuella
+    for (const s of [-1, 1]) b(s < 0 ? -a : a - 0.05, s < 0 ? -a + 0.05 : a, Math.max(0, y - alto - 0.28), y + 0.02, z0, z0 + hondo, viga);
+  }
+  const lado = o.e < 0.5 ? a - 0.03 : -a + 0.03;
+  for (let k = 0; k < ESCALONES; k++) {
+    const y = (k + 1) * alto, z0 = -z + k * hondo;
+    if (y + 0.9 > ALTO_PISO + 0.05) break;
+    if (k % 2 === 0) b(lado - 0.02, lado + 0.02, y, y + 0.86, z0 + 0.06, z0 + 0.1, viga);
+    for (let q = 0; q < 4; q++) b(lado - 0.035, lado + 0.035, y + 0.8 + (q * alto) / 4, y + 0.88 + ((q + 1) * alto) / 4, z0 + (q * hondo) / 4, z0 + ((q + 1) * hondo) / 4, c, oscuro(c, 1.3));   // en pedacitos, para que suba parejo
+  }
+}
+/** El hueco de la escalera visto desde arriba: el canto del piso y la baranda, abierta en la punta por donde se sale. */
+function hueco(o: Obra) {
+  const { b, w, f } = o, a = w / 2, z = f / 2, c = MADERA[1], canto: RGB = [0.7, 0.66, 0.58];
+  for (const s of [-1, 1]) b(s < 0 ? -a - 0.04 : a, s < 0 ? -a : a + 0.04, -0.4, 0.012, -z, z, canto);
+  for (const s of [-1, 1]) b(-a, a, -0.4, s < 0 ? 0.012 : 0.004, s < 0 ? -z - 0.04 : z, s < 0 ? -z : z + 0.04, canto);
+  const lado = o.e < 0.5 ? a + 0.04 : -a - 0.04, palos = Math.round(f / 0.26);
+  for (let k = 0; k <= palos; k++) { const q = -z + (k * f) / palos, g = k === 0 || k === palos ? 0.045 : 0.018; b(lado - g, lado + g, 0, k === palos ? 1 : 0.88, q - g, q + g, k === palos ? c : oscuro(c, 0.75)); }
+  b(lado - 0.04, lado + 0.04, 0.88, 0.95, -z, z, c, oscuro(c, 1.4));
+  const n = Math.round(w / 0.25);
+  for (let k = 0; k <= n; k++) { const q = -a + (k * w) / n; b(q - 0.018, q + 0.018, 0, 0.88, -z - 0.06, -z - 0.024, oscuro(c, 0.75)); }
+  b(-a - 0.04, a + 0.04, 0.88, 0.95, -z - 0.08, -z, c, oscuro(c, 1.4));
+}
 const DIBUJOS: Record<TipoMueble, (o: Obra) => void> = {
   sofa: (o) => { const { b, w, f } = o, c = o.de(TELA), a = w / 2, z = f / 2; b(-a, a, 0.1, 0.4, -z, z, c); b(-a, a, 0.4, 0.86, -z, -z + 0.22, c); for (const s of [-1, 1]) b(s < 0 ? -a : a - 0.18, s < 0 ? -a + 0.18 : a, 0.1, 0.62, -z, z, oscuro(c, 0.86)); for (const s of [0, 1]) b(-a + 0.2 + s * (a - 0.19), -0.02 + s * (a - 0.18), 0.4, 0.52, -z + 0.22, z - 0.02, oscuro(c, 1.18)); b(-a + 0.25, -a + 0.6, 0.52, 0.8, -z + 0.24, -z + 0.36, o.de(TELA, 2)); },
   tele: (o) => { const { b, w, f } = o, c = o.de(MADERA), a = w / 2, z = f / 2; b(-a, a, 0.08, 0.5, -z, z, c); for (const s of [-1, 1]) b(s < 0 ? -a + 0.04 : 0.02, s < 0 ? -0.02 : a - 0.04, 0.13, 0.45, z, z + 0.015, oscuro(c, 1.25)); b(-0.12, 0.12, 0.5, 0.56, -0.08, 0.08, NEGRO); b(-a * 0.72, a * 0.72, 0.56, 1.15, -0.03, 0.03, NEGRO); b(-a * 0.68, a * 0.68, 0.59, 1.12, 0.03, 0.035, [0.17, 0.2, 0.25]); },
@@ -70,6 +101,7 @@ const DIBUJOS: Record<TipoMueble, (o: Obra) => void> = {
   banco: (o) => { const { b, w, f } = o, c = MADERA[1], a = w / 2, z = f / 2; b(-a, a, 0.4, 0.46, -z + 0.08, z - 0.04, c, oscuro(c, 1.35)); b(-a, a, 0.46, 0.98, -z, -z + 0.06, c); for (const x of [-a, a - 0.07]) b(x, x + 0.07, 0, 0.98, -z, z, oscuro(c, 0.8)); },
   altar: (o) => { const { b, w, f } = o, a = w / 2, z = f / 2; b(-a - 0.8, a + 0.8, 0, 0.14, -z - 0.7, z + 0.8, [0.72, 0.68, 0.62]); b(-a, a, 0.14, 1, -z, z, LOZA); b(-a - 0.08, a + 0.08, 1, 1.07, -z - 0.05, z + 0.05, [0.85, 0.8, 0.7]); b(-0.3, 0.3, 0.2, 1.075, -z - 0.06, z + 0.06, [0.6, 0.14, 0.14]); b(-0.08, 0.08, 1.07, 2.3, -z - 0.5, -z - 0.36, MADERA[1]); b(-0.5, 0.5, 1.72, 1.88, -z - 0.5, -z - 0.36, MADERA[1]); for (const x of [-a + 0.2, a - 0.2]) { b(x - 0.04, x + 0.04, 1.07, 1.35, -0.04, 0.04, LOZA); b(x - 0.02, x + 0.02, 1.35, 1.42, -0.02, 0.02, [1, 0.75, 0.25]); } },
   velas: (o) => { o.b(-0.3, 0.3, 0.7, 0.75, -0.2, 0.2, METAL); patas(o, 0.55, 0.4, 0.7, METAL, 0.04); for (let k = 0; k < 6; k++) { const x = -0.22 + (k % 3) * 0.22, z = k < 3 ? -0.09 : 0.09; o.b(x - 0.03, x + 0.03, 0.75, 0.88 + (k % 2) * 0.06, z - 0.03, z + 0.03, [0.86, 0.2, 0.15]); } },
+  escalera, hueco, sacado: () => {},   // el que se sacó para poner la escalera: guarda su número
   torre: (o) => o.b(-2.38, 2.38, 0, 0.98, -2.38, 2.38, [0.96, 0.88, 0.78], [0.72, 0.62, 0.55]),
   // reja adelante, con las armas paradas adentro
   armero: (o) => {

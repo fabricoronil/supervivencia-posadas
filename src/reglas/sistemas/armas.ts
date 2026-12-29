@@ -375,7 +375,7 @@ export class Armas implements Sistema {
     const { m } = this, vivos = [...m.jugadores.values()].filter((j) => !j.muerto);
     for (const [casa, id] of this.guardias) if (!m.zombis.some((z) => z.id === id)) this.guardias.delete(casa);   // se fueron todos lejos y se guardaron: la próxima vez hay otra vez
     for (const j of vivos) for (const c of m.ciudad.interioresCerca(j.x, j.z, 45)) {
-      if (c.clase === 'comisaria' && !this.guardias.has(c.id) && !this.vencidas.has(c.id)) this.llenar(c, vivos);
+      if (c.clase === 'comisaria' && c.abajo === undefined && !this.guardias.has(c.id) && !this.vencidas.has(c.id)) this.llenar(c, vivos);
     }
   }
   /** Los policías que quedaron adentro, y alguno que nadie sacó del calabozo. */

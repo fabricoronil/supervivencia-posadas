@@ -36,7 +36,7 @@ export function otroLado(c: Ciudad, q: Ventana | Valla, p: Punto): Punto | null 
 export function muebleParaTrabar(c: Ciudad, id: number): number {
   const p = c.puertas[id];
   if (!p?.calle || c.puertaTrabada(id)) return -1;
-  const casa = c.interiores[p.casa], cuarto = casa.cuartos.find((q) => q.p.length > 5 && dentroDe(q.p, p.x - p.nx * 0.9, p.z - p.nz * 0.9));
+  const casa = c.casa(p.casa), cuarto = casa.cuartos.find((q) => q.p.length > 5 && dentroDe(q.p, p.x - p.nx * 0.9, p.z - p.nz * 0.9));
   let mejor = -1, dm = 8;
   casa.muebles.forEach((m, i) => {
     const d = Math.hypot(m.x - p.x, m.z - p.z);
@@ -189,7 +189,7 @@ export class Aberturas implements Sistema {
       this.avisa('llave', p);
       m.avisar(j, this.llaves.has(p.id) ? 'Cerraste con llave' : 'Sacaste la llave');
     } else if (que === 'felpudo') {
-      if (adentro || p.id !== c.interiores[p.casa].puertas[0] || this.mirados.has(p.id)) return;
+      if (adentro || p.id !== c.casa(p.casa).puertas[0] || this.mirados.has(p.id)) return;
       m.hacer(j, 'Mirar abajo del felpudo', 1.2, () => {
         if (this.mirados.has(p.id)) return;
         this.mirados.add(p.id);
@@ -396,7 +396,7 @@ export class Aberturas implements Sistema {
   }
   restaurar(g: unknown) {
     const c = this.m.ciudad, q = g as Partial<ReturnType<Aberturas['guardar']>> | null;
-    if (!q || typeof q !== 'object' || q.cuantas?.[0] !== c.ventanas.length || q.cuantas[1] !== c.puertas.length) return;
+    if (!q || typeof q !== 'object' || q.cuantas?.[0] !== c.ventanas.length || (q.cuantas[1] !== c.puertas.length && q.cuantas[1] !== c.deAbajo.puertas)) return;
     const id = (v: unknown, n: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < n;
     const pares = (l: unknown, n: number) => (Array.isArray(l) ? l.filter((k): k is [number, number] => Array.isArray(k) && id(k[0], n) && Number.isFinite(k[1])) : []);
     const sueltos = (l: unknown, n: number) => (Array.isArray(l) ? l.filter((k): k is number => id(k, n)) : []);

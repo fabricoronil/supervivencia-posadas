@@ -3,6 +3,7 @@
  * El de la calle que nadie tocó se va solo. El que quedó adentro de una casa, o el que alguien movió, no: se guarda
  * aparte cuando no hay nadie cerca (o ya hay muchos dibujados) y vuelve a aparecer donde estaba.
  */
+import { lejania } from '../altura';
 import { CALLE, DENTRO, PEATONAL, VERDE, type Ciudad } from '../ciudad';
 import { PATIO } from '../lugares';
 import type { Jugador, Mundo, Zombi } from '../mundo';
@@ -80,7 +81,7 @@ export class Cuerpos implements Sistema {
     let lugar = DIBUJADOS - this.m.zombis.filter((z) => z.estado === 'muerto').length;
     if (lugar <= 0) return;
     const js = [...this.m.jugadores.values()].filter((j) => !j.muerto);
-    const d = (q: Lejano) => Math.min(...js.map((j) => Math.hypot(j.x - q.x, j.z - q.z)));
+    const d = (q: Lejano) => Math.min(...js.map((j) => lejania(j, q)));
     const cerca = this.lejanos.map((q) => ({ q, d: d(q) })).filter((k) => k.d < CERCA).sort((a, b) => a.d - b.d);
     for (const { q } of cerca) {
       if (lugar-- <= 0) return;
@@ -249,7 +250,7 @@ export class Cuerpos implements Sistema {
 
   // ---------- la foto y lo guardado
   foto(j: Jugador | undefined): FotoCuerpos {
-    const cerca = (x: number, z: number, d: number) => !j || Math.hypot(x - j.x, z - j.z) < d;
+    const cerca = (x: number, z: number, d: number) => !j || lejania(j, { x, z }) < d;
     return {
       lleva: [...this.carga],
       huele: this.m.zombis.filter((z) => z.estado === 'muerto' && z.t > HUELE && cerca(z.x, z.z, 40)).map((z) => [z.id, z.t > PODRIDO ? 2 : 1]),

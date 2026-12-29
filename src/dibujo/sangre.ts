@@ -5,8 +5,8 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { enDibujo } from '../reglas/altura';
 import type { Escena } from './escena';
+import { enDibujo } from '../reglas/altura';
 import { charco, gota } from './pintura';
 
 const FIJAS = 100, SUELTAS = 220, MAX = SUELTAS + FIJAS;   // las fijas las manda el juego (sistemas/sangre.ts); las sueltas son salpicaduras
@@ -21,7 +21,7 @@ export class Sangre {
     for (let i = 0; i < 6; i++) { const p = new ParticleSystem('gotas' + i, 160, e.escena); p.particleTexture = t; p.blendMode = ParticleSystem.BLENDMODE_STANDARD; p.color1 = new Color4(0.42, 0.01, 0.01, 1); p.color2 = new Color4(0.22, 0, 0, 1); p.colorDead = new Color4(0.15, 0, 0, 0.6); p.minSize = 0.025; p.maxSize = 0.11; p.minLifeTime = 0.25; p.maxLifeTime = 0.65; p.gravity = new Vector3(0, -11, 0); p.emitRate = 0; p.minEmitPower = 1; p.maxEmitPower = 4.2; p.updateSpeed = 1 / 60; p.start(); this.sistemas.push(p); }
   }
   salpicar(x: number, z: number, r: number, fuerte: boolean) {
-    const p = this.sistemas[this.k++ % this.sistemas.length], dx = Math.sin(r), dz = Math.cos(r); p.emitter = new Vector3(x, 1.35, z); p.minEmitBox.setAll(-0.08); p.maxEmitBox.setAll(0.08); p.direction1 = new Vector3(dx - 0.7, 0.1, dz - 0.7); p.direction2 = new Vector3(dx + 0.7, 1.1, dz + 0.7); p.manualEmitCount = fuerte ? 110 : 45;
+    const p = this.sistemas[this.k++ % this.sistemas.length], dx = Math.sin(r), dz = Math.cos(r), q = enDibujo(x, z); p.emitter = new Vector3(q.x, q.y + 1.35, q.z); p.minEmitBox.setAll(-0.08); p.maxEmitBox.setAll(0.08); p.direction1 = new Vector3(dx - 0.7, 0.1, dz - 0.7); p.direction2 = new Vector3(dx + 0.7, 1.1, dz + 0.7); p.manualEmitCount = fuerte ? 110 : 45;
     for (let i = 0; i < (fuerte ? 4 : 2); i++) { const d = 0.3 + Math.random() * 1.5, a = r + (Math.random() - 0.5) * 1.3; this.mancha(x + Math.sin(a) * d, z + Math.cos(a) * d, 0.22 + Math.random() * 0.4); }
   }
   charco(x: number, z: number) { this.mancha(x, z, 0.3, 1.15 + Math.random() * 0.5); }

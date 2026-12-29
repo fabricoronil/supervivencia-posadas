@@ -2,6 +2,7 @@
  * La sangre que queda en el piso y en la ropa. Las gotas las deja el que sangra, según lo grave que está; los charcos,
  * los muertos. El rastro fresco lo siguen los zombis que andan cerca. Se limpia con un trapo o un lampazo.
  */
+import { lejania } from '../altura';
 import { DENTRO } from '../ciudad';
 import type { Jugador, Mundo, Zombi } from '../mundo';
 import { cuantas } from '../objetos';
@@ -110,7 +111,7 @@ export class SangreEnElPiso implements Sistema {
   }
 
   foto(j: Jugador | undefined): FotoSangre {
-    const l = this.manchas.map((q) => ({ q, d: j ? Math.hypot(q.x - j.x, q.z - j.z) : 0 })).filter((k) => k.d < 30);
+    const l = this.manchas.map((q) => ({ q, d: j ? lejania(q, j) : 0 })).filter((k) => k.d < 30);
     if (l.length > 90) { l.sort((a, b) => a.d - b.d); l.length = 90; l.sort((a, b) => a.q.id - b.q.id); }
     return { manchas: l.map(({ q }) => [q.id, q.x, q.z, q.tam]) };
   }

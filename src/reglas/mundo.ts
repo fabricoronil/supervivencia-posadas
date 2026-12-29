@@ -4,6 +4,7 @@
  * Por eso el mismo mundo sirve para jugar solo, para varios en línea o para otra forma de dibujarlo.
  */
 import { ALCANCE_AUTO, AUTOS, BIDON, desdeElAuto, GOLPE_FUERTE, hastaElAuto, NAFTA_POR_METRO, VEL_AUTO, type AutoUsado } from './autos';
+import { aTierra, lejania, mismoPiso } from './altura';
 import { limpiarTexto, Turnos } from './charla';
 import { COMIDAS } from './comidas';
 import { CARGADA, comoEsta, empacar, FUNDIDO, MUERTA, romper, rueda } from './averias';
@@ -181,7 +182,7 @@ export class Mundo {
     return j;
   }
   presentes(): Presente[] {
-    return [...this.jugadores.values()].filter((j) => !j.muerto).map((j) => ({ n: j.nombre, x: redondo(j.x), z: redondo(j.z) }));
+    return [...this.jugadores.values()].filter((j) => !j.muerto).map((j) => ({ n: j.nombre, x: redondo(j.x), z: redondo(aTierra(j.z)) }));
   }
   /** Con `vuelve` se lleva sus cosas, para seguir después con `volver`. Si no, quedan en un bolso. */
   sacar(id: string, vuelve = false) {
@@ -208,7 +209,7 @@ export class Mundo {
   /** Después de morir no se vuelve al mismo lugar: vale lo elegido si queda lejos del cuerpo, y si no, uno al azar. */
   otroLado(j: Jugador, elegida?: Punto | null): Punto {
     const p = this.salidaValida(elegida);
-    return p && Math.hypot(p.x - j.x, p.z - j.z) >= OTRO_LADO ? p : alAzar(this.ciudad, this.r, j);
+    return p && lejania(p, j) >= OTRO_LADO ? p : alAzar(this.ciudad, this.r, j);
   }
   puntoDeSalida(salida: Punto | null) {
     // en el lugar elegido; si hay zombis encima, cada vez un poco más lejos
@@ -300,7 +301,7 @@ export class Mundo {
   }
   /** Para un servidor que no se apaga: vuelve a haber cosas donde no hay nadie cerca, y se juntan los bolsos viejos. */
   renovar() {
-    const lejos = (p: Punto) => [...this.jugadores.values()].every((j) => Math.hypot(j.x - p.x, j.z - p.z) > 60);
+    const lejos = (p: Punto) => [...this.jugadores.values()].every((j) => lejania(j, p) > 60);
     for (const id of [...this.contenidos.keys()]) if (lejos(this.ciudad.saqueables[id])) this.contenidos.delete(id);
     const bolsos = [...this.sueltos.values()].filter((b) => !b.tipo && lejos(b));
     for (const b of bolsos.slice(0, Math.max(0, bolsos.length - 150))) this.sueltos.delete(b.id);
@@ -334,7 +335,7 @@ export class Mundo {
     this.sistemas.aberturas.rota(p.id);
     this.ciudad.ponerPuerta(p.id, ROTA);
     this.sucesos.push({ s: 'puerta', x: p.x, z: p.z, que: 'rompe' });
-    for (const j of this.jugadores.values()) if (Math.hypot(j.x - p.x, j.z - p.z) < 14) this.avisar(j, 'Rompieron una puerta', 'mal');
+    for (const j of this.jugadores.values()) if (lejania(j, p) < 14) this.avisar(j, 'Rompieron una puerta', 'mal');
     return true;
   }
   contenedor(id: number) { return this.sueltos.get(id) ?? this.ciudad.saqueables[id]; }
@@ -746,7 +747,7 @@ export class Mundo {
     const cuerpos = this.zombis.filter((z) => z.estado === 'muerto');
     if (cuerpos.length <= CUERPOS) return;
     const revisan = new Set([...this.jugadores.values()].flatMap((j) => [j.abierto, j.saqueo?.id ?? -1]).filter((id) => id >= 0)), llevan = new Set(this.sistemas.cuerpos.carga.values());
-    const lejos = (z: Zombi) => Math.min(...[...this.jugadores.values()].map((j) => Math.hypot(j.x - z.x, j.z - z.z))) + z.t * 0.1;
+    const lejos = (z: Zombi) => Math.min(...[...this.jugadores.values()].map((j) => lejania(j, z))) + z.t * 0.1;
     const sobran = cuerpos.filter((z) => !revisan.has(z.cuerpo) && !llevan.has(z.id)).sort((a, b) => lejos(b) - lejos(a));
     for (const z of sobran.slice(0, cuerpos.length - CUERPOS)) this.sacarZombi(this.zombis.indexOf(z));
   }
@@ -828,7 +829,7 @@ export class Mundo {
     }
     if (z.estado === 'morder') {
       const j = z.blanco ? this.jugadores.get(z.blanco) : undefined;
-      if (j && !j.muerto) z.r = Math.atan2(j.x - z.x, j.z - z.z);
+      if (j && !j.muerto && mismoPiso(j, z)) z.r = Math.atan2(j.x - z.x, j.z - z.z);
       // se tira encima: caminando para atrás ya no alcanza, hay que correr, empujarlo o pegarle
       if (j && !j.muerto && !z.mordio && this.aMano(z, j) > 1) this.andar(z, j.x - z.x, j.z - z.z, z.corre ? ZARPAZO.corre : ZARPAZO.camina, dt);
       if (!z.mordio && z.t > 0.45) {
@@ -848,12 +849,13 @@ export class Mundo {
       let mejor: Jugador | null = null, dm = Infinity;
       const presa = z.blanco ? this.jugadores.get(z.blanco) : undefined;
       z.alerta = presa && this.ciudad.seVe(z.x, z.z, presa.x, presa.z) ? MEMORIA : Math.max(0, z.alerta - 6 / PASOS_POR_SEGUNDO);
-      for (const j of this.jugadores.values()) { if (j.muerto) continue; const d = Math.hypot(j.x - z.x, j.z - z.z); if (d < dm && (j.id === z.blanco ? d < PIERDE && (z.alerta > 0 || d < 3.5) : this.percibe(z, j))) { mejor = j; dm = d; } }
+      for (const j of this.jugadores.values()) { if (j.muerto) continue; const d = lejania(j, z); if (d < dm && (j.id === z.blanco ? d < PIERDE && (z.alerta > 0 || (d < 3.5 && mismoPiso(j, z))) : this.percibe(z, j))) { mejor = j; dm = d; } }
       if (mejor && !z.blanco && this.r() < 0.5) this.sucesos.push({ s: 'gemido', x: z.x, z: z.z });
       if (mejor && mejor.id !== z.blanco) { this.ruido(z.x, z.z, RUIDO.gemido, null); z.alerta = MEMORIA; z.busca = 0; z.oye = null; }
       if (!mejor && z.blanco) { const v = this.jugadores.get(z.blanco); if (v && !v.muerto) { z.destino = { x: v.x, z: v.z }; z.busca = BUSQUEDAS; } }
       z.blanco = mejor?.id ?? null;
     }
+    if (this.sistemas.pisos.cambiaDePiso(z, dt)) return;
     const j = z.blanco ? this.jugadores.get(z.blanco) : undefined;
     if (j && !j.muerto) {
       const d = this.aMano(z, j);
@@ -938,14 +940,14 @@ export class Mundo {
       this.ciudad.mover(a, (-dx / d) * e, (-dz / d) * e); this.ciudad.mover(b, (dx / d) * e, (dz / d) * e);
     }
   }
-  ruta(j: Jugador) {
+  ruta(j: { id: string; x: number; z: number }) {
     let r = this.rutas.get(j.id);
     if (!r) this.rutas.set(j.id, (r = new Ruta(this.ciudad)));
     r.actualizar(j.x, j.z, this.dia * 24 * SEGUNDOS_POR_HORA + this.hora * SEGUNDOS_POR_HORA); return r;
   }
 
   // ---------- misiones
-  enLugar(p: { x: number; z: number }, l: IdLugar, radio: number) { return Math.hypot(p.x - this.lugares[l].x, p.z - this.lugares[l].z) < radio; }
+  enLugar(p: { x: number; z: number }, l: IdLugar, radio: number) { return lejania(p, this.lugares[l]) < radio; }
   activas() { return this.misiones.filter((m) => { if (m.hecha) return false; const q = MISIONES.find((k) => k.id === m.id)!.requiere; return !q || this.misiones.find((k) => k.id === q)!.hecha; }); }
   pasoMisiones(dt: number, amanecio: boolean) {
     const vivos = [...this.jugadores.values()].filter((j) => !j.muerto); if (!vivos.length) return;
@@ -983,7 +985,7 @@ export class Mundo {
       hora: redondo(this.hora), dia: this.dia,
       jugadores: [...this.jugadores.values()].map((q) => ({ id: q.id, n: q.nombre, m: q.modelo, x: redondo(q.x), z: redondo(q.z), r: redondo(q.r), a: q.saqueo || (q.tarea && q.auto < 0) ? 'saquear' : q.anim, l: q.luz, v: Math.round(q.vida), muerto: q.muerto, arma: q.mochila[q.arma]?.o ?? null, k: q.matados, auto: q.auto, w: dePies(q.ropa, this.sistemas.sangre.enLaRopa(q)), ...(q.agonia === undefined || q.muerto ? {} : { cae: 1 as const }) })),
       autos: [...this.autos.values()].map((a) => [a.id, redondo(a.x), redondo(a.z), redondo(a.r), redondo(a.vel), a.quien ?? '', Math.ceil(a.nafta), ...empacar(a, this.anda(a))]),
-      zombis: this.zombis.filter((z) => !j || Math.hypot(z.x - j.x, z.z - j.z) < 90).map((z) => [z.id, z.modelo, redondo(z.x), redondo(z.z), redondo(z.r), ESTADOS.indexOf(z.estado)]),
+      zombis: this.zombis.filter((z) => !j || lejania(z, j) < 90).map((z) => [z.id, z.modelo, redondo(z.x), redondo(z.z), redondo(z.r), ESTADOS.indexOf(z.estado)]),
       sucesos: sucesos.filter((s) => !('para' in s && s.para && s.para !== para)),
       extra: Object.fromEntries(this.listaSistemas.filter(([, s]) => s.foto).map(([n, s]) => [n, s.foto!(j)])),
       misiones: this.misiones.map((m) => ({ ...m, cuenta: Math.floor(m.cuenta) })),

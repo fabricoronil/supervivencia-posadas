@@ -18,6 +18,7 @@ import { VistaPoblacion } from './poblacion';
 import { VistaAgonia } from './agonia';
 import { VistaCuerpos } from './cuerpos';
 import { VistaSangre } from './sangre';
+import { VistaPisos } from './pisos';
 import { VistaAutos } from './autos';
 import { VistaArmas } from './armas';
 
@@ -74,6 +75,7 @@ export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   // nombre: new ClaseVista(_c),   (el mismo nombre que su sistema)
   voz: new VistaVoz(_c),
   poblacion: new VistaPoblacion(),
+  pisos: new VistaPisos(_c),
   vida: new VistaVida(_c),
   cuerpos: new VistaCuerpos(_c),
   sangre: new VistaSangre(_c),

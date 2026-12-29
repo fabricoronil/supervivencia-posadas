@@ -18,7 +18,7 @@ import { RUMBOS } from '../reglas/campo';
 export const LAMPARAS = 8;
 /** Los cuartos con luz más cercanos: el rectángulo (centro, rumbo y medio largo y ancho), cuánto alumbra, y desde dónde si es una vela. */
 export const lamparas = { cuantas: 0, /** a qué altura está el piso de esos cuartos */ piso: 0, l: Array.from({ length: LAMPARAS }, () => ({ caja: [0, 0, 1, 0], medida: [0, 0, 0, 0] })) };
-export const vision = { x: 0, z: 0, mira: 0, noche: 0, activa: 0, linterna: 0, adentro: 0 };
+export const vision = { x: 0, z: 0, mira: 0, noche: 0, activa: 0, linterna: 0, adentro: 0, /** a qué altura está el piso donde está parado */ piso: 0 };
 
 /** Hasta dónde se ve en cada rumbo (ver reglas/campo.ts), para que lo lea la placa de video. */
 const datos = new Float32Array(RUMBOS * 4);
@@ -42,13 +42,14 @@ class Vision extends MaterialPluginBase {
   prepareDefines(d: MaterialDefines) { d['VISIONADENTRO'] = this.adentro; d['VISIONCOSAS'] = this.cosas; d['VISIONPISO'] = this.pisos; d['VISIONLAMPARA'] = this.alumbra; }
   getSamplers(s: string[]) { s.push('visionCampo'); }
   getUniforms() {
-    const n = ['visionOjo', 'visionLuz', 'visionLamparas', ...lamparas.l.flatMap((_, i) => [`lamparaCaja${i}`, `lamparaMedida${i}`])];
+    const n = ['visionOjo', 'visionLuz', 'visionLamparas', 'visionPiso', ...lamparas.l.flatMap((_, i) => [`lamparaCaja${i}`, `lamparaMedida${i}`])];
     return { ubo: n.map((name) => ({ name, size: 4, type: 'vec4' })), fragment: n.map((q) => `uniform vec4 ${q};`).join(' ') };
   }
   bindForSubMesh(u: UniformBuffer, escena: Scene, _m: AbstractEngine, s: SubMesh) {
     s.effect?.setTexture('visionCampo', dar(escena));
     u.updateFloat4('visionOjo', vision.x, vision.z, Math.sin(vision.mira), Math.cos(vision.mira));
     u.updateFloat4('visionLuz', vision.noche, vision.activa, vision.linterna, vision.adentro);
+    u.updateFloat4('visionPiso', vision.piso, 0, 0, 0);
     u.updateFloat4('visionLamparas', lamparas.cuantas, lamparas.piso, 0, 0);
     lamparas.l.forEach(({ caja: c, medida: q }, i) => { u.updateFloat4(`lamparaCaja${i}`, c[0], c[1], c[2], c[3]); u.updateFloat4(`lamparaMedida${i}`, q[0], q[1], q[2], q[3]); });
   }
@@ -98,12 +99,12 @@ class Vision extends MaterialPluginBase {
         #endif
         #ifdef NORMAL
           if (abs(vNormalW.y) < 0.5 && dot(vNormalW.xz, haciaAlla) > 0.05) margen = 0.02;
-          if (vNormalW.y > 0.5 && vPositionW.y < 0.4) margen = 0.0;   // el piso termina en la pared
+          if (vNormalW.y > 0.5 && vPositionW.y < 0.4 + visionPiso.x) margen = 0.0;   // el piso termina en la pared
         #endif
         float rumbo = atan(dv.x, dv.y) / 6.2831853, alLado = 0.0008 + 0.012 / max(lejos, 1.0), hasta = max(0.0, lejos - margen);
         float libre = (visionLlega(rumbo, hasta) * 2.0 + visionLlega(rumbo - alLado, hasta) + visionLlega(rumbo + alLado, hasta)) * 0.25;
         #ifndef VISIONADENTRO
-          libre *= 1.0 - visionLuz.w * smoothstep(2.5, 2.7, vPositionW.y);   // desde adentro no se ve por arriba del techo
+          libre *= 1.0 - visionLuz.w * smoothstep(2.5, 2.7, vPositionW.y - visionPiso.x);   // desde adentro no se ve por arriba del techo
         #endif
         libre = max(libre, 1.0 - smoothstep(0.35, 0.6, lejos));   // el propio personaje, siempre
         float adelante = max(smoothstep(0.0, 0.3, frente), 1.0 - smoothstep(1.3, 2.9, lejos));

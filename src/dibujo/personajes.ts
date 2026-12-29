@@ -23,6 +23,8 @@ import { armarArma } from './armas';
 import { deformar } from './gestos';
 import { GLTF } from './ciudad3d';
 import type { Escena } from './escena';
+import { dondeSeVe } from './escalera';
+import { mismoPiso } from '../reglas/altura';
 
 const BASE = import.meta.env.BASE_URL;
 const FPS = 30;
@@ -119,11 +121,13 @@ export class Zombi3D {
     if (e === 3) this.poner(this.id % 2 ? 'morder' : 'abalanzarse', 1, true, t); else if (e === 2) this.poner('correr', 1.15, true, t); else if (e === 1) this.poner(paso, 0.9 + (this.id % 5) * 0.07, true, t); else this.poner('quieto', 1, true, t);
   }
   animar(dt: number, t: number) {
+    if (this.mz !== this.z && !mismoPiso({ z: this.mz }, this)) { this.x = this.mx; this.z = this.mz; }   // cambió de piso
     const k = Math.min(1, dt * 11); this.x += (this.mx - this.x) * k; this.z += (this.mz - this.z) * k; this.r += Math.atan2(Math.sin(this.mr - this.r), Math.cos(this.mr - this.r)) * Math.min(1, dt * 9);
     // al recibir un golpe se va para atrás; al caer, el envión lo arrastra un poco; al andar, se bambolea
     this.sacudon = Math.max(0, this.sacudon - dt * 4.5); if (this.muerto) this.cayo = Math.min(1, this.cayo + dt * 1.6);
     const s = Math.sin(this.sacudon * Math.PI), atras = s * 0.16 + (1 - (1 - this.cayo) ** 3) * 0.3, anda = this.clip === 'caminar' || this.clip === 'caminar2' || this.clip === 'brazos' || this.clip === 'encorvado';
-    this.malla.position.set(this.x - Math.sin(this.r) * atras, 0.05 + this.alzado * 1.1 + this.alto, this.z - Math.cos(this.r) * atras);
+    const p = dondeSeVe(this.id, this.x, this.z);
+    this.malla.position.set(p.x - Math.sin(this.r) * atras, p.y + 0.05 + this.alzado * 1.1 + this.alto, p.z - Math.cos(this.r) * atras);
     Quaternion.RotationYawPitchRollToRef(this.r, this.muerto ? (this.id % 2 ? -this.alzado : this.alzado) : -s * 0.3 + this.alto * 0.75, anda ? Math.sin(t * 3.1 + this.id) * 0.05 : 0, this.malla.rotationQuaternion!); this.malla.rotationQuaternion!.multiplyInPlace(this.m.giro);
     if (!this.bucle && t - this.desde > this.largo - 0.04) { const c = this.clipDe + Math.round(this.largo * FPS * this.vel); (this.malla.instancedBuffers.bakedVertexAnimationSettingsInstanced as Vector4).set(c - 1, c, 0, 0.0001); this.bucle = true; }
     this.tendido = this.muerto && this.bucle && this.cayo >= 1 && this.sacudon <= 0 && Math.hypot(this.mx - this.x, this.mz - this.z) < 0.02;
@@ -165,7 +169,7 @@ export class Gente {
     if (antes !== base) { antes.diffuseTexture?.dispose(); antes.dispose(); }
   }
   instancia(modelo: number) { return this.cajas[modelo % this.cajas.length].instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }); }
-  crear(f: FotoJugador) { const p = new Persona3D(this.instancia(f.m), this.e, (a) => this.arma(a)); p.x = p.mx = f.x; p.z = p.mz = f.z; this.vivos.set(f.id, p); return p; }
+  crear(f: FotoJugador) { const p = new Persona3D(this.instancia(f.m), this.e, (a) => this.arma(a), f.id); p.x = p.mx = f.x; p.z = p.mz = f.z; this.vivos.set(f.id, p); return p; }
   quitar(id: string) { this.vivos.get(id)?.soltar(); this.vivos.delete(id); }
   /** Las armas simples se arman con piezas; el bate es un modelo. Todas apuntan hacia arriba (eje Y) desde la empuñadura. */
   arma(a: IdObjeto): Mesh {
@@ -178,7 +182,7 @@ export class Gente {
 export class Persona3D {
   readonly nodo: TransformNode; mx = 0; mz = 0; mr = 0; x = 0; z = 0; private r = 0; private grupos = new Map<string, AnimationGroup>(); private actual = ''; private hastaGolpe = 0; reloj = 0;
   readonly mano: TransformNode | null; armaId: IdObjeto | null = null; armaMalla: Mesh | null = null; anim = 'quieto'; muerto = false; propio = false; private mallas: AbstractMesh[];
-  constructor(i: ReturnType<AssetContainer['instantiateModelsToScene']>, private e: Escena, private hacer: (a: IdObjeto) => Mesh) {
+  constructor(i: ReturnType<AssetContainer['instantiateModelsToScene']>, private e: Escena, private hacer: (a: IdObjeto) => Mesh, private id = '') {
     this.nodo = new TransformNode('persona', e.escena); for (const r of i.rootNodes) r.parent = this.nodo; for (const g of i.animationGroups) { g.stop(); g.enableBlending = true; g.blendingSpeed = 0.11; this.grupos.set(g.name, g); }
     this.mallas = this.nodo.getChildMeshes(); for (const m of this.mallas) { e.sombras.addShadowCaster(m); m.receiveShadows = true; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
     this.mano = (this.nodo.getDescendants(false).find((n) => n.name === 'Bip01RHand' || n.name === 'RHand') as TransformNode) ?? null;
@@ -201,11 +205,13 @@ export class Persona3D {
     const m = (this.armaMalla = this.hacer(a)); m.parent = this.mano; m.position.set(0.09, 0.02, 0); m.rotation.set(Math.PI / 2, 0, 0); for (const q of m.getChildMeshes()) { this.e.sombras.addShadowCaster(q); q.isPickable = false; }
   }
   animar(dt: number) {
+    if (this.mz !== this.z && !mismoPiso({ z: this.mz }, this)) { this.x = this.mx; this.z = this.mz; }   // cambió de piso
     this.reloj += dt; const k = this.propio ? 1 : Math.min(1, dt * 10); this.x += (this.mx - this.x) * k; this.z += (this.mz - this.z) * k; this.r += Math.atan2(Math.sin(this.mr - this.r), Math.cos(this.mr - this.r)) * Math.min(1, dt * 14);
     // al pegar acompaña con el cuerpo (paso adelante y giro de cintura); al correr se inclina
     const g = this.muerto ? 0 : Math.max(0, (this.hastaGolpe - this.reloj) / 0.52), envion = Math.sin((1 - g) * Math.PI) * (g > 0 ? 1 : 0);
     this.inclina += ((this.muerto ? 0 : this.anim === 'correr' ? (this.atras ? -0.08 : 0.13) : 0) - this.inclina) * Math.min(1, dt * 8);
-    this.nodo.position.set(this.x + this.trepa.x + Math.sin(this.r) * envion * 0.2, 0.06 + this.trepa.alto, this.z + this.trepa.z + Math.cos(this.r) * envion * 0.2); this.nodo.rotation.y = this.r + Math.sin((1 - g) * Math.PI * 2) * (g > 0 ? 0.3 : 0); this.nodo.rotation.x = this.inclina + envion * 0.14 + this.trepa.alto * 0.6;
+    const p = dondeSeVe(this.id, this.x, this.z);
+    this.nodo.position.set(p.x + this.trepa.x + Math.sin(this.r) * envion * 0.2, p.y + 0.06 + this.trepa.alto, p.z + this.trepa.z + Math.cos(this.r) * envion * 0.2); this.nodo.rotation.y = this.r + Math.sin((1 - g) * Math.PI * 2) * (g > 0 ? 0.3 : 0); this.nodo.rotation.x = this.inclina + envion * 0.14 + this.trepa.alto * 0.6;
     this.enElPiso(dt);
     // si camina para un lado mirando al otro, da los pasos para atrás
     const dx = this.x - this.antesX, dz = this.z - this.antesZ, paso = Math.hypot(dx, dz); this.antesX = this.x; this.antesZ = this.z; if (paso > 0.002) this.atras = dx * Math.sin(this.mr) + dz * Math.cos(this.mr) < -0.25 * paso;

@@ -3,6 +3,7 @@
  * vienen de `gente.json`, que arma `herramientas/armar-gente.py`. No son infinitos: si se limpia una zona queda más
  * tranquila, y se vuelve a llenar de a poco con los de al lado.
  */
+import { aTierra, lejania } from '../altura';
 import { entre } from '../azar';
 import { CALLE, DENTRO, LLEGA } from '../ciudad';
 import gente from '../gente.json';
@@ -89,13 +90,13 @@ export class Poblacion implements Sistema {
     const m = this.m, vivos = [...m.jugadores.values()].filter((j) => !j.muerto);
     if (!vivos.length) return;
     m.sistemas.vida.poblar(vivos);   // los de adentro de las casas
-    for (let i = m.zombis.length - 1; i >= 0; i--) { const z = m.zombis[i]; if (vivos.every((j) => Math.hypot(j.x - z.x, j.z - z.z) > OLVIDA)) m.sacarZombi(i); }
+    for (let i = m.zombis.length - 1; i >= 0; i--) { const z = m.zombis[i]; if (vivos.every((j) => lejania(j, z) > OLVIDA)) m.sacarZombi(i); }
     m.sistemas.autos.poblar(vivos);  // y los dueños de los autos
     // los de adentro también ocupan lugar: si entre todos se pasan, se van los de la calle que nadie está viendo
     let sobran = m.zombis.filter((z) => z.estado !== 'muerto').length - TOPE;
     for (let i = m.zombis.length - 1; i >= 0 && sobran > 0; i--) {
       const z = m.zombis[i];
-      if (!z.calle || z.blanco || z.estado === 'muerto' || vivos.some((j) => Math.hypot(j.x - z.x, j.z - z.z) < NO_SE_DIBUJA && m.ciudad.seVe(j.x, j.z, z.x, z.z))) continue;
+      if (!z.calle || z.blanco || z.estado === 'muerto' || vivos.some((j) => lejania(j, z) < NO_SE_DIBUJA && m.ciudad.seVe(j.x, j.z, z.x, z.z))) continue;
       m.sacarZombi(i);
       sobran--;
     }
@@ -105,7 +106,7 @@ export class Poblacion implements Sistema {
     if (this.llamado) lugar -= this.traer(this.llamado, Math.min(lugar, 1 + Math.floor(m.r() * 3)), vivos);
     this.llamado = null;
     for (const j of vivos) {
-      const cerca = andan.filter((z) => Math.hypot(z.x - j.x, z.z - j.z) < 70).length;
+      const cerca = andan.filter((z) => lejania(z, j) < 70).length;
       if (lugar <= 0 || cerca >= TOPE_CERCA) continue;
       const faltan: [zona: number, cuantos: number][] = [];
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -125,7 +126,7 @@ export class Poblacion implements Sistema {
     this.descanso = CADA;
     let k = -1, mas = 1;
     for (let i = -VIENEN_DE; i <= VIENEN_DE; i++) for (let j = -VIENEN_DE; j <= VIENEN_DE; j++) {
-      const q = zonaDe(a.x + i * lado, a.z + j * lado), n = q < 0 ? 0 : (this.quedan[q] * this.medio[q]) / (1 + Math.hypot(i, j) / 3);
+      const q = zonaDe(a.x + i * lado, aTierra(a.z) + j * lado), n = q < 0 ? 0 : (this.quedan[q] * this.medio[q]) / (1 + Math.hypot(i, j) / 3);
       if (n > mas) { mas = n; k = q; }
     }
     if (k < 0 || cuantos <= 0) return 0;
@@ -153,13 +154,13 @@ export class Poblacion implements Sistema {
   private sirve(x: number, z: number, vivos: Jugador[]) {
     const c = this.m.ciudad, q = c.en(x, z);
     return !!(q & LLEGA) && !(q & DENTRO) && c.entra(x, z)
-      && vivos.every((j) => { const d = Math.hypot(j.x - x, j.z - z); return d > NACE && (d > NO_SE_DIBUJA || !c.seVe(j.x, j.z, x, z)); });
+      && vivos.every((j) => { const d = lejania(j, { x, z }); return d > NACE && (d > NO_SE_DIBUJA || !c.seVe(j.x, j.z, x, z)); });
   }
   private nacer(k: number, cuantos: number, vivos: Jugador[]) {
     const { m } = this, c = m.ciudad, osc = oscuridad(m.hora);
     for (let i = 0; i < 6; i++) {
       const x = x0 + ((k % ancho) + m.r()) * lado, z = z0 + (Math.floor(k / ancho) + m.r()) * lado;
-      if (!this.sirve(x, z, vivos) || (!(c.en(x, z) & CALLE) && m.r() < 0.4) || vivos.every((j) => Math.hypot(j.x - x, j.z - z) > HASTA)) continue;
+      if (!this.sirve(x, z, vivos) || (!(c.en(x, z) & CALLE) && m.r() < 0.4) || vivos.every((j) => lejania(j, { x, z }) > HASTA)) continue;
       m.crearZombi(x, z, osc).calle = true;
       let n = 1;
       for (let t = 0; n < cuantos && t < cuantos * 4; t++) {
