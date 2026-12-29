@@ -15,6 +15,9 @@ import type { Ciudad } from '../reglas/ciudad';
 import type { Foto, Orden, Suceso } from '../reglas/mundo';
 import { VistaVoz } from './voz';
 import { VistaPoblacion } from './poblacion';
+import { VistaAgonia } from './agonia';
+import { VistaCuerpos } from './cuerpos';
+import { VistaSangre } from './sangre';
 import { VistaAutos } from './autos';
 import { VistaArmas } from './armas';
 
@@ -56,6 +59,8 @@ export interface Vista {
   tecla?(code: string, baja: boolean): boolean;
   /** Cuánto camina: 1 normal, 0 clavado en el lugar (trepando, sentado). */
   paso?(): number;
+  /** Tiene las manos ocupadas (arrastra algo, está en el piso): no pega, no empuja y no revisa. */
+  manos?(): boolean;
   /** Si lo que hay en la mano dispara: hasta dónde llega y cuánto tarda en poder tirar de nuevo. Lo demás del golpe (apuntar, avisar) es igual. */
   tiro?(): { alcance: number; pausa: number } | null;
   /** Terminó la partida: dejar todo limpio para la próxima. */
@@ -70,4 +75,7 @@ export const crearVistas = (_c: Contexto): Record<string, Vista> => ({
   voz: new VistaVoz(_c),
   poblacion: new VistaPoblacion(),
   vida: new VistaVida(_c),
+  cuerpos: new VistaCuerpos(_c),
+  sangre: new VistaSangre(_c),
+  agonia: new VistaAgonia(_c),
 });

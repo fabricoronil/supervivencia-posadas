@@ -11,6 +11,9 @@ import { Poblacion } from './poblacion';
 import { Aberturas } from './aberturas';
 import type { Jugador, Mundo, Zombi } from '../mundo';
 import { Voz } from './voz';
+import { Agonia } from './agonia';
+import { Cuerpos } from './cuerpos';
+import { SangreEnElPiso } from './sangre';
 import { Autos } from './autos';
 import { Armas } from './armas';
 import { Vida } from './vida';
@@ -44,6 +47,9 @@ export const crearSistemas = (_m: Mundo) => ({
   armas: new Armas(_m),
   vida: new Vida(_m),
   poblacion: new Poblacion(_m),
+  cuerpos: new Cuerpos(_m),
+  sangre: new SangreEnElPiso(_m),
+  agonia: new Agonia(_m),
 });
 export type Sistemas = ReturnType<typeof crearSistemas>;
 export const listaDe = (s: Sistemas) => Object.entries(s) as [string, Sistema][];

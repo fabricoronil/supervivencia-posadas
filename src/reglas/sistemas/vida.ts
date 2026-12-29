@@ -167,6 +167,7 @@ export class Vida implements Sistema {
       let sirvio = false;
       for (const h of j.salud.heridas) if (!h.limpia && !h.mordida) { h.riesgo = Math.max(0, h.riesgo - (ducha ? 8 : 5)); sirvio = true; }
       if (ducha) { j.aguante = 100; j.salud.fiebre = j.salud.infectado ? j.salud.fiebre : Math.max(0, j.salud.fiebre - 6); }
+      this.m.sistemas.sangre.lavar(j, ducha);
       this.m.sucesos.push({ s: 'sis', de: 'vida', que: 'limpio', x: j.x, z: j.z, quien: j.id });
       this.m.avisar(j, sirvio ? 'Te lavaste la sangre y las heridas: menos riesgo de infección' : ducha ? 'Una ducha: quedaste como nuevo' : 'Te lavaste la cara y las manos', 'bien');
     });
