@@ -6,6 +6,7 @@
 | `public/mapa/posadas.json`, contornos de edificios que faltaban | Microsoft Global ML Building Footprints | ODbL 1.0 |
 | `public/mapa/posadas.json`, alturas de los edificios | Google Open Buildings 2.5D Temporal (2023), procesado para el juego | CC BY 4.0: hay que nombrarlo |
 | `public/mapa/posadas.json`, árboles | High Resolution Canopy Height, Meta y World Resources Institute, procesado para el juego | CC BY 4.0: hay que nombrarlos |
+| `datos/censo-2022.json` y la población de `src/reglas/gente.json` | INDEC, Censo 2022 por radio censal, por la IDE de la Municipalidad de Posadas, procesado para el juego | El INDEC publica con licencia Creative Commons: hay que nombrarlo. La página de la IDE no aclara una licencia propia |
 | `public/modelos/gente-*.glb`, `zombi-*.glb`, `public/caras/` | Microsoft Rocketbox Avatar Library | MIT (texto abajo) |
 | Ropa de otros colores, manchas, gorras, sombreros y mochilas de los personajes | Propias, hechas al cargar (`src/dibujo/ropa.ts`) | Del juego |
 | `public/texturas/` de pasto, tierra, asfalto, hormigón, adoquín y cemento | Propias, pintadas con `herramientas/pintar-suelo.py` | Del juego |
