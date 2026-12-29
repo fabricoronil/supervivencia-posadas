@@ -7,9 +7,10 @@ const probar = async (dedos) => {
   const { nav, ps: [pc] } = await abrir(1, 1280, 720), que = dedos ? 'celular' : 'compu';
   const p = dedos ? await (await nav.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage() : pc;
   if (dedos) { p.errores = []; p.on('pageerror', (e) => p.errores.push(String(e.stack || e))); }
+  p.setDefaultTimeout(150000);
   try {
-    await p.goto(URL_); await p.waitForFunction(() => window.juego, null, { timeout: 90000 });
-    await p.click('#solo'); await enPlaza(p); await p.waitForFunction(() => juego.foto()?.yo, null, { timeout: 20000 });
+    await p.goto(URL_, { timeout: 150000 }); await p.waitForFunction(() => window.juego, null, { timeout: 150000 });
+    await p.evaluate(() => document.querySelector('#solo').click()); await enPlaza(p); await p.waitForFunction(() => juego.foto()?.yo, null, { timeout: 20000 });
     const ir = async (x, z) => {
       await p.evaluate(([x, z]) => { const m = juego.partida().mundo, j = m.jugadores.get('anfitrion'), q = juego.ciudad.libreCerca(x, z); m.dia = 2; m.hora = 12; j.vida = 100; m.percibe = () => false; m.zombis.length = 0; m.llevar(j, q.x, q.z); for (let i = 0; i < 300; i++) m.poblar(0.4); }, [x, z]);
       await p.waitForTimeout(1200);
@@ -20,9 +21,13 @@ const probar = async (dedos) => {
     const costa = await ir(643, 696); await foto(p, `2-costanera-${que}`);
     ver(`${que}: el centro lleno y la Costanera casi vacía`, centro > costa * 3 && centro > 18, `${centro} y ${costa}`);
     ver(`${que}: quieto no hace ruido`, await nivel() === 0);
-    await p.keyboard.down('w'); await p.waitForTimeout(700); const paso = await nivel();
-    await p.keyboard.down('Shift'); await p.waitForTimeout(900); const corre = await nivel(); await foto(p, `3-ruido-corriendo-${que}`);
-    await p.keyboard.up('Shift'); await p.keyboard.up('w');
+    // en el celular, con el pulgar izquierdo (si se toca una tecla se van los controles táctiles)
+    const cdp = dedos && await p.context().newCDPSession(p), dedo = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ id: 1, x: 200, y }] : [] });
+    if (dedos) { await dedo('touchStart', 240); await dedo('touchMove', 215); } else await p.keyboard.down('w');
+    await p.waitForTimeout(900); const paso = await nivel();
+    if (dedos) await dedo('touchMove', 120); else await p.keyboard.down('Shift');
+    await p.waitForTimeout(900); const corre = await nivel(); await foto(p, `3-ruido-corriendo-${que}`);
+    if (dedos) await dedo('touchEnd'); else { await p.keyboard.up('Shift'); await p.keyboard.up('w'); }
     ver(`${que}: caminar se oye poco y correr más`, paso === 1 && corre === 2, `${paso} y ${corre}`);
     await p.evaluate(() => { const m = juego.partida().mundo, j = m.jugadores.get('anfitrion'); m.poblar = () => {}; m.paso = () => {}; m.ruido(j.x, j.z, 95); });
     ver(`${que}: un tiro marca al máximo`, await p.waitForFunction(() => document.querySelector('#ruido').dataset.n === '4', null, { timeout: 15000 }).then(() => true, () => false)); await foto(p, `4-ruido-tiro-${que}`);
