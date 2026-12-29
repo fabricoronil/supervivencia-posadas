@@ -5,6 +5,7 @@
  */
 import { ALTO_PISO, CORRIDO } from './altura';
 import { crearAzar, type Azar } from './azar';
+import { azarDe, historiaEn, type Historia } from './historias';
 import { DENTRO, LLEGA, PASO, PUERTA, SOLIDO, TAPA, type Ciudad, type Edificio } from './ciudad';
 import { adentro, afuera, alBorde, amueblar, contiene, dentroDe, enTabique, enVanoDe, mide, MURO, Plano, recortar, type Caja, type Clase, type Escondite, type Interior, type Lote, type Mueble, type Puerta, type Puesto, type Uso } from './interiores';
 
@@ -95,6 +96,7 @@ function tramos(c: Ciudad, casa: Interior, p: number[], r: Azar): Tramo[] {
   const l: Tramo[] = [], { caja } = casa;
   const puertas = casa.puertas.map((k) => adentro(caja, c.puertas[k].x, c.puertas[k].z));
   const muebles = casa.muebles.map((m) => enLaCaja(caja, m));
+  const ventanas = casa.ventanas.map((k) => { const v = c.ventanas[k]; return adentro(caja, v.x - v.nx * 0.7, v.z - v.nz * 0.7); });   // tiene que quedar lugar para saltar
   const guardan = casa.escondites.map((q) => adentro(caja, q.x, q.z));
   for (const q of casa.cuartos) {
     if (['banio', 'calabozo', 'nave'].includes(q.uso)) continue;
@@ -110,6 +112,7 @@ function tramos(c: Ciudad, casa: Interior, p: number[], r: Azar): Tramo[] {
         const pie = punta(t, -1), cima = punta(t, 1);
         if (!cabe(p, t) || ![pie, cima].every(([u, v]) => dentroDe(p, u, v) && alBorde(p, u, v) > MURO + 0.5)) continue;
         if (!contiene(q, ...pie) || puertas.some(([u, v]) => Math.abs(u - t.u) < t.du + DESPEJADO && Math.abs(v - t.v) < t.dv + DESPEJADO)) continue;
+        if (ventanas.some(([u, v]) => Math.abs(u - t.u) < t.du + 0.65 && Math.abs(v - t.v) < t.dv + 0.65)) continue;
         const pisa = muebles.filter((m) => choca(t, m, 0.05) || corte(m, pie) < 0.45);
         const pierde = pisa.filter((m) => guardan.some(([u, v]) => corte(m, [u, v]) < 0.75)).length;
         if (pierde) continue;
@@ -150,7 +153,8 @@ function poner(c: Ciudad, casa: Interior, celdas: Celda[], t: Tramo): (() => voi
     const deOtro = quedan.some((m) => m.m.t !== 'planta' && m.m.t !== 'sillas' && Math.abs(q.u - m.u) < m.du && Math.abs(q.v - m.v) < m.dv);
     c.celdas[q.i] = (c.celdas[q.i] & ~(SOLIDO | LLEGA)) | (enEscalera || deOtro ? SOLIDO : 0);
   }
-  casa.muebles = quedan.map((m) => m.m);
+  const siguen = new Set(quedan.map((m) => m.m));
+  casa.muebles = muebles.map((m) => (siguen.has(m) ? m : { ...m, t: 'sacado', w: 0, f: 0 }));   // los números de los demás no cambian
   const calle = c.puertas[casa.puertas[0]];
   inundar(c, celdas, calle.x, calle.z, 0);
   const q = pisable(c, celdas, ...afuera(caja, ...pie), 0);
@@ -201,9 +205,17 @@ function repartir(clase: Clase, lotes: Lote[], cima: [number, number]): Uso[] {
   return usos;
 }
 
+/** Uno de los dormitorios que sobran puede ser otra cosa, según quién vivía ahí. */
+function cambiar(usos: Uso[], h: Historia, r: Azar) {
+  const libres = usos.flatMap((u, i) => (u === 'dormitorio' ? [i] : []));
+  if (libres.length < 2) return;
+  const van = (['infantil', 'consultorio', 'deposito', 'taller'] as Uso[]).filter((u) => u === h.cambia);
+  usos[libres[Math.floor(r() * libres.length)]] = van[0] ?? (['infantil', 'oficina', 'deposito', 'dormitorio'] as Uso[])[Math.floor(r() * 4)];
+}
+
 /** Arma el piso de arriba para esa escalera. Devuelve false si no hay manera de que se llegue a todos lados. */
 function planear(c: Ciudad, casa: Interior, id: number, p: number[], celdas: Celda[], t: Tramo, r: Azar) {
-  const { caja } = casa, base = c.ancho * c.alto, cima = punta(t, 1);
+  const { caja } = casa, base = c.ancho * c.alto, cima = punta(t, 1), h = historiaEn(casa), propio = azarDe(casa, 41);
   const cajaAlta: Caja = { ...caja, cz: caja.cz + CORRIDO };
   const todo: Lote = { u0: -caja.largo / 2, u1: caja.largo / 2, v0: -caja.ancho / 2, v1: caja.ancho / 2 };
   const [px, pz] = afuera(cajaAlta, ...cima);
@@ -216,9 +228,10 @@ function planear(c: Ciudad, casa: Interior, id: number, p: number[], celdas: Cel
     };
     plano.dividir(todo, Math.max(PIEZA, Math.min(40, (caja.largo * caja.ancho) / 9)) + intento * 5, 2.5);
     const lotes = plano.lotes, usos = repartir(casa.clase, lotes, cima);
+    if (h) cambiar(usos, h, propio);
     const vanos: [number, number][] = [cima, ...plano.tabiques.map((q): [number, number] => (q.eje ? [q.s, q.en] : [q.en, q.s]))];
     const hueco: Puesto = { t: 'hueco', u: t.u, v: t.v, du: t.du, dv: t.dv, mu: t.su, mv: t.sv, w: ANCHO, f: t.largo, e: baranda(t) };
-    let puestos = amueblar(lotes, usos, p, vanos, r, [hueco]);
+    let puestos = amueblar(lotes, usos, p, vanos, r, h, propio, [hueco]);
     for (let k = 0; k < 6; k++) {
       const traba = asentar(c, celdas, base, t, plano, puestos, vanos, lotes, px, pz);
       if (!traba) { anotar(c, casa, id, cajaAlta, p, celdas, t, plano, lotes, usos, vanos, puestos, r); return true; }
@@ -231,7 +244,7 @@ function planear(c: Ciudad, casa: Interior, id: number, p: number[], celdas: Cel
   return false;
 }
 /** De qué lado lleva la baranda: el que no da a la pared. Mirando hacia donde sube, menos de 0,5 es la derecha. */
-const baranda = (t: Tramo) => ((t.su ? -t.su * t.pared : t.sv * t.pared) > 0 ? 0.25 : 0.75);
+const baranda = (t: Tramo) => ((t.su ? -t.su * t.pared : t.sv * t.pared) > 0 ? 0.75 : 0.25);
 
 /** Pasa el piso a la grilla de arriba. Devuelve null si desde la escalera se llega a todos los cuartos, o un punto (u, v) al que no. */
 function asentar(c: Ciudad, celdas: Celda[], base: number, t: Tramo, plano: Plano, puestos: Puesto[], vanos: [number, number][], lotes: Lote[], px: number, pz: number): [number, number] | null {
@@ -262,21 +275,21 @@ function asentar(c: Ciudad, celdas: Celda[], base: number, t: Tramo, plano: Plan
 }
 
 function anotar(c: Ciudad, casa: Interior, id: number, caja: Caja, p: number[], celdas: Celda[], t: Tramo, plano: Plano, lotes: Lote[], usos: Uso[], vanos: [number, number][], puestos: Puesto[], r: Azar) {
-  const base = c.ancho * c.alto, puertas: number[] = [], escondites: Escondite[] = [];
+  const base = c.ancho * c.alto, puertas: number[] = [], escondites: Escondite[] = [], como = historiaEn(casa)?.puertas;
   plano.tabiques.forEach((q, n) => {
     const [x, z] = afuera(caja, ...vanos[n + 1]), a = q.eje ? [caja.ux, caja.uz] : [-caja.uz, caja.ux];
     const puerta: Puerta = {
       id: c.puertas.length, casa: id, x, z, ux: a[0], uz: a[1], nx: a[1], nz: -a[0], calle: false,
-      celdas: celdas.filter((k) => c.celdas[k.i + base] & PUERTA && enVanoDe(q, k.u, k.v)).map((k) => k.i + base), cerrada: r() < 0.4,
+      celdas: celdas.filter((k) => c.celdas[k.i + base] & PUERTA && enVanoDe(q, k.u, k.v)).map((k) => k.i + base), cerrada: como === 'abiertas' ? false : como === 'cerradas' || como === 'atrincherada' ? true : r() < 0.4,
     };
     c.puertas.push(puerta);
     puertas.push(puerta.id);
   });
-  for (const m of puestos) {
+  for (const [mueble, m] of puestos.entries()) {
     if (!m.guarda) continue;
     const [x, z] = afuera(caja, m.u + m.mu * (m.f / 2 + 0.5), m.v + m.mv * (m.f / 2 + 0.5)), q = c.libreCerca(x, z, 0.32);
     // arriba no hay ningún comercio del mapa: en esos muebles hay papeles
-    if (c.en(q.x, q.z) & DENTRO && Math.hypot(q.x - x, q.z - z) < 1.2) escondites.push({ tipo: m.guarda === 'comercio' ? 'cajonera' : m.guarda, ...q });
+    if (c.en(q.x, q.z) & DENTRO && !(c.en(q.x, q.z) & PUERTA) && Math.hypot(q.x - x, q.z - z) < 1.2) escondites.push({ tipo: m.guarda === 'comercio' ? 'cajonera' : m.guarda, ...q, casa: id, mueble });
   }
   const rumbo = (mu: number, mv: number) => { const [x, z] = afuera(caja, mu, mv); return Math.atan2(x - caja.cx, z - caja.cz); };
   const contorno: number[] = [];

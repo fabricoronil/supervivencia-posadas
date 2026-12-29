@@ -5,6 +5,7 @@ export const HABILIDADES = {
   fisico: { nombre: 'Estado físico', icono: 'correr', hace: 'te cansás menos y recuperás el aire antes' },
   curar: { nombre: 'Primeros auxilios', icono: 'cruz', hace: 'curás más y bajás mejor el riesgo de infección' },
   mecanica: { nombre: 'Mecánica', icono: 'herramienta', hace: 'forzar, hacer puente y arreglar autos sale mejor' },
+  punteria: { nombre: 'Puntería', icono: 'mira', hace: 'los tiros se desvían menos, y más van a la cabeza' },
   construir: { nombre: 'Construcción', icono: 'fabricar', hace: 'tapiás más rápido y aguanta más' },
 } as const;
 export type Habilidad = keyof typeof HABILIDADES;
@@ -14,8 +15,8 @@ export const POR_PUNTO = 40;
 /** Cuánta experiencia da cada cosa. */
 export const DA = { matar: 10, atropellar: 4, fabricar: 8, tapiar: 14, arreglar: 16, forzar: 8, puente: 14, curar: 4 };
 
-export interface Saber { niveles: Record<Habilidad, number>; exp: number; puntos: number }
-export const sinSaber = (): Saber => ({ niveles: { pelea: 0, fuerza: 0, fisico: 0, curar: 0, mecanica: 0, construir: 0 }, exp: 0, puntos: 0 });
+export interface Saber { niveles: Record<Habilidad, number>; exp: number; puntos: number; /** disparos que acertó: la práctica también mejora la puntería */ tiros?: number }
+export const sinSaber = (): Saber => ({ niveles: { pelea: 0, fuerza: 0, fisico: 0, curar: 0, mecanica: 0, punteria: 0, construir: 0 }, exp: 0, puntos: 0 });
 /** Suma experiencia. Devuelve cuántos puntos nuevos salieron. */
 export function aprender(s: Saber, cuanto: number) {
   s.exp += cuanto;

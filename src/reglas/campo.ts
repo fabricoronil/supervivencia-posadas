@@ -32,10 +32,11 @@ export class Campo {
     const largo = Math.hypot(bx - ax, bz - az);
     if (largo < 0.01) return;
     const ux = (bx - ax) / largo, uz = (bz - az) / largo, huecos: [number, number][] = [];
-    for (const p of this.ciudad.puertasCerca((ax + bx) / 2, (az + bz) / 2, largo / 2 + 1)) {
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2, R = largo / 2 + 1;
+    for (const p of [...this.ciudad.puertasCerca(mx, mz, R).map((q) => ({ ...q, ancho: VANO })), ...this.ciudad.ventanasCerca(mx, mz, R).filter((v) => Math.abs(v.ux * ux + v.uz * uz) > 0.9)]) {
       // qué parte de la pared cae en el paso de la puerta: en el mapa no siempre coinciden justo
       let desde = 0, hasta = largo;
-      for (const [ex, ez, medio] of [[p.ux, p.uz, VANO / 2], [p.nx, p.nz, 0.55]]) {
+      for (const [ex, ez, medio] of [[p.ux, p.uz, p.ancho / 2], [p.nx, p.nz, 0.55]]) {
         const s0 = (ax - p.x) * ex + (az - p.z) * ez, k = ux * ex + uz * ez;
         if (Math.abs(k) < 1e-6) { if (Math.abs(s0) >= medio) hasta = -1; continue; }
         const q0 = (-medio - s0) / k, q1 = (medio - s0) / k;
@@ -71,6 +72,7 @@ export class Campo {
       if (this.ciudad.estadoPuerta(p.id) !== CERRADA) continue;
       this.tapar(p.x - p.ux * h - x, p.z - p.uz * h - z, p.x + p.ux * h - x, p.z + p.uz * h - z);
     }
+    for (const v of this.ciudad.ventanasCerca(x, z, ALCANCE)) if (this.ciudad.ventanaTapada(v.id)) { const a = v.ancho / 2; this.tapar(v.x - v.ux * a - x, v.z - v.uz * a - z, v.x + v.ux * a - x, v.z + v.uz * a - z); }
   }
   private tapar(ax: number, az: number, bx: number, bz: number) {
     const ex = bx - ax, ez = bz - az, cruz = ax * ez - az * ex;

@@ -26,7 +26,7 @@ const cerrado = (p) => p.evaluate(() => {
   const libre = (a) => { for (let d = 3.5; d < 45; d += 0.5) for (const k of [-1, 0, 1]) if (ciudad.solido(a.x + Math.sin(a.r) * d + Math.cos(a.r) * k, a.z + Math.cos(a.r) * d - Math.sin(a.r) * k)) return d; return 45; };
   const a = ciudad.autos.map((a) => ({ a, d: libre(a) })).sort((p, q) => q.d - p.d)[0].a, q = [-1, 1].map((l) => ({ x: a.x + Math.cos(a.r) * 1.7 * l, z: a.z - Math.sin(a.r) * 1.7 * l })).find((q) => ciudad.entra(q.x, q.z)) ?? ciudad.libreCerca(a.x, a.z);
   j.x = yo.x = q.x; j.z = yo.z = q.z; j.vida = 100;
-  Object.assign(m.auto(a.id), { cerrado: true, puente: false, motor: 90, ruedas: [0, 0, 0, 0], nafta: 60, vidrioRoto: false });
+  Object.assign(m.auto(a.id), { cerrado: true, puente: false, contacto: false, bateria: 1, motor: 90, ruedas: [0, 0, 0, 0], nafta: 60, vidrioRoto: false });
   return a.id;
 });
 /** Nada de un panel queda afuera de la pantalla ni es chico para el dedo. */

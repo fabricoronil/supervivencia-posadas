@@ -1,4 +1,5 @@
 import '@babylonjs/core/Engines/Extensions/engine.rawTexture';
+import { ANTEPECHO, DINTEL } from '../reglas/aberturas';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -26,8 +27,10 @@ export const corte = { jugador: new Vector3(), camara: new Vector3(0, 10, 0), ra
  * quedan enteras. "id" es su número en las alturas y "abierto" va de 0 a 1. "vanos" son las puertas de calle más
  * cercanas (x, z y rumbo de la pared): ahí el frente tiene un agujero de verdad.
  */
+/** Las ventanas más cercanas también son agujeros: el largo del rumbo es la mitad de su ancho. */
+export const VENTANAS = 8;
 export const VANOS = 6, BAJA = 1, ALTA = 2.6;
-export const casa = { cx: 0, cz: 0, ux: 1, uz: 0, largo: 0, ancho: 0, id: 0, abierto: 0, vanos: Array.from({ length: VANOS }, () => [1e6, 1e6, 1, 0]) };
+export const casa = { cx: 0, cz: 0, ux: 1, uz: 0, largo: 0, ancho: 0, id: 0, abierto: 0, vanos: Array.from({ length: VANOS }, () => [1e6, 1e6, 1, 0]), ventanas: Array.from({ length: VENTANAS }, () => [1e6, 1e6, 1, 0]) };
 
 const LADO = 128;
 class Alturas {
@@ -89,7 +92,7 @@ export class CorteDeVista extends MaterialPluginBase {
   getSamplers(s: string[]) { if (this.modo === 'edificio') s.push('corteAlturas'); }
   getUniforms() {
     const n = ['corteJugador', 'corteCamara'];
-    if (this.modo === 'edificio') n.push('corteCasa', 'corteMedidas', ...casa.vanos.map((_, i) => `corteVano${i}`));
+    if (this.modo === 'edificio') n.push('corteCasa', 'corteMedidas', ...casa.vanos.map((_, i) => `corteVano${i}`), ...casa.ventanas.map((_, i) => `corteVentana${i}`));
     const u = n.map((q) => `uniform vec4 ${q};`).join(' ');
     return { ubo: n.map((name) => ({ name, size: 4, type: 'vec4' })), vertex: u, fragment: u };
   }
@@ -101,6 +104,7 @@ export class CorteDeVista extends MaterialPluginBase {
     u.updateFloat4('corteCasa', casa.cx, casa.cz, casa.ux, casa.uz);
     u.updateFloat4('corteMedidas', casa.largo / 2, casa.ancho / 2, casa.id, casa.abierto);
     casa.vanos.forEach((v, i) => u.updateFloat4(`corteVano${i}`, v[0], v[1], v[2], v[3]));
+    casa.ventanas.forEach((v, i) => u.updateFloat4(`corteVentana${i}`, v[0], v[1], v[2], v[3]));
   }
   getCustomCode(tipo: string): { [k: string]: string } | null {
     if (tipo === 'vertex') return {
@@ -134,6 +138,7 @@ export class CorteDeVista extends MaterialPluginBase {
       #ifdef CORTEEDIFICIO
         varying vec3 vCorte; varying float vMia; varying float vEntero;
         bool enVano(vec4 v) { vec2 d = vPositionW.xz - v.xy; return abs(dot(d, v.zw)) < 0.63 && abs(dot(d, vec2(-v.w, v.z))) < 0.6; }
+        bool enVentana(vec4 v) { vec2 d = vPositionW.xz - v.xy; float m = dot(v.zw, v.zw); return abs(dot(d, v.zw)) < m && abs(dot(d, vec2(-v.w, v.z))) < 0.6 * sqrt(m); }
       #endif
       #ifdef CORTEARBOL
         varying float vTapa;
@@ -143,11 +148,16 @@ export class CorteDeVista extends MaterialPluginBase {
         #ifdef CORTEEDIFICIO
           if (vEntero < 0.99 && vCorte.y > 0.75 && vCorte.y < 1.2 && grano >= vEntero) discard;   // el techo se deshace mientras baja
           if (vPositionW.y < 2.1 && (vCorte.y < 0.45 || vCorte.y < 0.55 && vPositionW.y > 0.2) && (${casa.vanos.map((_, i) => `enVano(corteVano${i})`).join(' || ')})) discard;
+          if (vPositionW.y > ${ANTEPECHO.toFixed(2)} && vPositionW.y < ${DINTEL.toFixed(2)} && vCorte.y < 0.45 && (${casa.ventanas.map((_, i) => `enVentana(corteVentana${i})`).join(' || ')})) discard;
           if (vMia > grano) {
             if (vCorte.y > 0.5) discard;   // el techo
             vec2 q = vPositionW.xz - corteCasa.xy, w = vec2(-corteCasa.w, corteCasa.z); float qa = dot(q, corteCasa.zw), qb = dot(q, w);
             vec2 lado = corteMedidas.x - abs(qa) < corteMedidas.y - abs(qb) ? corteCasa.zw * sign(qa) : w * sign(qb);
             if (vPositionW.y > (dot(lado, normalize(corteCamara.xz - corteJugador.xz)) > 0.1 ? ${BAJA.toFixed(2)} : ${ALTA.toFixed(2)}) + corteCamara.w) discard;
+          } else if (vCorte.y > 0.5 && corteMedidas.w > grano) {
+            // el alero de un vecino que se mete en la casa: tapado por la pared no se notaba
+            vec2 q = vPositionW.xz - corteCasa.xy;
+            if (abs(dot(q, corteCasa.zw)) < corteMedidas.x && abs(dot(q, vec2(-corteCasa.w, corteCasa.z))) < corteMedidas.y) discard;
           }
           if (vCorte.x > 0.001 && (vCorte.y > 1.7 || (vCorte.y < 0.5 || vCorte.y > 1.2) && vCorte.z > 0.0)) discard;
         #endif

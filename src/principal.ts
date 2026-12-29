@@ -26,6 +26,7 @@ import { $, Hud, TECLAS } from './pantallas/hud';
 import { Golpes } from './pantallas/golpes';
 import { ordenRapida } from './pantallas/rapido';
 import { Manejo } from './pantallas/manejo';
+import type { VistaAutos } from './vistas/autos';
 import { Sonido } from './pantallas/sonido';
 import { peligro } from './pantallas/musica';
 import { Entrada } from './pantallas/entrada';
@@ -48,6 +49,7 @@ import { enVision } from './reglas/vision';
 import { Acciones, type Accion } from './pantallas/acciones';
 import { crearVistas, type Contexto } from './vistas';
 import './pantallas/tablet.css';   // último: ajusta lo de los demás
+import type { FotoVida } from './reglas/sistemas/vida';
 
 for (const c of document.querySelectorAll('.teclas')) for (const [t, q] of TECLAS) { const b = document.createElement('b'), s = document.createElement('span'); b.textContent = t; s.textContent = q; c.append(b, s); }
 const avisoMenu = (t: string) => { $('menu-aviso').textContent = t; };
@@ -124,7 +126,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     vol: (x, z) => vol(x, z),
     lado: (x, z) => lado(x, z),
   };
-  const vistas = crearVistas(contexto), listaVistas = Object.values(vistas);
+  const vistas = crearVistas(contexto), listaVistas = Object.values(vistas), vistaAutos = vistas.autos as VistaAutos;
   const golpes = new Golpes(); let golpePedido = 0, todoDe = -1;   // golpePedido: hasta cuándo vale un clic hecho justo antes de poder pegar
   const etiquetas = new Map<string, HTMLDivElement>(); const pausado = () => !$('pausa').hidden;
 
@@ -188,7 +190,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
     if (e.code === 'KeyV') { if (manejo.id < 0) taller.siEstaCerrado(foto!); manejo.subirOBajar(); }
     if (e.code === 'KeyG') taller.alternar();
     if (e.code === 'KeyQ') escena.giroMeta -= Math.PI / 4; if (e.code === 'KeyC') escena.giroMeta += Math.PI / 4;
-    if (e.code === 'KeyE') { const ab = foto?.yo?.abierto; if (ab) { partida.orden(todoDe === ab.id ? { o: 'cerrar' } : { o: 'tomarTodo', id: ab.id }); todoDe = ab.id; sonido.revisar(); } else if (!foto?.yo?.saqueo) { acciones.principal?.hacer(); acciones.cerrar(); } }
+    if (e.code === 'KeyE') { const ab = foto?.yo?.abierto; if (ab) { partida.orden(todoDe === ab.id && !foto?.yo?.saqueo ? { o: 'cerrar' } : { o: 'tomarTodo', id: ab.id }); todoDe = ab.id; sonido.revisar(); } else if (!foto?.yo?.saqueo) { acciones.principal?.hacer(); acciones.cerrar(); } }
   });
   addEventListener('keyup', (e) => { teclas.delete(e.code); for (const v of listaVistas) v.tecla?.(e.code, false); }); addEventListener('blur', () => { for (const c of teclas) for (const v of listaVistas) v.tecla?.(c, false); teclas.clear(); raton.abajo = false; });
   const L = $('lienzo'), camara = new Camara(L, (dx, dy) => { if (partida) escena.girar(dx, dy); }, acercar); L.tabIndex = 0; addEventListener('pointermove', (e) => { if (e.target !== L || camara.girando) return; raton.x = e.clientX; raton.y = e.clientY; raton.movido = true; }); L.addEventListener('pointerdown', (e) => { if (e.button === 0) { raton.abajo = true; golpePedido = t + 0.35; } }); addEventListener('pointerup', () => { raton.abajo = false; });
@@ -265,29 +267,30 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
           const l = Math.hypot(ad, la), dx = (Math.sin(g) * ad + Math.cos(g) * la) / l, dz = (Math.cos(g) * ad - Math.sin(g) * la) / l, corre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || tactil.corre) && foto.yo!.aguante > 3, golpea = t < golpeHasta, v = (corre ? VEL_CORRER : VEL_CAMINAR) * (golpea ? 0.35 : 1) * camina;
           ciudad.mover(yo, dx * v * dt, dz * v * dt); if (!golpea) yo.r = Math.atan2(dx, dz); anim = corre ? 'correr' : 'caminar'; if ((pisada -= dt) < 0) { pisada = corre ? 0.31 : 0.52; sonido.pisada(corre, adentro ? 'madera' : ciudad.en(yo.x, yo.z) & VERDE && !(ciudad.en(yo.x, yo.z) & CALLE) ? 'tierra' : 'duro'); if (foto.yo!.sangra) sangre.mancha(yo.x, yo.z, 0.12 + Math.random() * 0.12); }
         }
-        if ((raton.abajo || golpePedido > t || teclas.has('Space') || tactil.golpea) && t > golpeHasta + 0.12 && (!foto.yo!.saqueo || tactil.golpea)) { const conRaton = raton.abajo || golpePedido > t; golpePedido = 0; if (tactil.golpea) yo.r = tactil.golpear(yo, escena.giro, [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled())) ?? yo.r; else if (conRaton) yo.r = apuntar(); golpeHasta = t + 0.6; partida.orden({ o: 'golpe', r: yo.r }); if (foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
+        if ((raton.abajo || golpePedido > t || teclas.has('Space') || tactil.golpea) && t > golpeHasta + 0.12 && (!foto.yo!.saqueo || tactil.golpea)) { const conRaton = raton.abajo || golpePedido > t, tiro = listaVistas.map((v) => v.tiro?.()).find(Boolean); golpePedido = 0; if (tactil.golpea) yo.r = tactil.golpear(yo, escena.giro, [...horda.vivos.values()].filter((z) => !z.muerto && z.malla.isEnabled()), tiro?.alcance) ?? yo.r; else if (conRaton) yo.r = apuntar(); golpeHasta = t + (tiro?.pausa ?? 0.6); partida.orden({ o: 'golpe', r: yo.r }); if (!tiro && foto.yo!.aguante > 9) { p.golpe(); sonido.swing(); } }
         // se mira hacia donde está el mouse (así se puede vigilar la espalda); corriendo, hacia donde se corre
         if (tactil.activo) { if (tactil.mira !== null && anim !== 'correr' && t > golpeHasta) yo.r = escena.giro + tactil.mira; }
         else if (raton.movido && anim !== 'correr' && t > golpeHasta) yo.r = apuntar();
       }
       yo.anim = anim; partida.mover(yo.x, yo.z, yo.r, anim, yo.luz);
-      if (p) { p.x = p.mx = yo.x; p.z = p.mz = yo.z; p.mr = yo.r; p.anim = foto.yo?.saqueo || foto.yo?.tarea ? 'saquear' : manejo.id >= 0 ? 'quieto' : anim; p.nodo.setEnabled(manejo.id < 0); }
+      if (p) { p.x = p.mx = yo.x; p.z = p.mz = yo.z; p.mr = yo.r; p.anim = foto.yo?.saqueo || foto.yo?.tarea ? 'saquear' : manejo.id >= 0 ? 'quieto' : anim; p.nodo.setEnabled(manejo.id < 0 && vistaAutos.va < 0); }
+      manejo.va = vistaAutos.va; manejo.pasajeros = vistaAutos.pasajeros; vistaAutos.cerca = manejo.cerca;
       manejo.mirar(yo, foto, jugando(), vol);
       // lo saqueable más cerca
-      cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando() && manejo.id < 0) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: b.c ? 'cuerpo' : 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
+      cercano = null; let dm = 2.2; const vacios = foto.vacios; if (jugando() && manejo.id < 0 && manejo.va < 0) { for (const b of foto.bolsos) { const d = Math.hypot(b.x - yo.x, b.z - yo.z); if (d < dm) { dm = d; cercano = { id: b.id, tipo: b.c ? 'cuerpo' : 'bolso' }; } } for (const s of ciudad.saqueables) { const d = Math.hypot(s.x - yo.x, s.z - yo.z); if (d < dm && !vacios.includes(s.id)) { dm = d; cercano = s; } } }
       // lo que está del otro lado de una pared no se alcanza; si la puerta está más cerca que lo demás, la tecla es para la puerta
-      if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.seVe(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
-      puerta = jugando() && manejo.id < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
-      const puedo = jugando() && manejo.id < 0 && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
+      if (cercano) { const q = foto.bolsos.find((b) => b.id === cercano!.id) ?? ciudad.saqueables[cercano.id]; if (!ciudad.alcanza(yo.x, yo.z, q.x, q.z)) { cercano = null; dm = 2.2; } }
+      puerta = jugando() && manejo.id < 0 && manejo.va < 0 && !foto.yo?.saqueo ? ciudad.puertaAMano(yo.x, yo.z, 1.9) : null;
+      const enAuto = manejo.id >= 0 || manejo.va >= 0, puedo = jugando() && !foto.yo?.saqueo && !foto.yo?.abierto, hay: Accion[] = [];
       if (puedo && puerta) {
         const { id, x, z } = puerta, cerrada = ciudad.estadoPuerta(id) === CERRADA, tapiada = foto.tapias.some(([k]) => k === id);
         hay.push({ id: `puerta ${id}`, texto: tapiada ? 'Sacar las tablas' : `${cerrada ? 'Abrir' : 'Cerrar'} la puerta`, icono: 'puerta', d: Math.hypot(x - yo.x, z - yo.z), hacer: () => partida?.orden({ o: 'puerta', id }) });
       }
       if (puedo && cercano) {
         const { id, tipo } = cercano;
-        hay.push({ id: `revisar ${id}`, texto: `Revisar: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
+        hay.push({ id: `revisar ${id}`, texto: `${(foto.extra.vida as FotoVida | undefined)?.q.includes(id) ? 'Seguir revisando' : 'Revisar'}: ${BOTIN[tipo].nombre}`, icono: 'mano', d: dm, hacer: () => { todoDe = -1; partida?.orden({ o: 'saquear', id }); sonido.revisar(); } });
       }
-      if (puedo) for (const v of listaVistas) hay.push(...(v.acciones?.() ?? []));
+      if (puedo) for (const v of enAuto ? [vistaAutos] : listaVistas) hay.push(...(v.acciones?.() ?? []));
       acciones.actualizar(hay, !puedo);
       const a = $('accion'), sq = foto.yo?.saqueo, principal = acciones.principal;
       a.hidden = !!foto.yo?.abierto || !(sq || principal);
@@ -300,14 +303,14 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
           a.replaceChildren(b, sq ? document.createElement('u') : `  ${dice}`);
         }
         const u = a.querySelector('u');
-        if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / 1.6) * 100}%`;
+        if (u && sq) u.style.width = `${Math.max(0, 1 - sq.falta / (sq.total ?? 1.6)) * 100}%`;
       }
       // no se ven los zombis que quedan detrás de un edificio ni a la espalda (los caídos sí: no se mueven)
       const caido = !!gente.vivos.get(partida.yo)?.muerto, ciego = (x: number, z: number) => !caido && !enVision(yo.x, yo.z, vision.mira, x, z);
       campo.mirar(yo.x, yo.z); ponerCampo(campo.rayos);
       const ojo = dondeSeVe(partida.yo, yo.x, yo.z), nivel = enDibujo(yo.x, yo.z); vision.x = nivel.x; vision.z = nivel.z; vision.piso = nivel.y; vision.mira += Math.atan2(Math.sin(yo.r - vision.mira), Math.cos(yo.r - vision.mira)) * Math.min(1, dt * 14); vision.activa = caido ? 0 : entrada.vision; vision.linterna = yo.luz ? 1 : 0; vision.adentro = adentro ? 1 : 0;
       conteo++; for (const z of horda.vivos.values()) { z.visto = Math.hypot(z.x - yo.x, z.z - yo.z) < 62 && campo.ve(z.x, z.z); z.malla.setEnabled(z.visto && (z.muerto || !ciego(z.x, z.z))); }
-      for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && (ciego(q.x, q.z) || (!caido && !campo.ve(q.x, q.z))); q.nodo.setEnabled(!oculto && !foto.jugadores.some((j) => j.id === id && j.auto >= 0)); etiquetas.get(id)?.classList.toggle('atras', oculto); }
+      for (const [id, q] of gente.vivos) { if (id === partida.yo) continue; const oculto = !q.muerto && (ciego(q.x, q.z) || (!caido && !campo.ve(q.x, q.z))); q.nodo.setEnabled(!oculto && !foto.jugadores.some((j) => j.id === id && j.auto >= 0) && !vistaAutos.pasajeros.has(id)); etiquetas.get(id)?.classList.toggle('atras', oculto); }
       sonido.caido = caido; sonido.riesgo = peligro(foto.zombis, yo.x, yo.z);
       if (!entro) {
         entro = true;
@@ -321,7 +324,7 @@ listo.then(({ autos, estatua, ciudad, escena, horda, gente, ciudad3d, sangre, lu
       const boton = $('linterna'), dice = yo.luz ? 'Linterna prendida' : 'Linterna apagada'; if (boton.ariaLabel !== dice) { boton.ariaLabel = boton.title = dice; boton.classList.toggle('prendida', yo.luz); }
       if (conteo % 4 === 0) hud.actualizar(foto, partida.yo, yo.x, aTierra(yo.z), escena.giro, yo.r);
       for (const v of listaVistas) v.cuadro?.(dt);
-      manejo.tablero(foto); taller.actualizar(foto, manejo.id >= 0 ? manejo.id : manejo.cerca, manejo.id >= 0); nombres();
+      manejo.tablero(foto); taller.actualizar(foto, manejo.id >= 0 ? manejo.id : manejo.cerca, manejo.id >= 0, yo); nombres();
     } else if (!partida) { vision.activa = 0; ciudad3d.interiores.animar(dt, null); const a = 0.5 + t * 0.03; escena.giro = escena.giroMeta = a; sonido.cielo(escena.ponerHora(18.7, 0), null, dt); lluvia.poner(null, dt); escena.distancia = escena.distanciaMeta = 46; escena.seguir(estatua.x - Math.cos(a) * 10, estatua.z + Math.sin(a) * 10, dt, 8); }
     autos.animar(dt); gente.animar(dt); horda.animar(dt); sangre.animar(dt); ciudad3d.animar(t); escena.escena.render(); if (partida) escena.cuidarFluidez(dt);
   };

@@ -37,6 +37,8 @@ interface JugadorGuardado {
 interface AutoGuardado {
   id: number; x: number; z: number; r: number; nafta: number;
   motor: number; chapa: number; ruedas: number[]; cerrado: boolean; vidrioRoto: boolean; puente: boolean;
+  /** Desde la versión 10: lo guardado antes no los tiene. */
+  bateria?: number; contacto?: boolean; guantera?: boolean;
 }
 export interface Guardado {
   version: number;
@@ -97,7 +99,7 @@ export function guardar(m: Mundo, id: string): Guardado | null {
     puertas: m.ciudad.puertasMovidas(),
     tapias: [...m.tapias],
     aguantan: [...m.aguantan],
-    autos: [...m.autos.values()].map(({ id: auto, x, z, r, nafta, motor, chapa, ruedas, cerrado, vidrioRoto, puente }) => ({ id: auto, x, z, r, nafta, motor, chapa, ruedas, cerrado, vidrioRoto, puente })),
+    autos: [...m.autos.values()].map(({ id: auto, x, z, r, nafta, motor, chapa, ruedas, cerrado, vidrioRoto, puente, bateria, contacto, guantera }) => ({ id: auto, x, z, r, nafta, motor, chapa, ruedas, cerrado, vidrioRoto, puente, bateria, contacto, guantera })),
   };
   g.extra = Object.fromEntries(m.listaSistemas.filter(([, s]) => s.guardar).map(([n, s]) => [n, s.guardar!()]));
   return JSON.parse(JSON.stringify(g)) as Guardado;   // copia: el mundo sigue andando
@@ -113,10 +115,10 @@ function cosasSanas(l: unknown): Cosa[] {
   const sanas: Cosa[] = [];
   for (const c of l) {
     if (!c || !esObjeto(c.o) || !entero(c.n) || c.n < 1) continue;
-    const golpes = objeto(c.o).arma?.golpes;
+    const golpes = objeto(c.o).arma?.golpes, caben = objeto(c.o).fuego?.caben ?? objeto(c.o).cargador, balas = caben ? { b: entero(c.b) ? Math.min(c.b, caben) : 0 } : {};
     if (objeto(c.o).ropa) sanas.push({ o: c.o, n: 1, uso: barra(c.uso, 100), ...(entero(c.c) ? { c: c.c } : {}) });
-    else if (golpes === undefined) sanas.push({ o: c.o, n: c.n, ...(entero(c.de) ? { de: c.de } : {}) });
-    else sanas.push({ o: c.o, n: 1, uso: entero(c.uso) && c.uso > 0 ? Math.min(c.uso, golpes) : golpes });
+    else if (golpes === undefined) sanas.push({ o: c.o, n: caben ? 1 : c.n, ...(entero(c.de) ? { de: c.de } : {}), ...(entero(c.de) && entero(c.c) ? { c: c.c } : {}), ...balas });
+    else sanas.push({ o: c.o, n: 1, uso: entero(c.uso) && c.uso > 0 ? Math.min(c.uso, golpes) : golpes, ...balas });
   }
   return sanas;
 }
@@ -138,6 +140,7 @@ function saberSano(v?: Saber): Saber {
   if (!v || typeof v !== 'object') return s;
   if (numero(v.exp)) s.exp = Math.max(0, v.exp);
   if (entero(v.puntos)) s.puntos = v.puntos;
+  if (entero(v.tiros)) s.tiros = v.tiros;
   for (const h of Object.keys(s.niveles) as (keyof Saber['niveles'])[]) { const n = v.niveles?.[h]; if (entero(n)) s.niveles[h] = Math.min(5, n); }
   return s;
 }
@@ -152,7 +155,7 @@ function ropaSana(v?: Puesto): Puesto {
 /** Las puertas abiertas, rotas o tapiadas y los autos usados quedan como estaban. */
 function restaurarCiudad(m: Mundo, g: Guardado) {
   const { puertas, autos } = m.ciudad;
-  if (!esLista(g.cuantas) || g.cuantas[0] !== puertas.length || g.cuantas[1] !== autos.length) return;
+  if (!esLista(g.cuantas) || (g.cuantas[0] !== puertas.length && g.cuantas[0] !== m.ciudad.deAbajo.puertas) || g.cuantas[1] !== autos.length) return;
   const pares = (l: unknown) => (esLista(l) ? (l as unknown[]).filter((q): q is [number, number] => esLista(q) && entero(q[0]) && q[0] < puertas.length && numero(q[1])) : []);
   for (const [id, e] of pares(g.puertas)) if ([ABIERTA, CERRADA, ROTA].includes(e)) m.ciudad.ponerPuerta(id, e);
   for (const [id, capas] of pares(g.tapias)) if (entero(capas) && capas > 0) m.tapias.set(id, capas);
@@ -164,6 +167,7 @@ function restaurarCiudad(m: Mundo, g: Guardado) {
       x: q.x, z: q.z, r: q.r, antes: { x: q.x, z: q.z }, nafta: barra(q.nafta, a.nafta), motor: barra(q.motor, antes.motor), chapa: barra(q.chapa, 0),
       ruedas: esLista(q.ruedas) && q.ruedas.length === 4 && q.ruedas.every((k) => k === 0 || k === 1 || k === 2) ? [...q.ruedas] : antes.ruedas,
       cerrado: q.cerrado === true, vidrioRoto: q.vidrioRoto === true, puente: q.puente === true,
+      bateria: [0, 1, 2, 3].includes(q.bateria!) ? q.bateria : antes.bateria, contacto: typeof q.contacto === 'boolean' ? q.contacto : antes.contacto, guantera: q.guantera === true,
     });
     m.ciudad.dejarAuto(q.id, q.x, q.z, q.r);
   }
@@ -225,7 +229,7 @@ export function restaurar(m: Mundo, id: string, g: Guardado): boolean {
     m.sueltos.set(sig, { id: sig, x: b.x, z: b.z, cosas });
     sig++;
   }
-  if (g.saqueables === m.ciudad.saqueables.length) {
+  if (g.saqueables === m.ciudad.saqueables.length || g.saqueables === m.ciudad.deAbajo.saqueables) {
     for (const r of g.revisados) {
       if (esLista(r) && entero(r[0]) && r[0] < g.saqueables) m.contenidos.set(r[0], cosasSanas(r[1]));
     }

@@ -66,11 +66,11 @@ export class Pisos implements Sistema {
     }
   }
 
-  /** Lo que se oye en el otro piso. Lo llama `Mundo.ruido` antes de avisarles a los que están en el mismo. */
-  eco(x: number, z: number, radio: number) {
+  /** Lo que se oye en el otro piso. */
+  ruido(x: number, z: number, radio: number) {
     if (this.repite) return;
-    const { ciudad, zombis } = this.m, arriba = esArriba(z), llega = radio * ENTRE_PISOS;
-    if (!arriba && !zombis.some((q) => esArriba(q.z))) return;
+    const { ciudad, zombis, jugadores } = this.m, arriba = esArriba(z), llega = radio * ENTRE_PISOS;
+    if (!arriba && !zombis.some((q) => esArriba(q.z)) && ![...jugadores.values()].some((j) => esArriba(j.z))) return;
     this.repite = true;
     const otro = arriba ? aTierra(z) : z + CORRIDO;
     this.m.ruido(x, otro, llega);

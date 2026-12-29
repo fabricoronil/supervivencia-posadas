@@ -43,7 +43,7 @@ try {
     await poner({ e: casas[0], arriba: 1, giro: 0.8, dist: 24 }); await espera(900); await foto('arriba-de-lejos');
     await poner({ e: casas[0], arriba: 1, giro: 0.8, dist: 7.5 }); await espera(900); await foto('arriba-de-cerca');
     await poner({ e: casas[0], arriba: 1, giro: 0.8, dist: 12, hora: 23, luz: 1 }); await espera(1200); await foto('arriba-de-noche-con-linterna');
-    for (const [k, e] of casas.slice(1).entries()) { await poner({ e, giro: 0.8, dist: 13, hora: 12 }); await espera(2500); await foto(`casa-${k + 2}-abajo`); await poner({ e, arriba: 1, giro: 0.8, dist: 13 }); await espera(1500); await foto(`casa-${k + 2}-arriba`); }
+    for (const [k, e] of casas.slice(1).entries()) { await poner({ e, giro: 0.8, dist: 13, hora: 12 }); await espera(4000); await foto(`casa-${k + 2}-abajo`); await poner({ e, arriba: 1, giro: 0.8, dist: 13 }); await espera(1500); await foto(`casa-${k + 2}-arriba`); }
   }
   // un zombi que sube atrás
   await poner({ e: casas[0], arriba: 1, giro: 0.8, dist: 12, hora: 14 });
@@ -51,6 +51,17 @@ try {
   await espera(2700); const zy = await p.evaluate(() => juego.horda.vivos.get(cual)?.malla.position.y); ver('el zombi viene subiendo', zy > 0.4 && zy < 3.45, String(zy)); await foto('zombi-en-la-escalera');
   await espera(2600); ver('el zombi llegó arriba', await p.evaluate(() => juego.horda.vivos.get(cual).malla.position.y > 3.4)); await foto('zombi-arriba');
   await p.evaluate(() => { const m = juego.partida().mundo, z = m.zombis.find((q) => q.id === cual), j = m.jugadores.get('anfitrion'); z.vida = 0; m.morir(z, j); }); await espera(2500); await foto('muerto-arriba');
+  // de noche, con la luz de la pieza, y la ventana iluminada vista desde la calle
+  await poner({ e: casas[1], arriba: 1, giro: 0.8, dist: 12, hora: 23 });
+  await p.evaluate((k) => { const m = juego.partida().mundo, c = juego.ciudad.casa(juego.ciudad.escaleras[k].arriba); m.sistemas.vida.cortan = 1e6; m.sistemas.vida.luces.set(c.id, 2 ** c.cuartos.length - 1); }, casas[1]);
+  await espera(1500); await foto('arriba-con-luz');
+  ver('arriba se ofrecen las cosas de la casa', await p.evaluate(() => { const c = juego.ciudad.interiorEn(juego.yo.x, juego.yo.z); return juego.ciudad3d ? true : c.muebles.length > 1; }));
+  const calle = (k, hora) => p.evaluate(([k, hora]) => { const m = juego.partida().mundo, c = juego.ciudad, q = c.puertas[c.casa(c.escaleras[k].abajo).puertas[0]], j = m.jugadores.get('anfitrion'), l = c.libreCerca(q.x + q.nx * 7, q.z + q.nz * 7); m.hora = hora; m.llevar(j, l.x, l.z); juego.escena.giro = juego.escena.giroMeta = Math.atan2(-q.nx, -q.nz) + 0.5; juego.escena.distancia = juego.escena.distanciaMeta = 24; }, [k, hora]);
+  await calle(casas[1], 23); await espera(2500); await foto('luz-de-arriba-desde-la-calle');
+  // un tiro arriba
+  await poner({ e: casas[0], arriba: 1, giro: 2.4, dist: 11, hora: 14 });
+  await p.evaluate(() => { const j = juego.partida().mundo.jugadores.get('anfitrion'); j.mochila = [{ o: 'pistola', n: 1, b: 9, uso: 1 }]; j.arma = 0; });
+  await espera(900); await p.evaluate(() => { const m = juego.partida().mundo; m.orden('anfitrion', { o: 'golpe', r: juego.yo.r }); }); await espera(90); await foto('tiro-arriba');
   // desde la calle
   await p.evaluate((k) => { const m = juego.partida().mundo, c = juego.ciudad, q = c.puertas[c.casa(c.escaleras[k].abajo).puertas[0]], j = m.jugadores.get('anfitrion'), l = c.libreCerca(q.x + q.nx * 5, q.z + q.nz * 5); m.llevar(j, l.x, l.z); juego.escena.giro = juego.escena.giroMeta = Math.atan2(-q.nx, -q.nz) + 0.5; juego.escena.distancia = juego.escena.distanciaMeta = 20; c.ponerPuerta(q.id, 1); }, casas[0]);
   await espera(1800); await foto('desde-la-calle');

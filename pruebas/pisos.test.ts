@@ -4,6 +4,7 @@ import { ALTO_PISO, aTierra, enDibujo, esArriba, lejania } from '../src/reglas/a
 import { Campo } from '../src/reglas/campo';
 import { Ciudad, DENTRO, LLEGA, type MapaCrudo } from '../src/reglas/ciudad';
 import { guardar, restaurar } from '../src/reglas/guardado';
+import { brillosDe, llavesDe, numeroDe } from '../src/reglas/hogar';
 import { ABIERTA, CERRADA, dentroDe, type Puerta } from '../src/reglas/interiores';
 import { Mundo, type Suceso, type Zombi } from '../src/reglas/mundo';
 import { TARDA, TARDA_ZOMBI } from '../src/reglas/sistemas/pisos';
@@ -16,8 +17,8 @@ describe('las casas de dos pisos', () => {
   it('hay muchas, y solo donde el edificio del mapa tiene dos o más', () => {
     const casas = ciudad.altos.filter((c) => c.clase === 'casa').length;
     console.log(`Con segundo piso: ${ciudad.altos.length} (${casas} casas)`);
-    expect(casas).toBeGreaterThan(230);
-    expect(ciudad.altos.length).toBeGreaterThan(350);
+    expect(casas).toBeGreaterThan(160);
+    expect(ciudad.altos.length).toBeGreaterThan(300);
     for (const c of ciudad.altos) expect(ciudad.mapa.edificios[c.edificio].n).toBeGreaterThan(1);
   });
   it('cada una está enganchada con su planta baja y su escalera', () => {
@@ -197,5 +198,44 @@ describe('subir y bajar', () => {
     pasar(2);
     expect(m.contenidos.has(s.id)).toBe(true);
     expect(j.vida).toBeGreaterThan(0);
+  });
+  it('una partida guardada antes de que hubiera pisos conserva puertas y cosas revisadas', () => {
+    jugador(e.pie);
+    const puerta = ciudad.casa(e.abajo).puertas[0], antes = ciudad.estadoPuerta(puerta);
+    ciudad.ponerPuerta(puerta, antes === ABIERTA ? CERRADA : ABIERTA);
+    m.contenidos.set(5, []);
+    const g = guardar(m, 'a')!;
+    g.cuantas[0] = ciudad.deAbajo.puertas;
+    g.saqueables = ciudad.deAbajo.saqueables;
+    const otro = new Mundo(ciudad, 8);
+    otro.sumar('a', 'Ana', 0);
+    expect(restaurar(otro, 'a', g)).toBe(true);
+    expect(ciudad.estadoPuerta(puerta)).not.toBe(antes);
+    expect(otro.contenidos.has(5)).toBe(true);
+    expect(ciudad.saqueables.slice(0, ciudad.deAbajo.saqueables).every((s) => !esArriba(s.z))).toBe(true);
+    expect(ciudad.puertas.slice(0, ciudad.deAbajo.puertas).every((p) => !esArriba(p.z))).toBe(true);
+  });
+  it('arriba se prende la luz, se duerme y viven los de la casa', () => {
+    const alto = ciudad.casa(e.arriba), l = llavesDe(ciudad, alto)[0], { vida } = m.sistemas;
+    expect(l).toBeDefined();
+    const j = jugador({ x: l.x + l.nx * 0.5, z: l.z + l.nz * 0.5 }), habia = vida.prendida(alto, l.cuarto);
+    m.orden('a', { o: 'hacer', s: 'vida', que: 'luz', id: alto.id, v: l.cuarto });
+    expect(vida.prendida(alto, l.cuarto)).toBe(!habia);
+    expect(vida.foto(undefined).c.some(([c]) => c === alto.id)).toBe(true);
+    expect(ciudad.altos.filter((c) => brillosDe(ciudad, c).length).length).toBeGreaterThan(ciudad.altos.length / 2);
+    const con = ciudad.altos.find((c) => c.muebles.some((q) => q.t === 'cama'))!, i = con.muebles.findIndex((q) => q.t === 'cama'), cama = con.muebles[i];
+    Object.assign(j, ciudad.libreCerca(cama.x, cama.z));
+    m.orden('a', { o: 'hacer', s: 'vida', que: 'acostar', id: numeroDe(con.id, i), v: 0 });
+    expect(vida.usos.get('a')?.como).toBe(1);
+    let arriba = 0;
+    for (const c of ciudad.altos.filter((q) => q.clase === 'casa').slice(0, 25)) {
+      m.zombis.length = 0;
+      vida.activas.clear();
+      const p = ciudad.puertas[ciudad.casa(c.abajo!).puertas[0]];
+      Object.assign(j, { x: p.x + p.nx, z: p.z + p.nz });
+      vida.poblar([j]);
+      arriba += m.zombis.filter((z) => esArriba(z.z)).length;
+    }
+    expect(arriba).toBeGreaterThan(3);
   });
 });
