@@ -105,6 +105,9 @@ En Android se pone solo en pantalla completa (se cambia en la pausa). En iPhone,
 Jugando con otros, mantené la **B** (en el celular, el botón del micrófono). La primera vez el juego te explica y recién ahí pide permiso. Te oyen los que estén a menos de 28 metros, más bajo cuanto más lejos y apagado detrás de una pared. **Los zombis también te oyen.** En la pausa, *Voz y micrófono* tiene el volumen, silenciar a alguien y apagar todo.
 
 La voz va directo entre los navegadores de los que hablan, sin pasar por el servidor y sin grabarse. Por eso la otra persona podría ver tu dirección de internet; si no aceptás, no te conectás con nadie. En algunas redes cerradas la voz no anda, y la partida sigue igual.
+## Casas de dos pisos
+Algunas casas tienen piso de arriba. Al pie de la escalera, **Subir** (`E`, o el botón de acción en el celular); arriba, **Bajar**. Los zombis que te persiguen también suben, más lento y de a uno, y el ruido fuerte se oye de un piso al otro. Arriba hay luces, muebles que se usan y cosas para revisar, como abajo. Se guarda en qué piso estabas.
+
 ## Cuerpos, sangre y agonía
 
 - **Cuerpos:** al lado de un zombi caído, con la `T`, **Levantar el cuerpo**: lo llevás a la rastra, despacio y cansándote. Con la `E` lo soltás. Los que quedan adentro de una casa o los que moviste no desaparecen.
@@ -180,6 +183,7 @@ Cambios chicos y seguidos son más fáciles de juntar que uno enorme. Antes de a
 | Cómo andan los autos: velocidad, nafta y choques | `src/reglas/autos.ts` |
 | Qué se rompe de un auto, cuántos están cerrados y qué se les puede hacer | `src/reglas/averias.ts` y `taller.ts` |
 | Mordidas, rasguños e infección | `src/reglas/heridas.ts` |
+| Subir y bajar escaleras | `src/reglas/sistemas/pisos.ts`, `src/reglas/pisos.ts` y `src/reglas/altura.ts`; el dibujo, `src/dibujo/escalera.ts` |
 | Agonía, quejidos y ayudar a un caído | `src/reglas/sistemas/agonia.ts`; lo que se ve, `src/vistas/agonia.ts` y `src/dibujo/malestar.ts` |
 | Arrastrar, quemar y enterrar cuerpos, y el olor | `src/reglas/sistemas/cuerpos.ts` y `src/vistas/cuerpos.ts` |
 | Rastros de sangre y limpiar el piso | `src/reglas/sistemas/sangre.ts` y `src/vistas/sangre.ts` |

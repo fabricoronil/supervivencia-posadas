@@ -5,7 +5,8 @@ Elegí uno, avisale al otro y abrí una rama. Están en el orden en que más sum
 ## Para que se juegue mejor
 - [x] Guardar la partida para seguir otro día.
 - [x] Entrar a las casas y a los edificios importantes.
-- [ ] Subir a los pisos de arriba y al resto de los edificios altos.
+- [x] Casas de dos pisos.
+- [ ] Subir a los edificios altos.
 - [x] Tapiar y reparar puertas.
 - [ ] Trabar puertas con muebles y tapiar ventanas.
 - [x] Heridas, ropa, habilidades, fabricar y autos con llave que se rompen.
